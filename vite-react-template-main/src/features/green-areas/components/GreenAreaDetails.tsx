@@ -16,6 +16,7 @@ import AppModal from '@/shared/components/AppModal';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { authFetch } from '@/shared/lib/auth';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
+import { translate as t } from '@/shared/i18n';
 
 type GreenAreaRouteParams = {
   greenAreaId: string;
@@ -145,7 +146,7 @@ const GreenAreaDetails: React.FC = () => {
 
   const fetchTrees = useCallback(async () => {
     if (!greenAreaId) {
-      setError('Keine Grünfläche ausgewählt.');
+      setError(t('Keine Grünfläche ausgewählt.'));
       return;
     }
     try {
@@ -158,7 +159,7 @@ const GreenAreaDetails: React.FC = () => {
       setError(null);
     } catch (fetchError) {
       console.error('Error fetching trees:', fetchError);
-      setError(fetchError instanceof Error ? fetchError.message : 'Unbekannter Fehler beim Laden der Bäume.');
+      setError(fetchError instanceof Error ? fetchError.message : t('Unbekannter Fehler beim Laden der Bäume.'));
     }
   }, [greenAreaId]);
 
@@ -291,7 +292,7 @@ const GreenAreaDetails: React.FC = () => {
         console.error('Error fetching green area coordinates:', centerError);
         setError(
           (existing) =>
-            existing ?? 'Koordinaten der ausgewählten Grünfläche konnten nicht geladen werden.',
+            existing ?? t('Koordinaten der ausgewählten Grünfläche konnten nicht geladen werden.'),
         );
       }
     };
@@ -308,7 +309,7 @@ const GreenAreaDetails: React.FC = () => {
       setTrees((prev) => [...prev, createdTree]);
       setError(null);
       setShowTreeForm(false);
-      setToast({ id: Date.now(), kind: 'success', text: 'Baum erfolgreich hinzugefügt.' });
+      setToast({ id: Date.now(), kind: 'success', text: t('Baum erfolgreich hinzugefügt.') });
       return;
     }
 
@@ -371,11 +372,11 @@ const GreenAreaDetails: React.FC = () => {
 
   const handleOpenMapPrint = useCallback(async () => {
     if (!greenAreaId) {
-      setError('Keine Grünfläche ausgewählt.');
+      setError(t('Keine Grünfläche ausgewählt.'));
       return;
     }
     if (trees.length === 0) {
-      setError('Keine Bäume zum Export vorhanden.');
+      setError(t('Keine Bäume zum Export vorhanden.'));
       return;
     }
 
@@ -389,7 +390,7 @@ const GreenAreaDetails: React.FC = () => {
       setShowMapPrint(true);
     } catch (exportError) {
       console.error('Error preparing map print:', exportError);
-      setError('Druckansicht konnte nicht vorbereitet werden.');
+      setError(t('Druckansicht konnte nicht vorbereitet werden.'));
     } finally {
       setIsGeneratingMapPrint(false);
     }
@@ -397,11 +398,11 @@ const GreenAreaDetails: React.FC = () => {
 
   const handleDownloadDataPdf = useCallback(async () => {
     if (!greenAreaId) {
-      setError('Keine Grünfläche ausgewählt.');
+      setError(t('Keine Grünfläche ausgewählt.'));
       return;
     }
     if (trees.length === 0) {
-      setError('Keine Bäume zum Export vorhanden.');
+      setError(t('Keine Bäume zum Export vorhanden.'));
       return;
     }
 
@@ -430,7 +431,7 @@ const GreenAreaDetails: React.FC = () => {
       setTimeout(() => URL.revokeObjectURL(url), 500);
     } catch (exportError) {
       console.error('Error exporting green area PDF:', exportError);
-      setError('PDF-Export fehlgeschlagen. Bitte erneut versuchen.');
+      setError(t('PDF-Export fehlgeschlagen. Bitte erneut versuchen.'));
     } finally {
       setIsGeneratingDataPdf(false);
     }
@@ -460,7 +461,7 @@ const GreenAreaDetails: React.FC = () => {
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
-        throw new Error('Aktualisierung fehlgeschlagen');
+        throw new Error(t('Aktualisierung fehlgeschlagen'));
       }
       const updated = (await response.json()) as GreenArea;
       setCurrentGreenArea(updated);
@@ -475,7 +476,7 @@ const GreenAreaDetails: React.FC = () => {
       setEditAreaMode(false);
     } catch (updateError) {
       console.error('Error updating green area:', updateError);
-      setEditAreaError('Grünfläche konnte nicht aktualisiert werden.');
+      setEditAreaError(t('Grünfläche konnte nicht aktualisiert werden.'));
     } finally {
       setEditAreaSaving(false);
     }
@@ -493,7 +494,7 @@ const GreenAreaDetails: React.FC = () => {
       navigate('/green-areas');
     } catch (deleteError) {
       console.error('Error deleting green area:', deleteError);
-      setEditAreaError('Grünfläche konnte nicht gelöscht werden.');
+      setEditAreaError(t('Grünfläche konnte nicht gelöscht werden.'));
     }
   };
 
@@ -508,10 +509,10 @@ const GreenAreaDetails: React.FC = () => {
             style={{ ['--toast-duration' as string]: `${TOAST_AUTO_DISMISS_MS}ms` } as React.CSSProperties}
           >
             <div className="app-toast__content">
-              <div className="app-toast__title">Hinweis</div>
+              <div className="app-toast__title">{t('Hinweis')}</div>
               <div className="app-toast__message">{toast.text}</div>
             </div>
-            <button type="button" className="app-toast__close" onClick={() => setToast(null)} aria-label="Hinweis schließen">
+            <button type="button" className="app-toast__close" onClick={() => setToast(null)} aria-label={t('Hinweis schließen')}>
               ×
             </button>
             <div className="app-toast__progress" aria-hidden="true" />
@@ -520,23 +521,23 @@ const GreenAreaDetails: React.FC = () => {
 
         <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
           <div>
-            <div className="text-uppercase text-muted small fw-semibold mb-1">Grünfläche</div>
+            <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünfläche')}</div>
             <h1 className="h4 mb-0">
               {greenAreaId} | {currentGreenArea?.name ?? greenAreaName}
             </h1>
           </div>
           <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setShowActionSheet(true)}>
-            Mehr Aktionen
+            {t('Mehr Aktionen')}
           </button>
         </div>
 
      
         {editAreaMode && (
-          <AppModal title="Grünfläche bearbeiten" onClose={() => setEditAreaMode(false)}>
+          <AppModal title={t('Grünfläche bearbeiten')} onClose={() => setEditAreaMode(false)}>
             <div className="border rounded-3 p-3 bg-light">
             <form className="row g-3" onSubmit={handleUpdateGreenArea}>
               <div className="col-12 col-md-4">
-                <label className="form-label small">Name</label>
+                <label className="form-label small">{t('Name')}</label>
                 <input
                   className="form-control form-control-sm"
                   value={areaDraft.name}
@@ -545,7 +546,7 @@ const GreenAreaDetails: React.FC = () => {
                 />
               </div>
               <div className="col-12 col-md-4">
-                <label className="form-label small">Breitengrad</label>
+                <label className="form-label small">{t('Breitengrad')}</label>
                 <input
                   className="form-control form-control-sm"
                   type="number"
@@ -555,7 +556,7 @@ const GreenAreaDetails: React.FC = () => {
                 />
               </div>
               <div className="col-12 col-md-4">
-                <label className="form-label small">Längengrad</label>
+                <label className="form-label small">{t('Längengrad')}</label>
                 <input
                   className="form-control form-control-sm"
                   type="number"
@@ -567,9 +568,9 @@ const GreenAreaDetails: React.FC = () => {
               <div className="col-12">
                 <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-2">
                   <div>
-                    <span className="form-label d-block mb-1 small fw-semibold">Koordinaten über Karte wählen</span>
+                    <span className="form-label d-block mb-1 small fw-semibold">{t('Koordinaten über Karte wählen')}</span>
                     <small className="text-muted">
-                      Optional: Marker verschieben oder auf die Karte klicken, um Breitengrad und Längengrad zu setzen.
+                      {t('Optional: Marker verschieben oder auf die Karte klicken, um Breitengrad und Längengrad zu setzen.')}
                     </small>
                   </div>
                   <button
@@ -577,7 +578,7 @@ const GreenAreaDetails: React.FC = () => {
                     className="btn btn-outline-secondary btn-sm align-self-md-start"
                     onClick={() => setShowAreaLocationPicker((current) => !current)}
                   >
-                    {showAreaLocationPicker ? 'Karte ausblenden' : 'Karte anzeigen'}
+                    {showAreaLocationPicker ? t('Karte ausblenden') : t('Karte anzeigen')}
                   </button>
                 </div>
                 {showAreaLocationPicker && (
@@ -613,7 +614,7 @@ const GreenAreaDetails: React.FC = () => {
               )}
               <div className="col-12 d-flex gap-2">
                 <button type="submit" className="btn btn-primary btn-sm" disabled={editAreaSaving}>
-                  {editAreaSaving ? 'Speichere...' : 'Speichern'}
+                  {editAreaSaving ? t('Speichere...') : t('Speichern')}
                 </button>
                 <button
                   type="button"
@@ -621,7 +622,7 @@ const GreenAreaDetails: React.FC = () => {
                   onClick={() => setEditAreaMode(false)}
                   disabled={editAreaSaving}
                 >
-                  Abbrechen
+                  {t('Abbrechen')}
                 </button>
               </div>
             </form>
@@ -634,12 +635,12 @@ const GreenAreaDetails: React.FC = () => {
             type="button"
             className={`btn btn-add${showTreeForm ? ' btn-add--open' : ''}`}
             onClick={() => setShowTreeForm((prev) => !prev)}
-            aria-label={showTreeForm ? 'Formular verbergen' : 'Baum hinzufügen'}
-            title={showTreeForm ? 'Formular verbergen' : 'Baum hinzufügen'}
+            aria-label={showTreeForm ? t('Formular verbergen') : t('Baum hinzufügen')}
+            title={showTreeForm ? t('Formular verbergen') : t('Baum hinzufügen')}
           >
             {showTreeForm ? '×' : '+'}
           </button>
-          <div className="view-toggle" role="tablist" aria-label="Ansicht umschalten">
+          <div className="view-toggle" role="tablist" aria-label={t('Ansicht umschalten')}>
             <button
               type="button"
               role="tab"
@@ -647,7 +648,7 @@ const GreenAreaDetails: React.FC = () => {
               className={`view-toggle__button${activeView === 'trees' ? ' view-toggle__button--active' : ''}`}
               onClick={() => setActiveView('trees')}
             >
-              Bäume
+              {t('Bäume')}
             </button>
             <button
               type="button"
@@ -656,15 +657,15 @@ const GreenAreaDetails: React.FC = () => {
               className={`view-toggle__button${activeView === 'map' ? ' view-toggle__button--active' : ''}`}
               onClick={() => setActiveView('map')}
             >
-              Karte
+              {t('Karte')}
             </button>
           </div>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => setShowActionSheet(true)}
-            aria-label="Weitere Optionen"
-            title="Weitere Optionen"
+            aria-label={t('Weitere Optionen')}
+            title={t('Weitere Optionen')}
             style={{ minWidth: '2.5rem', letterSpacing: '0.05em', fontWeight: 700 }}
           >
             &#8943;
@@ -672,7 +673,7 @@ const GreenAreaDetails: React.FC = () => {
         </div>
 
         {showTreeForm && (
-          <AppModal title="Baum hinzufügen" onClose={() => setShowTreeForm(false)} size="wide">
+          <AppModal title={t('Baum hinzufügen')} onClose={() => setShowTreeForm(false)} size="wide">
             <div className="bg-light border rounded p-3">
             <TreeForm
               greenAreaId={Number.parseInt(greenAreaId ?? '0', 10)}
@@ -686,8 +687,8 @@ const GreenAreaDetails: React.FC = () => {
         {activeView === 'map' && (
           <div className="bg-light border rounded p-3 my-4">
             <div className="d-flex justify-content-between align-items-center mb-2">
-              <h2 className="h6 mb-0">Kartenansicht</h2>
-              <span className="badge text-bg-light border">Grünfläche</span>
+              <h2 className="h6 mb-0">{t('Kartenansicht')}</h2>
+              <span className="badge text-bg-light border">{t('Grünfläche')}</span>
             </div>
             <GreenAreaMap
               trees={trees}
@@ -704,19 +705,19 @@ const GreenAreaDetails: React.FC = () => {
           </div>
         )}
 
-        {activeView === 'trees' && trees.length === 0 && !error && <p className="text-muted mb-0">Noch keine Bäume in dieser Grünfläche.</p>}
+        {activeView === 'trees' && trees.length === 0 && !error && <p className="text-muted mb-0">{t('Noch keine Bäume in dieser Grünfläche.')}</p>}
 
         {activeView === 'trees' && trees.length > 0 && (
           <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mt-3">
             {trees.map((tree) => {
               const inspection = inspectionLookup[tree.id];
               const lastInspectionLabel = inspection
-                ? `${formatDateDisplay(inspection.performedAt, inspection.performedAt)} (${inspection.isSafeForTraffic ? 'OK' : 'Nicht OK'})`
-                : 'Keine Kontrolle';
+                ? `${formatDateDisplay(inspection.performedAt, inspection.performedAt)} (${inspection.isSafeForTraffic ? 'OK' : t('Nicht OK')})`
+                : t('Keine Kontrolle');
               const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
               const nextInspectionLabel = nextInspectionStatus.hasValue
                 ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
-                : 'Keine nächste Kontrolle';
+                : t('Keine nächste Kontrolle');
               return (
                 <div className="col" key={tree.id}>
                   <div className="card h-100 shadow-sm border-0">
@@ -728,7 +729,7 @@ const GreenAreaDetails: React.FC = () => {
                       <div className="card-body pb-2">
                         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                           <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
-                            Nr. {tree.number ?? tree.id}
+                            {t('Nr.')}{' '}{tree.number ?? tree.id}
                           </span>
                           <span
                             className={`badge ${
@@ -740,9 +741,9 @@ const GreenAreaDetails: React.FC = () => {
                           </span>
                           <span className="badge text-bg-light border">{lastInspectionLabel}</span>
                         </div>
-                        <h2 className="h6 fw-semibold mb-1">{tree.species || 'Unbekannte Art'}</h2>
+                        <h2 className="h6 fw-semibold mb-1">{tree.species || t('Unbekannte Art')}</h2>
                         <p className="text-muted small mb-0">
-                          {tree.crownDiameterMeters ? `Kronendurchmesser ${tree.crownDiameterMeters} m` : 'Keine Angaben'}
+                          {tree.crownDiameterMeters ? t('Kronendurchmesser {value} m', { value: tree.crownDiameterMeters }) : t('Keine Angaben')}
                         </p>
                       </div>
                     </button>
@@ -752,7 +753,7 @@ const GreenAreaDetails: React.FC = () => {
                         className="btn btn-outline-primary btn-sm rounded-pill"
                         onClick={() => handleInspectTreeNow(tree)}
                       >
-                        Jetzt kontrollieren
+                        {t('Jetzt kontrollieren')}
                       </button>
                     </div>
                   </div>
@@ -763,7 +764,7 @@ const GreenAreaDetails: React.FC = () => {
         )}
 
         {showActionSheet && (
-          <AppBottomSheet title="Grünfläche Aktionen" onClose={() => setShowActionSheet(false)}>
+          <AppBottomSheet title={t('Grünfläche Aktionen')} onClose={() => setShowActionSheet(false)}>
             <div className="d-grid gap-2">
               <button
                 type="button"
@@ -773,7 +774,7 @@ const GreenAreaDetails: React.FC = () => {
                   setEditAreaMode(true);
                 }}
               >
-                Grünfläche bearbeiten
+                {t('Grünfläche bearbeiten')}
               </button>
               <button
                 type="button"
@@ -783,7 +784,7 @@ const GreenAreaDetails: React.FC = () => {
                   setActiveView('map');
                 }}
               >
-                Karte anzeigen
+                {t('Karte anzeigen')}
               </button>
               <button
                 type="button"
@@ -794,7 +795,7 @@ const GreenAreaDetails: React.FC = () => {
                 }}
                 disabled={isGeneratingMapPrint || trees.length === 0}
               >
-                {isGeneratingMapPrint ? 'Bereite Karte vor...' : 'Druckansicht (Karte)'}
+                {isGeneratingMapPrint ? t('Bereite Karte vor...') : t('Druckansicht (Karte)')}
               </button>
               <button
                 type="button"
@@ -805,7 +806,7 @@ const GreenAreaDetails: React.FC = () => {
                 }}
                 disabled={isGeneratingDataPdf || trees.length === 0}
               >
-                {isGeneratingDataPdf ? 'Exportiere PDF...' : 'PDF Export (Baumdaten)'}
+                {isGeneratingDataPdf ? t('Exportiere PDF...') : t('PDF Export (Baumdaten)')}
               </button>
               <button
                 type="button"
@@ -815,7 +816,7 @@ const GreenAreaDetails: React.FC = () => {
                   setShowDeleteAreaConfirm(true);
                 }}
               >
-                Grünfläche löschen
+                {t('Grünfläche löschen')}
               </button>
               <button
                 type="button"
@@ -825,15 +826,15 @@ const GreenAreaDetails: React.FC = () => {
                   navigate('/green-areas');
                 }}
               >
-                Zur Grünflächenliste
+                {t('Zur Grünflächenliste')}
               </button>
             </div>
           </AppBottomSheet>
         )}
 
         {showDeleteAreaConfirm && (
-          <AppModal title="Grünfläche löschen" onClose={() => setShowDeleteAreaConfirm(false)}>
-            <p className="mb-3">Diese Grünfläche wirklich löschen? Alle zugehörigen Bäume könnten betroffen sein.</p>
+          <AppModal title={t('Grünfläche löschen')} onClose={() => setShowDeleteAreaConfirm(false)}>
+            <p className="mb-3">{t('Diese Grünfläche wirklich löschen? Alle zugehörigen Bäume könnten betroffen sein.')}</p>
             <div className="d-flex gap-2">
               <button
                 type="button"
@@ -843,14 +844,14 @@ const GreenAreaDetails: React.FC = () => {
                   void handleDeleteGreenArea();
                 }}
               >
-                Ja, löschen
+                {t('Ja, löschen')}
               </button>
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm"
                 onClick={() => setShowDeleteAreaConfirm(false)}
               >
-                Abbrechen
+                {t('Abbrechen')}
               </button>
             </div>
           </AppModal>
@@ -859,21 +860,21 @@ const GreenAreaDetails: React.FC = () => {
         {showMapPrint && mapPrintData && (
           <div className="mt-4">
             <div className="alert alert-info">
-              <div className="fw-semibold">Karten-Druckansicht</div>
+              <div className="fw-semibold">{t('Karten-Druckansicht')}</div>
               <div className="small mb-2">
-                Diese Ansicht ist nur für Karte und Ausdruck gedacht. Der separate Button "Baumdaten als PDF laden" erzeugt den eigentlichen Baumdaten-Bericht.
+                {t('Diese Ansicht ist nur für Karte und Ausdruck gedacht. Der separate Button "Baumdaten als PDF laden" erzeugt den eigentlichen Baumdaten-Bericht.')}
               </div>
               <div className="d-flex gap-2">
                 <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
-                  Drucken oder als PDF sichern
+                  {t('Drucken oder als PDF sichern')}
                 </button>
                 <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setShowMapPrint(false)}>
-                  Vorschau schließen
+                  {t('Vorschau schließen')}
                 </button>
               </div>
             </div>
             <div className="border rounded p-3 bg-white">
-              <Suspense fallback={<div className="text-muted small">Druckansicht wird geladen...</div>}>
+              <Suspense fallback={<div className="text-muted small">{t('Druckansicht wird geladen...')}</div>}>
                 <LazyGreenAreaMapPrint
                   greenAreaId={greenAreaId}
                   greenAreaName={greenAreaName}

@@ -9,13 +9,19 @@
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <title>BMS – Baummanagement</title>
     <script>
+      // Darstellung vor dem ersten Rendern setzen (gleicher Schluessel wie src/shared/settings/settingsStore.ts).
       (function () {
+        var pref = 'system';
+        var lang = 'de';
+        try {
+          var stored = JSON.parse(localStorage.getItem('bms-settings') || '{}');
+          if (stored.theme === 'light' || stored.theme === 'dark') pref = stored.theme;
+          if (stored.language === 'en') lang = 'en';
+        } catch (e) {}
         var mq = window.matchMedia('(prefers-color-scheme: dark)');
-        var apply = function () {
-          document.documentElement.setAttribute('data-bs-theme', mq.matches ? 'dark' : 'light');
-        };
-        apply();
-        if (mq.addEventListener) mq.addEventListener('change', apply);
+        var dark = pref === 'dark' || (pref === 'system' && mq.matches);
+        document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('lang', lang);
       })();
     </script>
   </head>

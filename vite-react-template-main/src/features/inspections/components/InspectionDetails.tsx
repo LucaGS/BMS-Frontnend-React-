@@ -15,6 +15,7 @@ import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 import { authFetch } from '@/shared/lib/auth';
 import { mapMeasuresFromApi, type ArboriculturalMeasure } from '@/entities/arboriculturalMeasure';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
+import { translate as t } from '@/shared/i18n';
 
 type InspectionDetail = Inspection & {
   crownInspection?: Partial<CrownInspectionState>;
@@ -87,7 +88,7 @@ const InspectionDetails: React.FC = () => {
           return;
         }
         console.error('Error loading inspection:', loadError);
-        setError('Kontrolle konnte nicht geladen werden.');
+        setError(t('Kontrolle konnte nicht geladen werden.'));
       } finally {
         if (!isCancelled) {
           setIsLoading(false);
@@ -104,11 +105,11 @@ const InspectionDetails: React.FC = () => {
 
   const inspectionTitle = useMemo(() => {
     if (!inspection) {
-      return 'Kontrolle';
+      return t('Kontrolle');
     }
     const dateLabel = toDateLabel(inspection.performedAt);
     return inspection.developmentalStage
-      ? `${inspection.developmentalStage} – ${dateLabel}`
+      ? `${t(inspection.developmentalStage)} – ${dateLabel}`
       : dateLabel;
   }, [inspection]);
 
@@ -140,7 +141,7 @@ const InspectionDetails: React.FC = () => {
       if ((inspection.arboriculturalMeasureIds ?? []).length > 0) {
         const response = await authFetch(`${API_BASE_URL}/api/ArboriculturalMeasures/GetAll`);
         if (!response.ok) {
-          throw new Error('Maßnahmen konnten nicht geladen werden.');
+          throw new Error(t('Maßnahmen konnten nicht geladen werden.'));
         }
         const data = await response.json();
         measures = mapMeasuresFromApi(data);
@@ -163,7 +164,7 @@ const InspectionDetails: React.FC = () => {
       setTimeout(() => URL.revokeObjectURL(url), 500);
     } catch (exportError) {
       console.error('Error exporting inspection PDF:', exportError);
-      setError('PDF-Export der Kontrolle fehlgeschlagen.');
+      setError(t('PDF-Export der Kontrolle fehlgeschlagen.'));
     } finally {
       setIsExportingPdf(false);
     }
@@ -177,17 +178,17 @@ const InspectionDetails: React.FC = () => {
     const active = items.filter(({ key }) => Boolean(data?.[key]));
     return (
       <div className="mb-3">
-        <div className="text-muted small mb-1">{title}</div>
+        <div className="text-muted small mb-1">{t(title)}</div>
         {active.length > 0 ? (
           <div className="d-flex flex-wrap gap-2">
             {active.map(({ key, label }) => (
               <span key={String(key)} className="badge text-bg-light border">
-                {label}
+                {t(label)}
               </span>
             ))}
           </div>
         ) : (
-          <span className="text-muted small">Keine Auffälligkeiten markiert.</span>
+          <span className="text-muted small">{t('Keine Auffälligkeiten markiert.')}</span>
         )}
       </div>
     );
@@ -203,13 +204,13 @@ const InspectionDetails: React.FC = () => {
       <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
         <div>
           <div className="fw-semibold">{heading}</div>
-          <div className="text-muted small">Notizen und markierte Befunde</div>
+          <div className="text-muted small">{t('Notizen und markierte Befunde')}</div>
         </div>
       </div>
       <div className="mb-3">
-        <div className="text-muted small mb-1">Notizen</div>
+        <div className="text-muted small mb-1">{t('Notizen')}</div>
         <div className="border rounded-3 p-2 bg-light">
-          {notes?.trim() ? notes : <span className="text-muted">Keine Notizen erfasst.</span>}
+          {notes?.trim() ? notes : <span className="text-muted">{t('Keine Notizen erfasst.')}</span>}
         </div>
       </div>
       {items && renderBadgeList('Markierungen', items, data)}
@@ -219,7 +220,7 @@ const InspectionDetails: React.FC = () => {
   if (!inspectionId) {
     return (
       <section>
-        <div className="alert alert-warning">Keine Kontrolle ausgewählt.</div>
+        <div className="alert alert-warning">{t('Keine Kontrolle ausgewählt.')}</div>
       </section>
     );
   }
@@ -228,7 +229,7 @@ const InspectionDetails: React.FC = () => {
     return (
       <section>
         <div className="card shadow-sm border-0">
-          <div className="card-body p-5 text-center text-muted">Kontrolle wird geladen...</div>
+          <div className="card-body p-5 text-center text-muted">{t('Kontrolle wird geladen...')}</div>
         </div>
       </section>
     );
@@ -248,32 +249,32 @@ const InspectionDetails: React.FC = () => {
     <section>
       <div className="card shadow-sm border-0">
         <div className="card-body p-4">
-          <nav aria-label="breadcrumb" className="mb-3">
+          <nav aria-label={t('breadcrumb')} className="mb-3">
             <ol className="breadcrumb mb-0">
               <li className="breadcrumb-item">
-                <Link to="/">Start</Link>
+                <Link to="/">{t('Start')}</Link>
               </li>
               <li className="breadcrumb-item">
-                <Link to="/inspections">Kontrollen</Link>
+                <Link to="/inspections">{t('Kontrollen')}</Link>
               </li>
               {inspection?.treeId ? (
                 <li className="breadcrumb-item">
                   <Link to={`/trees/${inspection.treeId}`} state={{ tree }}>
-                    Baum {tree?.number ?? inspection.treeId}
+                    {t('Baum')}{' '}{tree?.number ?? inspection.treeId}
                   </Link>
                 </li>
               ) : null}
               <li className="breadcrumb-item active" aria-current="page">
-                Kontrolle
+                {t('Kontrolle')}
               </li>
             </ol>
           </nav>
           <div className="d-flex justify-content-between align-items-center mb-4">
             <div>
-              <div className="text-uppercase text-muted small fw-semibold mb-1">Kontrolle</div>
+              <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Kontrolle')}</div>
               <h1 className="h4 mb-0">{inspectionTitle}</h1>
               <div className="text-muted small">
-                {inspection?.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'}
+                {inspection?.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
               </div>
             </div>
             <div className="d-flex align-items-center gap-2">
@@ -284,7 +285,7 @@ const InspectionDetails: React.FC = () => {
                   onClick={handleDownloadPdf}
                   disabled={isExportingPdf}
                 >
-                  {isExportingPdf ? 'Erzeuge PDF...' : 'Kontrolle als PDF'}
+                  {isExportingPdf ? t('Erzeuge PDF...') : t('Kontrolle als PDF')}
                 </button>
               )}
               {inspection?.treeId && (
@@ -293,11 +294,11 @@ const InspectionDetails: React.FC = () => {
                   className="btn btn-outline-secondary btn-sm"
                   state={{ tree }}
                 >
-                  Zum Baum
+                  {t('Zum Baum')}
                 </Link>
               )}
               <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => navigate(-1)}>
-                Zurück
+                {t('Zurück')}
               </button>
             </div>
           </div>
@@ -306,10 +307,10 @@ const InspectionDetails: React.FC = () => {
             <>
               <div className="row g-3 mb-4">
                 {[
-                  { label: 'Datum', value: toDateLabel(inspection.performedAt) },
-                  { label: 'Intervall Monate', value: inspection.newInspectionIntervall },
-                  { label: 'Entwicklungsstadium', value: inspection.developmentalStage || '-' },
-                  { label: 'Vitalität', value: inspection.vitality || '-' },
+                  { label: t('Datum'), value: toDateLabel(inspection.performedAt) },
+                  { label: t('Intervall Monate'), value: inspection.newInspectionIntervall },
+                  { label: t('Entwicklungsstadium'), value: inspection.developmentalStage ? t(inspection.developmentalStage) : '-' },
+                  { label: t('Vitalität'), value: inspection.vitality ? t(inspection.vitality) : '-' },
                 ].map(({ label, value }) => (
                   <div className="col-12 col-sm-6 col-lg-4" key={label}>
                     <div className="border rounded-3 px-3 py-2 h-100 bg-light">
@@ -321,12 +322,12 @@ const InspectionDetails: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <div className="text-muted small mb-1">Beschreibung / Massnahmen</div>
+                <div className="text-muted small mb-1">{t('Beschreibung / Massnahmen')}</div>
                 <div className="border rounded-3 p-3 bg-white shadow-sm">
                   {inspection.description?.trim() ? (
                     <p className="mb-0">{inspection.description}</p>
                   ) : (
-                    <span className="text-muted">Keine Beschreibung erfasst.</span>
+                    <span className="text-muted">{t('Keine Beschreibung erfasst.')}</span>
                   )}
                 </div>
               </div>

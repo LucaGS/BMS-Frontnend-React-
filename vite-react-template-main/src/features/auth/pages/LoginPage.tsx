@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { storeToken } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 type AuthLocationState = {
   from?: string;
@@ -27,7 +28,7 @@ const LoginPage: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Login fehlgeschlagen. Bitte Zugangsdaten prüfen.');
+        throw new Error(t('Login fehlgeschlagen. Bitte Zugangsdaten prüfen.'));
       }
 
       const data = await response.json();
@@ -36,11 +37,11 @@ const LoginPage: React.FC = () => {
         storeToken(data.token);
         navigate(redirectTarget, { replace: true });
       } else {
-        throw new Error('Login erfolgreich, aber Rückmeldung fehlt.');
+        throw new Error(t('Login erfolgreich, aber Rückmeldung fehlt.'));
       }
     } catch (submitError) {
       console.error('Error during login:', submitError);
-      setError(submitError instanceof Error ? submitError.message : 'Unbekannter Fehler');
+      setError(submitError instanceof Error ? submitError.message : t('Unbekannter Fehler'));
     }
   };
 
@@ -50,12 +51,12 @@ const LoginPage: React.FC = () => {
         <div className="col-md-6 col-lg-5">
           <div className="card border-0 auth-card">
             <div className="card-body p-4 p-lg-5">
-              <div className="auth-kicker text-center mb-2">Sicher anmelden</div>
-              <h2 className="h3 mb-4 text-center">Login</h2>
+              <div className="auth-kicker text-center mb-2">{t('Sicher anmelden')}</div>
+              <h2 className="h3 mb-4 text-center">{t('Login')}</h2>
               <form onSubmit={handleSubmit}>
                 <div className="mb-3">
                   <label htmlFor="loginEmail" className="form-label">
-                    E-Mail-Adresse
+                    {t('E-Mail-Adresse')}
                   </label>
                   <input
                     id="loginEmail"
@@ -69,7 +70,7 @@ const LoginPage: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="loginUsername" className="form-label">
-                    Benutzername
+                    {t('Benutzername')}
                   </label>
                   <input
                     id="loginUsername"
@@ -78,12 +79,12 @@ const LoginPage: React.FC = () => {
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
                     required
-                    placeholder="Benutzername"
+                    placeholder={t('Benutzername')}
                   />
                 </div>
                 <div className="mb-4">
                   <label htmlFor="loginPassword" className="form-label">
-                    Passwort
+                    {t('Passwort')}
                   </label>
                   <input
                     id="loginPassword"
@@ -95,7 +96,7 @@ const LoginPage: React.FC = () => {
                   />
                 </div>
                 <button type="submit" className="btn btn-success w-100 btn-lg">
-                  Einloggen
+                  {t('Einloggen')}
                 </button>
               </form>
               {error && (

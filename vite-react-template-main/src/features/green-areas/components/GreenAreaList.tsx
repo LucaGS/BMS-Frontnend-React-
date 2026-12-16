@@ -6,6 +6,7 @@ import AppModal from '@/shared/components/AppModal';
 import { authFetch } from '@/shared/lib/auth';
 import type { GreenArea } from '@/features/green-areas/types';
 import GreenAreaForm from '../forms/GreenAreaForm';
+import { translate as t } from '@/shared/i18n';
 
 const loadGreenAreas = async (): Promise<GreenArea[]> => {
   try {
@@ -44,22 +45,22 @@ const GreenAreaList: React.FC = () => {
         <div className="card-body p-4">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <div>
-              <div className="text-uppercase text-muted small fw-semibold mb-1">Grünflächen</div>
-              <h1 className="h4 mb-1">Grünflächen</h1>
+              <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünflächen')}</div>
+              <h1 className="h4 mb-1">{t('Grünflächen')}</h1>
               <p className="text-muted mb-0">
-                Überblick über alle verwalteten Grünflächen in Ihrem Bestand.
+                {t('Überblick über alle verwalteten Grünflächen in Ihrem Bestand.')}
               </p>
             </div>
             <div className="d-flex align-items-center gap-2 flex-wrap">
               <span className="badge text-bg-light border px-3 py-2">
-                {greenAreas.length} {greenAreas.length === 1 ? 'Fläche' : 'Flächen'}
+                {greenAreas.length === 1 ? t('1 Fläche') : t('{count} Flächen', { count: greenAreas.length })}
               </span>
               <button
                 type="button"
                 className={`btn btn-add${showGreenAreaForm ? ' btn-add--open' : ''}`}
                 onClick={() => setShowGreenAreaForm((prev) => !prev)}
-                aria-label={showGreenAreaForm ? 'Formular verbergen' : 'Grünfläche hinzufügen'}
-                title={showGreenAreaForm ? 'Formular verbergen' : 'Grünfläche hinzufügen'}
+                aria-label={showGreenAreaForm ? t('Formular verbergen') : t('Grünfläche hinzufügen')}
+                title={showGreenAreaForm ? t('Formular verbergen') : t('Grünfläche hinzufügen')}
               >
                 {showGreenAreaForm ? '×' : '+'}
               </button>
@@ -67,7 +68,7 @@ const GreenAreaList: React.FC = () => {
           </div>
 
           {showGreenAreaForm && (
-            <AppModal title="Grünfläche hinzufügen" onClose={() => setShowGreenAreaForm(false)}>
+            <AppModal title={t('Grünfläche hinzufügen')} onClose={() => setShowGreenAreaForm(false)}>
               <GreenAreaForm
                 greenAreas={greenAreas}
                 onChange={setGreenAreas}
@@ -76,10 +77,10 @@ const GreenAreaList: React.FC = () => {
             </AppModal>
           )}
 
-          {isLoading && <div className="text-center text-muted py-4">Grünflächen werden geladen...</div>}
+          {isLoading && <div className="text-center text-muted py-4">{t('Grünflächen werden geladen...')}</div>}
 
           {!isLoading && greenAreas.length === 0 && (
-            <div className="text-center text-muted py-4">Keine Grünflächen vorhanden.</div>
+            <div className="text-center text-muted py-4">{t('Keine Grünflächen vorhanden.')}</div>
           )}
 
           {!isLoading && greenAreas.length > 0 && (
@@ -101,7 +102,7 @@ const GreenAreaList: React.FC = () => {
                       }
                     >
                       <div className="mobile-entity-list__header">
-                        <span className="badge text-bg-light border">Öffnen</span>
+                        <span className="badge text-bg-light border">{t('Öffnen')}</span>
                       </div>
                       <div className="fw-semibold mb-1">{greenArea.name}</div>
                       <div className="text-muted small">
@@ -134,10 +135,10 @@ const GreenAreaList: React.FC = () => {
                               <span className="text-muted small">
                                 {formatCoordinatePairDisplay(greenArea.latitude, greenArea.longitude)}
                               </span>
-                              <span className="badge text-bg-light border">Öffnen</span>
+                              <span className="badge text-bg-light border">{t('Öffnen')}</span>
                             </div>
                             <h2 className="h6 fw-semibold mb-1">{greenArea.name}</h2>
-                            <p className="text-muted small mb-0">Tippen, um Details und Karte zu öffnen.</p>
+                            <p className="text-muted small mb-0">{t('Tippen, um Details und Karte zu öffnen.')}</p>
                           </div>
                         </div>
                       </button>
@@ -156,7 +157,7 @@ const GreenAreaList: React.FC = () => {
           className="btn btn-success w-100"
           onClick={() => setShowGreenAreaForm(true)}
         >
-          Grünfläche hinzufügen
+          {t('Grünfläche hinzufügen')}
         </button>
       </div>
     </section>

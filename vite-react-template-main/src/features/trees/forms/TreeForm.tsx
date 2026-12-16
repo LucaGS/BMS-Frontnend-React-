@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/shared/config/appConfig';
 import { mapTreeFromApi, mapTreeToApiPayload, type Tree } from '@/entities/tree';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import { authFetch } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 type TreeFormProps = {
   greenAreaId: number;
@@ -115,7 +116,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       } catch (error) {
         console.error('Error loading last created tree:', error);
         if (isActive) {
-          setLastTreePrefillError('Letzter Baum konnte nicht geladen werden.');
+          setLastTreePrefillError(t('Letzter Baum konnte nicht geladen werden.'));
         }
       } finally {
         if (isActive) {
@@ -197,7 +198,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       const hasLongitude = draftTree.longitude.trim().length > 0;
 
       if (!hasSpecies || !hasNumber || !hasLatitude || !hasLongitude) {
-        setStepError('Bitte Art, Nummer sowie Breiten- und Längengrad erfassen.');
+        setStepError(t('Bitte Art, Nummer sowie Breiten- und Längengrad erfassen.'));
         return false;
       }
 
@@ -207,8 +208,8 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
 
     if (step === 2) {
       if (!draftTree.trafficSafetyExpectation) {
-        setTrafficSafetyError('Bitte Sicherheitserwartung Verkehr auswählen.');
-        setStepError('Bitte Schritt 2 vervollständigen.');
+        setTrafficSafetyError(t('Bitte Sicherheitserwartung Verkehr auswählen.'));
+        setStepError(t('Bitte Schritt 2 vervollständigen.'));
         return false;
       }
 
@@ -218,8 +219,8 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
     }
 
     if (!hasAnyTrunkDiameterValue(draftTree)) {
-      setDiameterError('Mindestens ein Stammdurchmesser muss größer als 0 sein.');
-      setStepError('Bitte in Schritt 3 mindestens einen Stammdurchmesser > 0 angeben.');
+      setDiameterError(t('Mindestens ein Stammdurchmesser muss größer als 0 sein.'));
+      setStepError(t('Bitte in Schritt 3 mindestens einen Stammdurchmesser > 0 angeben.'));
       return false;
     }
 
@@ -255,13 +256,13 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
 
     let hasError = false;
     if (!draftTree.trafficSafetyExpectation) {
-      setTrafficSafetyError('Bitte Sicherheitserwartung Verkehr auswählen.');
+      setTrafficSafetyError(t('Bitte Sicherheitserwartung Verkehr auswählen.'));
       hasError = true;
     } else {
       setTrafficSafetyError(null);
     }
     if (!hasAnyTrunkDiameterValue(draftTree)) {
-      setDiameterError('Mindestens ein Stammdurchmesser muss größer als 0 sein.');
+      setDiameterError(t('Mindestens ein Stammdurchmesser muss größer als 0 sein.'));
       hasError = true;
     } else {
       setDiameterError(null);
@@ -328,7 +329,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       setStepError(null);
     } catch (error) {
       console.error('Error creating tree:', error);
-      setSubmitError('Fehler beim Hinzufügen des Baumes. Baum Nummer bereits vergeben.');
+      setSubmitError(t('Fehler beim Hinzufügen des Baumes. Baum Nummer bereits vergeben.'));
       setCurrentStep(1);
     } finally {
       setIsSubmitting(false);
@@ -353,38 +354,38 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="inspection-stepper mb-3" role="tablist" aria-label="Baum in drei Schritten hinzufügen">
+      <div className="inspection-stepper mb-3" role="tablist" aria-label={t('Baum in drei Schritten hinzufügen')}>
         <button
           type="button"
           className={`inspection-stepper__step${currentStep === 1 ? ' inspection-stepper__step--active' : ''}`}
           onClick={() => setCurrentStep(1)}
         >
-          1. Basis
+          {t('1. Basis')}
         </button>
         <button
           type="button"
           className={`inspection-stepper__step${currentStep === 2 ? ' inspection-stepper__step--active' : ''}`}
           onClick={() => setCurrentStep(2)}
         >
-          2. Baumdaten
+          {t('2. Baumdaten')}
         </button>
         <button
           type="button"
           className={`inspection-stepper__step${currentStep === 3 ? ' inspection-stepper__step--active' : ''}`}
           onClick={() => setCurrentStep(3)}
         >
-          3. Stamm
+          {t('3. Stamm')}
         </button>
       </div>
 
       {isPrefillingLastTree ? (
-        <div className="text-muted small mb-2">Letzten Baum laden...</div>
+        <div className="text-muted small mb-2">{t('Letzten Baum laden...')}</div>
       ) : null}
       {lastTreePrefillError ? (
         <div className="text-danger small mb-2">{lastTreePrefillError}</div>
       ) : null}
       {lastTreePrefilled && !lastTreePrefillError ? (
-        <div className="text-success small mb-2">Daten des zuletzt erstellten Baums wurden vorbelegt.</div>
+        <div className="text-success small mb-2">{t('Daten des zuletzt erstellten Baums wurden vorbelegt.')}</div>
       ) : null}
       {submitError ? (
         <div className="alert alert-danger py-2" role="alert">
@@ -403,7 +404,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       <>
       <div className="mb-3">
         <label htmlFor="species" className="form-label">
-          Art
+          {t('Art')}
         </label>
         <input
           type="text"
@@ -413,7 +414,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           onChange={(event) => setDraftTree((current) => ({ ...current, species: event.target.value }))}
         />
         <label htmlFor="number" className="form-label">
-          Nummer
+          {t('Nummer')}
         </label>
         <input
           type="number"
@@ -430,7 +431,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       </div>
       <div className="mb-3">
         <label htmlFor="latitude" className="form-label">
-          Breitengrad
+          {t('Breitengrad')}
         </label>
         <input
           type="number"
@@ -448,7 +449,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       </div>
       <div className="mb-3">
         <label htmlFor="longitude" className="form-label">
-          Längengrad
+          {t('Längengrad')}
         </label>
         <input
           type="number"
@@ -467,9 +468,9 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       <div className="mb-3">
         <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
           <div>
-            <span className="form-label d-block mb-1">Koordinaten über Karte bestimmen</span>
+            <span className="form-label d-block mb-1">{t('Koordinaten über Karte bestimmen')}</span>
             <small className="text-muted">
-              Optional: Die Koordinaten können weiterhin manuell eingegeben werden.
+              {t('Optional: Die Koordinaten können weiterhin manuell eingegeben werden.')}
             </small>
           </div>
           <button
@@ -477,7 +478,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
             className="btn btn-outline-secondary btn-sm align-self-md-start"
             onClick={() => setShowLocationPicker((current) => !current)}
           >
-            {showLocationPicker ? 'Karte ausblenden' : 'Karte anzeigen'}
+            {showLocationPicker ? t('Karte ausblenden') : t('Karte anzeigen')}
           </button>
         </div>
         {showLocationPicker && (
@@ -496,7 +497,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       <>
       <div className="mb-3">
         <label htmlFor="treeSizeMeters" className="form-label">
-          Baumhöhe (m)
+          {t('Baumhöhe (m)')}
         </label>
         <input
           type="number"
@@ -515,7 +516,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       </div>
       <div className="mb-3">
         <label htmlFor="crownDiameterMeters" className="form-label">
-          Kronendurchmesser (m)
+          {t('Kronendurchmesser (m)')}
         </label>
         <input
           type="number"
@@ -534,7 +535,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       </div>
       <div className="mb-3">
         <label htmlFor="numberOfTrunks" className="form-label">
-          Anzahl Stämme
+          {t('Anzahl Stämme')}
         </label>
         <input
           type="number"
@@ -552,7 +553,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       </div>
       <div className="mb-3">
         <label htmlFor="trafficSafetyExpectation" className="form-label">
-          Sicherheitserwartung Verkehr
+          {t('Sicherheitserwartung Verkehr')}
         </label>
         <select
           id="trafficSafetyExpectation"
@@ -566,15 +567,15 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
             }
           }}
         >
-          <option value="">Bitte wählen</option>
-          <option value="Keine">Keine</option>
-          <option value="Höher">Höher</option>
-          <option value="Niedriger">Niedriger</option>
+          <option value="">{t('Bitte wählen')}</option>
+          <option value="Keine">{t('Keine')}</option>
+          <option value="Höher">{t('Höher')}</option>
+          <option value="Niedriger">{t('Niedriger')}</option>
         </select>
         {trafficSafetyError ? (
           <div className="invalid-feedback d-block">{trafficSafetyError}</div>
         ) : (
-          <div className="text-muted small">Bitte wählen Sie die Sicherheitserwartung für den Verkehr.</div>
+          <div className="text-muted small">{t('Bitte wählen Sie die Sicherheitserwartung für den Verkehr.')}</div>
         )}
       </div>
       </>
@@ -584,13 +585,13 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       <>
       <div className="mb-3">
         <div className="d-flex justify-content-between align-items-baseline mb-1">
-          <span className="form-label mb-0">Stammdurchmesser</span>
-          <small className="text-muted">Mindestens ein Wert &gt; 0</small>
+          <span className="form-label mb-0">{t('Stammdurchmesser')}</span>
+          <small className="text-muted">{t('Mindestens ein Wert > 0')}</small>
         </div>
         <div className="row g-3">
           <div className="col-12 col-md-4">
             <label htmlFor="trunkDiameter1" className="form-label">
-              Stammdurchmesser 1
+              {t('Stammdurchmesser 1')}
             </label>
             <input
               type="number"
@@ -605,7 +606,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           </div>
           <div className="col-12 col-md-4">
             <label htmlFor="trunkDiameter2" className="form-label">
-              Stammdurchmesser 2 (optional)
+              {t('Stammdurchmesser 2 (optional)')}
             </label>
             <input
               type="number"
@@ -620,7 +621,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           </div>
           <div className="col-12 col-md-4">
             <label htmlFor="trunkDiameter3" className="form-label">
-              Stammdurchmesser 3 (optional)
+              {t('Stammdurchmesser 3 (optional)')}
             </label>
             <input
               type="number"
@@ -640,7 +641,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           </div>
         ) : (
           <div className="text-muted small mt-2">
-            Optional; mindestens ein Stammdurchmesser muss größer als 0 sein.
+            {t('Optional; mindestens ein Stammdurchmesser muss größer als 0 sein.')}
           </div>
         )}
       </div>
@@ -649,7 +650,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
 
       <div className="inspection-form__actions d-flex justify-content-between align-items-center gap-2 flex-wrap">
         <div className="text-muted small">
-          {currentStep === 1 ? 'Schritt 1 von 3' : currentStep === 2 ? 'Schritt 2 von 3' : 'Schritt 3 von 3'}
+          {currentStep === 1 ? t('Schritt 1 von 3') : currentStep === 2 ? t('Schritt 2 von 3') : t('Schritt 3 von 3')}
         </div>
         <div className="d-flex gap-2 ms-auto">
           <button
@@ -658,15 +659,15 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
             onClick={handlePrevStep}
             disabled={currentStep === 1 || isSubmitting}
           >
-            Zurück
+            {t('Zurück')}
           </button>
           {currentStep < 3 ? (
             <button type="button" className="btn btn-primary btn-sm" onClick={handleNextStep} disabled={isSubmitting}>
-              Weiter
+              {t('Weiter')}
             </button>
           ) : (
             <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting || !canSubmitOnStepThree}>
-              {isSubmitting ? 'Wird gespeichert...' : 'Baum hinzufügen'}
+              {isSubmitting ? t('Wird gespeichert...') : t('Baum hinzufügen')}
             </button>
           )}
         </div>

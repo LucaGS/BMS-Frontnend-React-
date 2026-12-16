@@ -20,6 +20,7 @@ import type { ArboriculturalMeasure } from '@/entities/arboriculturalMeasure';
 import { mapMeasuresFromApi } from '@/entities/arboriculturalMeasure';
 import { normalizeVitality, VITALITY_OPTIONS } from '@/entities/inspection';
 import { authFetch } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 type InspectionFormProps = {
   treeId: number;
@@ -85,7 +86,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
         setMeasures(mapMeasuresFromApi(data));
       } catch (loadError) {
         console.error('Error loading measures:', loadError);
-        setMeasuresError('Massnahmen konnten nicht geladen werden.');
+        setMeasuresError(t('Massnahmen konnten nicht geladen werden.'));
       } finally {
         setMeasuresLoading(false);
       }
@@ -224,7 +225,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
     setCurrentStep(1);
     setStepError(null);
     setPrefillError(null);
-    setPrefillMessage(`Daten wurden aus ${sourceLabel} übernommen.`);
+    setPrefillMessage(sourceLabel);
   };
 
   const fetchInspectionDetailsById = async (id: number): Promise<any | null> => {
@@ -249,7 +250,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
       const listData = await listResponse.json();
       const latestInspection = getMostRecentInspection(Array.isArray(listData) ? listData : []);
       if (!latestInspection) {
-        setPrefillError('Für diesen Baum ist noch keine Kontrolle vorhanden.');
+        setPrefillError(t('Für diesen Baum ist noch keine Kontrolle vorhanden.'));
         return;
       }
 
@@ -258,10 +259,10 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
           ? (await fetchInspectionDetailsById(latestInspection.id)) ?? latestInspection
           : latestInspection;
 
-      applyInspectionPrefill(detailedInspection, 'der letzten Kontrolle dieses Baums');
+      applyInspectionPrefill(detailedInspection, t('Daten wurden aus der letzten Kontrolle dieses Baums übernommen.'));
     } catch (prefillLoadError) {
       console.error('Error prefilling from latest tree inspection:', prefillLoadError);
-      setPrefillError('Die letzte Baumkontrolle konnte nicht geladen werden.');
+      setPrefillError(t('Die letzte Baumkontrolle konnte nicht geladen werden.'));
     } finally {
       setPrefillLoading(null);
     }
@@ -290,7 +291,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
       }
 
       if (!latestInspection) {
-        setPrefillError('Es ist noch keine Kontrolle vorhanden.');
+        setPrefillError(t('Es ist noch keine Kontrolle vorhanden.'));
         return;
       }
 
@@ -299,10 +300,10 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
           ? (await fetchInspectionDetailsById(latestInspection.id)) ?? latestInspection
           : latestInspection;
 
-      applyInspectionPrefill(detailedInspection, 'der insgesamt letzten Kontrolle');
+      applyInspectionPrefill(detailedInspection, t('Daten wurden aus der insgesamt letzten Kontrolle übernommen.'));
     } catch (prefillLoadError) {
       console.error('Error prefilling from latest global inspection:', prefillLoadError);
-      setPrefillError('Die insgesamt letzte Kontrolle konnte nicht geladen werden.');
+      setPrefillError(t('Die insgesamt letzte Kontrolle konnte nicht geladen werden.'));
     } finally {
       setPrefillLoading(null);
     }
@@ -314,7 +315,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
     if (source === 'none') {
       setPrefillLoading(null);
       setPrefillError(null);
-      setPrefillMessage('Keine Vorbefüllung ausgewählt.');
+      setPrefillMessage(t('Keine Vorbefüllung ausgewählt.'));
       return;
     }
 
@@ -342,7 +343,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
 
     if (currentStep !== 3 || !canSubmitOnStepThree) {
       setCurrentStep(3);
-      setStepError('Bitte Angaben in Schritt 3 prüfen und dann speichern.');
+      setStepError(t('Bitte Angaben in Schritt 3 prüfen und dann speichern.'));
       return;
     }
 
@@ -371,7 +372,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
       resetForm();
     } catch (error) {
       console.error('Error creating inspection:', error);
-      setError('Fehler beim Hinzufügen der Kontrolle.');
+      setError(t('Fehler beim Hinzufügen der Kontrolle.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -389,11 +390,11 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
   const canGoNextFromStepOne = performedAt.trim().length > 0;
 
   const stepLabel =
-    currentStep === 1 ? 'Basisdaten' : currentStep === 2 ? 'Befunde' : 'Massnahmen';
+    currentStep === 1 ? t('Basisdaten') : currentStep === 2 ? t('Befunde') : t('Massnahmen');
 
   const handleNextStep = () => {
     if (currentStep === 1 && !canGoNextFromStepOne) {
-      setStepError('Bitte zuerst ein Kontrolldatum erfassen.');
+      setStepError(t('Bitte zuerst ein Kontrolldatum erfassen.'));
       return;
     }
 
@@ -412,9 +413,9 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
         <div className="border rounded-3 p-3 bg-light mb-3">
           <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
             <div>
-              <div className="fw-semibold">Daten übernehmen</div>
+              <div className="fw-semibold">{t('Daten übernehmen')}</div>
               <small className="text-muted">
-                Standard ist keine Vorbefüllung. Wähle bei Bedarf die letzte Baumkontrolle oder die insgesamt letzte Kontrolle aus.
+                {t('Standard ist keine Vorbefüllung. Wähle bei Bedarf die letzte Baumkontrolle oder die insgesamt letzte Kontrolle aus.')}
               </small>
             </div>
             <div className="d-flex flex-wrap gap-2 align-items-center">
@@ -425,7 +426,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                 disabled={isSubmitting || prefillLoading !== null}
                 aria-pressed={prefillSource === 'none'}
               >
-                Keine Vorbefüllung
+                {t('Keine Vorbefüllung')}
               </button>
               <button
                 type="button"
@@ -434,7 +435,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                 disabled={isSubmitting || prefillLoading !== null}
                 aria-pressed={prefillSource === 'tree'}
               >
-                {prefillLoading === 'tree' ? 'Lade...' : 'Letzte Kontrolle dieses Baums'}
+                {prefillLoading === 'tree' ? t('Lade...') : t('Letzte Kontrolle dieses Baums')}
               </button>
               <button
                 type="button"
@@ -443,7 +444,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                 disabled={isSubmitting || prefillLoading !== null}
                 aria-pressed={prefillSource === 'global'}
               >
-                {prefillLoading === 'global' ? 'Lade...' : 'Insgesamt letzte Kontrolle'}
+                {prefillLoading === 'global' ? t('Lade...') : t('Insgesamt letzte Kontrolle')}
               </button>
             </div>
           </div>
@@ -451,32 +452,32 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
           {prefillError && <div className="text-danger small mt-2">{prefillError}</div>}
         </div>
 
-        <div className="inspection-stepper mb-3" role="tablist" aria-label="Schritte Kontrolle erfassen">
+        <div className="inspection-stepper mb-3" role="tablist" aria-label={t('Schritte Kontrolle erfassen')}>
           <button
             type="button"
             className={`inspection-stepper__step${currentStep === 1 ? ' inspection-stepper__step--active' : ''}`}
             onClick={() => setCurrentStep(1)}
           >
-            1 Basis
+            {t('1 Basis')}
           </button>
           <button
             type="button"
             className={`inspection-stepper__step${currentStep === 2 ? ' inspection-stepper__step--active' : ''}`}
             onClick={() => setCurrentStep(2)}
           >
-            2 Befunde
+            {t('2 Befunde')}
           </button>
           <button
             type="button"
             className={`inspection-stepper__step${currentStep === 3 ? ' inspection-stepper__step--active' : ''}`}
             onClick={() => setCurrentStep(3)}
           >
-            3 Abschluss
+            {t('3 Abschluss')}
           </button>
         </div>
 
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <div className="text-muted small">Schritt {currentStep} von 3</div>
+          <div className="text-muted small">{t('Schritt {current} von {total}', { current: currentStep, total: 3 })}</div>
           <span className="badge text-bg-light border">{stepLabel}</span>
         </div>
 
@@ -485,7 +486,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             <>
               <div className="col-md-6">
             <label htmlFor="performedAt" className="form-label">
-              Kontrolldatum
+              {t('Kontrolldatum')}
             </label>
             <input
               type="datetime-local"
@@ -497,14 +498,14 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
               required
             />
             {!canGoNextFromStepOne && (
-              <small className="text-danger d-block mt-1">Kontrolldatum ist erforderlich.</small>
+              <small className="text-danger d-block mt-1">{t('Kontrolldatum ist erforderlich.')}</small>
             )}
-            <small className="text-muted">Wann wurde die Kontrolle durchgeführt?</small>
+            <small className="text-muted">{t('Wann wurde die Kontrolle durchgeführt?')}</small>
           </div>
 
           <div className="col-md-3">
             <label htmlFor="newInspectionIntervall" className="form-label">
-              Kontrollintervall (Monate)
+              {t('Kontrollintervall (Monate)')}
             </label>
             <input
               type="number"
@@ -516,12 +517,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
               onChange={(event) => updateFormField('newInspectionIntervall', Number(event.target.value) || 0)}
               disabled={isSubmitting}
             />
-            <small className="text-muted">Nächste Kontrolle empfohlen in ... Tagen.</small>
+            <small className="text-muted">{t('Nächste Kontrolle empfohlen in ... Tagen.')}</small>
           </div>
 
           <div className="col-md-3">
             <label className="form-label d-block" htmlFor="isSafeForTraffic">
-              Verkehrssicherheit
+              {t('Verkehrssicherheit')}
             </label>
             <div className="form-check form-switch">
               <input
@@ -534,15 +535,15 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                 disabled={isSubmitting}
               />
               <label className="form-check-label" htmlFor="isSafeForTraffic">
-                {isSafeForTraffic ? 'Sicher' : 'Unsicher'}
+                {isSafeForTraffic ? t('Sicher') : t('Unsicher')}
               </label>
             </div>
-            <small className="text-muted">Ist der Baum aktuell verkehrssicher?</small>
+            <small className="text-muted">{t('Ist der Baum aktuell verkehrssicher?')}</small>
           </div>
 
           <div className="col-md-6">
             <label htmlFor="developmentalStage" className="form-label">
-              Entwicklungsstadium
+              {t('Entwicklungsstadium')}
             </label>
             <select
               className="form-select"
@@ -553,7 +554,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             >
               {DEVELOPMENTAL_STAGE_OPTIONS.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {t(option)}
                 </option>
               ))}
             </select>
@@ -561,7 +562,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
 
           <div className="col-md-6">
             <label htmlFor="vitality" className="form-label">
-              Vitalität
+              {t('Vitalität')}
             </label>
             <select
               className="form-select"
@@ -572,11 +573,11 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             >
               {VITALITY_OPTIONS.map((option) => (
                 <option key={option} value={option}>
-                  {option}
+                  {t(option)}
                 </option>
               ))}
             </select>
-            <small className="text-muted">Vitalität anhand von fünf Stufen wählen.</small>
+            <small className="text-muted">{t('Vitalität anhand von fünf Stufen wählen.')}</small>
           </div>
             </>
           )}
@@ -585,12 +586,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             <>
               <InspectionSection
                 sectionKey="crown"
-                title="Kronen"
+                title={t('Kronen')}
                 badge="Krone"
-                description="Schnell erfassbare Mängel in der Krone über markante Checkboxen."
+                description={t('Schnell erfassbare Mängel in der Krone über markante Checkboxen.')}
                 notesId="crownNotes"
-                notesLabel="Notizen Krone"
-                notesPlaceholder="z. B. Totholz in oberer Krone, Sicherung vorhanden ..."
+                notesLabel={t('Notizen Krone')}
+                notesPlaceholder={t('z. B. Totholz in oberer Krone, Sicherung vorhanden ...')}
                 state={crownInspection}
                 setState={setCrownInspection}
                 items={crownCheckboxes}
@@ -601,12 +602,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
 
               <InspectionSection
                 sectionKey="trunk"
-                title="Stamm"
+                title={t('Stamm')}
                 badge="Stamm"
-                description="Alle Beobachtungen am Stamm markieren und dokumentieren."
+                description={t('Alle Beobachtungen am Stamm markieren und dokumentieren.')}
                 notesId="trunkNotes"
-                notesLabel="Notizen Stamm"
-                notesPlaceholder="z. B. Wundverschluss, Risse, Harzfluss ..."
+                notesLabel={t('Notizen Stamm')}
+                notesPlaceholder={t('z. B. Wundverschluss, Risse, Harzfluss ...')}
                 state={trunkInspection}
                 setState={setTrunkInspection}
                 items={trunkCheckboxes}
@@ -617,12 +618,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
 
               <InspectionSection
                 sectionKey="stemBase"
-                title="Stammfuss & Wurzelbereich"
+                title={t('Stammfuss & Wurzelbereich')}
                 badge="Stammfuss"
-                description="Befunde am Stammfuss oder im Wurzelanlauf gezielt abhaken."
+                description={t('Befunde am Stammfuss oder im Wurzelanlauf gezielt abhaken.')}
                 notesId="stemBaseNotes"
-                notesLabel="Notizen Stammfuss"
-                notesPlaceholder="z. B. Freilegung, Wurzelräume, Fäule ..."
+                notesLabel={t('Notizen Stammfuss')}
+                notesPlaceholder={t('z. B. Freilegung, Wurzelräume, Fäule ...')}
                 state={stemBaseInspection}
                 setState={setStemBaseInspection}
                 items={stemBaseCheckboxes}
@@ -640,8 +641,8 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             <div className="border rounded-3 p-3 bg-light">
               <div className="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                  <div className="fw-semibold">Baumpflegerische Massnahmen</div>
-                  <small className="text-muted">Mehrere Maßnahmen wählen oder neue erfassen.</small>
+                  <div className="fw-semibold">{t('Baumpflegerische Massnahmen')}</div>
+                  <small className="text-muted">{t('Mehrere Maßnahmen wählen oder neue erfassen.')}</small>
                 </div>
                 <button
                   type="button"
@@ -651,12 +652,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                   }}
                   disabled={isSubmitting}
                 >
-                  + Neue Massnahme
+                  {t('+ Neue Massnahme')}
                 </button>
               </div>
               {measuresError && <div className="alert alert-danger py-2 mb-2">{measuresError}</div>}
               {measuresLoading ? (
-                <p className="text-muted small mb-0">Massnahmen werden geladen...</p>
+                <p className="text-muted small mb-0">{t('Massnahmen werden geladen...')}</p>
               ) : (
                 <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2">
                   {measures.map((measure) => {
@@ -682,23 +683,23 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                           {measure.description ? (
                             <div className="text-muted small mt-1">{measure.description}</div>
                           ) : (
-                            <div className="text-muted small mt-1">Keine Beschreibung</div>
+                            <div className="text-muted small mt-1">{t('Keine Beschreibung')}</div>
                           )}
                         </label>
                       </div>
                     );
                   })}
-                  {measures.length === 0 && <div className="col text-muted small">Keine Massnahmen vorhanden.</div>}
+                  {measures.length === 0 && <div className="col text-muted small">{t('Keine Massnahmen vorhanden.')}</div>}
                 </div>
               )}
 
               {isCreatingMeasure && (
                 <div className="mt-3 border-top pt-3">
-                  <div className="fw-semibold mb-2">Neue Massnahme anlegen</div>
+                  <div className="fw-semibold mb-2">{t('Neue Massnahme anlegen')}</div>
                   <div className="row g-2">
                     <div className="col-12 col-md-5">
                       <label htmlFor="newMeasureName" className="form-label small">
-                        Name *
+                        {t('Name *')}
                       </label>
                       <input
                         id="newMeasureName"
@@ -707,13 +708,13 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                         onChange={(e) => setNewMeasure((prev) => ({ ...prev, name: e.target.value }))}
                         maxLength={120}
                         disabled={isSubmitting}
-                        placeholder="z. B. Kronensicherung"
+                        placeholder={t('z. B. Kronensicherung')}
                         required
                       />
                     </div>
                     <div className="col-12 col-md-7">
                       <label htmlFor="newMeasureDescription" className="form-label small">
-                        Beschreibung (optional)
+                        {t('Beschreibung (optional)')}
                       </label>
                       <input
                         id="newMeasureDescription"
@@ -722,7 +723,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                         onChange={(e) => setNewMeasure((prev) => ({ ...prev, description: e.target.value }))}
                         maxLength={300}
                         disabled={isSubmitting}
-                        placeholder="Kurzbeschreibung"
+                        placeholder={t('Kurzbeschreibung')}
                       />
                     </div>
                   </div>
@@ -764,14 +765,14 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                           }
                         } catch (createError) {
                           console.error('Error creating measure:', createError);
-                          setMeasuresError('Massnahme konnte nicht angelegt werden.');
+                          setMeasuresError(t('Massnahme konnte nicht angelegt werden.'));
                         } finally {
                           setIsSubmitting(false);
                           setMeasuresLoading(false);
                         }
                       }}
                     >
-                      Speichern
+                      {t('Speichern')}
                     </button>
                     <button
                       type="button"
@@ -782,7 +783,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                       }}
                       disabled={isSubmitting}
                     >
-                      Abbrechen
+                      {t('Abbrechen')}
                     </button>
                   </div>
                 </div>
@@ -792,13 +793,13 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
 
           <div className="col-12">
             <label htmlFor="description" className="form-label">
-              Beschreibung / Massnahmen
+              {t('Beschreibung / Massnahmen')}
             </label>
             <textarea
               className="form-control"
               id="description"
               rows={3}
-              placeholder="Anmerkungen zu Schäden, empfohlenen Maßnahmen oder Standortmerkmalen"
+              placeholder={t('Anmerkungen zu Schäden, empfohlenen Maßnahmen oder Standortmerkmalen')}
               value={description}
               onChange={(event) => updateFormField('description', event.target.value)}
               disabled={isSubmitting}
@@ -818,7 +819,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
           {!error && !isSubmitting && (
             <div className="col-12">
               <small className="text-muted">
-                Vitalität und Befunde auswählen und anschließend die Kontrolle speichern.
+                {t('Vitalität und Befunde auswählen und anschließend die Kontrolle speichern.')}
               </small>
             </div>
           )}
@@ -839,7 +840,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                 onClick={handlePreviousStep}
                 disabled={currentStep === 1 || isSubmitting}
               >
-                Zurück
+                {t('Zurück')}
               </button>
 
               {currentStep < 3 ? (
@@ -849,11 +850,11 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                   onClick={handleNextStep}
                   disabled={isSubmitting}
                 >
-                  Weiter
+                  {t('Weiter')}
                 </button>
               ) : (
                 <button type="submit" className="btn btn-success" disabled={isSubmitting || !canSubmitOnStepThree}>
-                  {isSubmitting ? 'Wird gespeichert...' : 'Kontrolle speichern'}
+                  {isSubmitting ? t('Wird gespeichert...') : t('Kontrolle speichern')}
                 </button>
               )}
             </div>

@@ -7,6 +7,7 @@ import {
   type LeafletWindow,
   MAX_MAP_ZOOM,
 } from '@/shared/maps/leafletUtils';
+import { translate as t } from '@/shared/i18n';
 
 type TreeLocationPickerProps = {
   value?: { latitude?: number; longitude?: number } | null;
@@ -121,7 +122,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
       .catch((loadError) => {
         console.error('Error loading Leaflet:', loadError);
         if (isMounted) {
-          setMapError('Karte konnte nicht geladen werden.');
+          setMapError(t('Karte konnte nicht geladen werden.'));
         }
       });
 
@@ -204,7 +205,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
       const L = leafletWindow.L;
       const latLng: [number, number] = [coords.latitude, coords.longitude];
       if (!markerRef.current) {
-        markerRef.current = L.marker(latLng, { title: 'Auswahl' }).addTo(mapRef.current);
+        markerRef.current = L.marker(latLng, { title: t('Auswahl') }).addTo(mapRef.current);
       } else {
         markerRef.current.setLatLng(latLng);
       }
@@ -214,7 +215,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
-      setLocationError('Geolocation wird von diesem Browser nicht unterstützt.');
+      setLocationError(t('Geolocation wird von diesem Browser nicht unterstützt.'));
       return;
     }
     setIsLocating(true);
@@ -273,7 +274,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
     const onError = (err: GeolocationPositionError) => {
       console.error('Geolocation error:', err);
       setIsLocating(false);
-      setLocationError('Standort konnte nicht ermittelt werden.');
+      setLocationError(t('Standort konnte nicht ermittelt werden.'));
       stopGeoWatch();
     };
 
@@ -286,7 +287,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
       setIsLocating(false);
       stopGeoWatch();
       if (!userLocation) {
-        setLocationError('Keine präzise Position gefunden. Bitte erneut versuchen oder manuell wählen.');
+        setLocationError(t('Keine präzise Position gefunden. Bitte erneut versuchen oder manuell wählen.'));
       } else if (bestAccuracyRef.current != null && bestAccuracyRef.current > DESIRED_ACCURACY_METERS * 2) {
         setLocationError(
           `Position ist ungenau (~${Math.round(bestAccuracyRef.current)} m). Bitte erneut versuchen oder manuell setzen.`,
@@ -307,16 +308,16 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
     <div className="my-3">
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-2">
         <span className="small text-muted">
-          Klicken Sie auf die Karte, um die Koordinaten zu übernehmen. Die Felder werden automatisch ausgefüllt.
+          {t('Klicken Sie auf die Karte, um die Koordinaten zu übernehmen. Die Felder werden automatisch ausgefüllt.')}
         </span>
         <div className="d-flex align-items-center gap-2">
           <span className="badge bg-light text-dark border">
             {hasSelection && typeof value?.latitude === 'number' && typeof value?.longitude === 'number'
               ? `${value.latitude.toFixed(6)}, ${value.longitude.toFixed(6)}`
-              : 'Keine Auswahl'}
+              : t('Keine Auswahl')}
           </span>
           <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleLocateMe} disabled={isLocating}>
-            {isLocating ? 'Bestimme Position...' : 'Eigene Position'}
+            {isLocating ? t('Bestimme Position...') : t('Eigene Position')}
           </button>
           <button
             type="button"
@@ -324,7 +325,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
             onClick={handleUseBestFix}
             disabled={!bestFix}
           >
-            Beste Position übernehmen
+            {t('Beste Position übernehmen')}
           </button>
           <button
             type="button"
@@ -332,7 +333,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
             onClick={handleClear}
             disabled={!hasSelection}
           >
-            Auswahl löschen
+            {t('Auswahl löschen')}
           </button>
         </div>
       </div>
@@ -340,7 +341,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
         <div ref={mapContainerRef} style={{ height: '100%', width: '100%' }} />
         {!isMapReady && (
           <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
-            <span>Karte wird geladen...</span>
+            <span>{t('Karte wird geladen...')}</span>
           </div>
         )}
       </div>
@@ -356,7 +357,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
       )}
       {userLocation && (
         <div className="text-muted small mt-2">
-          Eigene Position: {userLocation.lat.toFixed(6)}, {userLocation.lng.toFixed(6)}
+          {t('Eigene Position:')}{' '}{userLocation.lat.toFixed(6)}, {userLocation.lng.toFixed(6)}
           {userLocation.accuracy != null ? ` (Genauigkeit ~${Math.round(userLocation.accuracy)} m)` : ''}
           {bestFix?.accuracy != null && bestAccuracy != null ? ` | Beste Genauigkeit ~${Math.round(bestAccuracy)} m` : ''}
           {fixCount > 0 ? ` | Messungen: ${fixCount}` : ''}
@@ -364,10 +365,10 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
       )}
       {bestFix && !hasSelection && (
         <div className="alert alert-info mt-2 mb-0 py-2">
-          Beste gefundene Position: {bestFix.lat.toFixed(6)}, {bestFix.lng.toFixed(6)}{' '}
-          {bestFix.accuracy != null ? `(~${Math.round(bestFix.accuracy)} m)` : ''}. Übernehmen, um die Felder zu füllen.
-          <div className="small text-muted">Tipp: Präzise Ortung aktivieren (GPS + WLAN + 5G) und etwas warten, bis mehrere Fixes eingetroffen sind.</div>
-          <div className="small text-muted">Funktioniert nur auf Mobilen Endgeräten genau genug</div>
+          {t('Beste gefundene Position:')}{' '}{bestFix.lat.toFixed(6)}, {bestFix.lng.toFixed(6)}{' '}
+          {bestFix.accuracy != null ? `(~${Math.round(bestFix.accuracy)} m)` : ''}{t('. Übernehmen, um die Felder zu füllen.')}
+          <div className="small text-muted">{t('Tipp: Präzise Ortung aktivieren (GPS + WLAN + 5G) und etwas warten, bis mehrere Fixes eingetroffen sind.')}</div>
+          <div className="small text-muted">{t('Funktioniert nur auf Mobilen Endgeräten genau genug')}</div>
         </div>
       )}
     </div>

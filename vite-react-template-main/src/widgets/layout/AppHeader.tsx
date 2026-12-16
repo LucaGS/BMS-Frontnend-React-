@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { TreeRingsIcon } from '@/shared/ui/icons';
+import { GearIcon, TreeRingsIcon } from '@/shared/ui/icons';
+import { useT } from '@/shared/i18n';
 
 type AppHeaderProps = {
   authStatus?: 'checking' | 'authenticated' | 'unauthenticated';
@@ -13,6 +14,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', onLogout }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const t = useT();
   const collapseRef = React.useRef<HTMLDivElement | null>(null);
   const togglerRef = React.useRef<HTMLButtonElement | null>(null);
 
@@ -34,10 +36,10 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
 
   const statusLabel =
     authStatus === 'authenticated'
-      ? 'Eingeloggt'
+      ? t('Eingeloggt')
       : authStatus === 'checking'
-        ? 'Sitzung wird geprüft'
-        : 'Nicht eingeloggt';
+        ? t('Sitzung wird geprüft')
+        : t('Nicht eingeloggt');
 
   const statusClass =
     authStatus === 'authenticated'
@@ -63,7 +65,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
           data-bs-target="#mainNavbar"
           aria-controls="mainNavbar"
           aria-expanded="false"
-          aria-label="Navigation umschalten"
+          aria-label={t('Navigation umschalten')}
         >
           <span className="navbar-toggler-icon" />
         </button>
@@ -71,22 +73,22 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
           <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
             <li className="nav-item">
               <NavLink to="/" end className={navLinkClass} onClick={closeNavbar}>
-                Startseite
+                {t('Startseite')}
               </NavLink>
             </li>
             <li className="nav-item">
               <NavLink to="/trees" className={navLinkClass} onClick={closeNavbar}>
-                Bäume
+                {t('Bäume')}
               </NavLink>
             </li>
             <li className="nav-item">
               <NavLink to="/green-areas" className={navLinkClass} onClick={closeNavbar}>
-                Grünflächen
+                {t('Grünflächen')}
               </NavLink>
             </li>
             <li className="nav-item">
               <NavLink to="/inspections" className={navLinkClass} onClick={closeNavbar}>
-                Kontrollen
+                {t('Kontrollen')}
               </NavLink>
             </li>
             <li className="nav-item dropdown">
@@ -97,25 +99,37 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                 aria-expanded="false"
                 type="button"
               >
-                Info
+                {t('Info')}
               </button>
               <ul className="dropdown-menu apple-menu" aria-labelledby="infoDropdown">
                 <li>
                   <NavLink to="/about" className="dropdown-item" onClick={closeNavbar}>
-                    Über uns
+                    {t('Über uns')}
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/imprint" className="dropdown-item" onClick={closeNavbar}>
-                    Impressum
+                    {t('Impressum')}
                   </NavLink>
                 </li>
                 <li>
                   <NavLink to="/privacy" className="dropdown-item" onClick={closeNavbar}>
-                    Datenschutz
+                    {t('Datenschutz')}
                   </NavLink>
                 </li>
               </ul>
+            </li>
+            <li className="nav-item">
+              <NavLink
+                to="/settings"
+                className={navLinkClass}
+                onClick={closeNavbar}
+                aria-label={t('Einstellungen')}
+                title={t('Einstellungen')}
+              >
+                <GearIcon width={20} height={20} className="d-none d-lg-inline" />
+                <span className="d-lg-none">{t('Einstellungen')}</span>
+              </NavLink>
             </li>
             <li className="nav-item">
               <span className={`navbar-text small ${statusClass}`}>{statusLabel}</span>
@@ -128,7 +142,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                     className="nav-link apple-nav-link btn btn-link px-0"
                     onClick={handleLogout}
                   >
-                    Logout
+                    {t('Logout')}
                   </button>
                 </li>
               </>
@@ -136,12 +150,12 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
               <>
                 <li className="nav-item">
                   <NavLink to="/login" className={navLinkClass} onClick={closeNavbar}>
-                    Login
+                    {t('Login')}
                   </NavLink>
                 </li>
                 <li className="nav-item">
                   <NavLink to="/signup" className={navLinkClass} onClick={closeNavbar}>
-                    Registrieren
+                    {t('Registrieren')}
                   </NavLink>
                 </li>
               </>

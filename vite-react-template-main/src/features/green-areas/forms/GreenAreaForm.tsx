@@ -4,6 +4,7 @@ import type { GreenArea } from '@/features/green-areas/types';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import { DEFAULT_MAP_CENTER } from '@/shared/maps/leafletUtils';
 import { authFetch } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 interface GreenAreaDto {
   name: string;
@@ -27,7 +28,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
   const handleAdd = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!name.trim()) {
-      setError('Bitte einen Namen eintragen.');
+      setError(t('Bitte einen Namen eintragen.'));
       return;
     }
 
@@ -66,7 +67,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
       onSubmitted?.();
     } catch (submitError) {
       console.error('Error adding green area:', submitError);
-      setError('Fehler beim Hinzufügen der Grünfläche.');
+      setError(t('Fehler beim Hinzufügen der Grünfläche.'));
     }
   };
 
@@ -74,13 +75,13 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
     <form onSubmit={handleAdd} className="row g-3 align-items-end">
       <div className="col-sm-8">
         <label htmlFor="newGreenArea" className="form-label">
-          Name der Grünfläche
+          {t('Name der Grünfläche')}
         </label>
         <input
           id="newGreenArea"
           type="text"
           className="form-control"
-          placeholder="z. B. Stadtpark"
+          placeholder={t('z. B. Stadtpark')}
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
@@ -89,7 +90,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
           id="latitude"
           type="number"
           className="form-control mt-2"
-          placeholder="Breitengrad"
+          placeholder={t('Breitengrad')}
           value={latitude}
           onChange={(e) => setLatitude(e.target.value === '' ? '' : parseFloat(e.target.value))}
           step="any"
@@ -98,22 +99,22 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
           id="longitude"
           type="number"
           className="form-control mt-2"
-          placeholder="Längengrad"
+          placeholder={t('Längengrad')}
           value={longitude}
           onChange={(e) => setLongitude(e.target.value === '' ? '' : parseFloat(e.target.value))}
           step="any"
         />
         <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mt-2">
           <div>
-            <span className="form-label d-block mb-1 small fw-semibold">Koordinaten über Karte wählen</span>
-            <small className="text-muted">Optional: Marker bewegen oder Karte klicken, um Koordinaten zu setzen.</small>
+            <span className="form-label d-block mb-1 small fw-semibold">{t('Koordinaten über Karte wählen')}</span>
+            <small className="text-muted">{t('Optional: Marker bewegen oder Karte klicken, um Koordinaten zu setzen.')}</small>
           </div>
           <button
             type="button"
             className="btn btn-outline-secondary btn-sm align-self-md-start"
             onClick={() => setShowLocationPicker((current) => !current)}
           >
-            {showLocationPicker ? 'Karte ausblenden' : 'Karte anzeigen'}
+            {showLocationPicker ? t('Karte ausblenden') : t('Karte anzeigen')}
           </button>
         </div>
         {showLocationPicker && (
@@ -138,7 +139,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
       </div>
       <div className="col-sm-4 d-grid">
         <button type="submit" className="btn btn-success">
-          Hinzufügen
+          {t('Hinzufügen')}
         </button>
       </div>
       {error && (

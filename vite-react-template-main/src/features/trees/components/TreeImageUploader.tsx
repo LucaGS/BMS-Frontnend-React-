@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/shared/config/appConfig';
 import { authFetch } from '@/shared/lib/auth';
 import AppModal from '@/shared/components/AppModal';
 import { evictTreeImage, getCachedTreeImageUrl, primeTreeImageCache } from '../utils/treeImageCache';
+import { translate as t } from '@/shared/i18n';
 
 type TreeImage = {
   id: string;
@@ -170,7 +171,7 @@ const TreeImageView: React.FC<TreeImageViewProps> = ({ image, alt, lazy = false 
         <img src={src} alt={alt} className="w-100 h-100" style={{ objectFit: 'cover' }} decoding="async" />
       ) : (
         <div className="d-flex align-items-center justify-content-center h-100 text-muted small">
-          {failed ? 'Bild nicht verfügbar' : 'Bild wird geladen...'}
+          {failed ? t('Bild nicht verfügbar') : t('Bild wird geladen...')}
         </div>
       )}
     </div>
@@ -218,7 +219,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
     } catch (error) {
       console.error('Error loading tree images:', error);
       setUploadedImages([]);
-      setMessage({ kind: 'error', text: 'Vorhandene Bilder konnten nicht geladen werden.' });
+      setMessage({ kind: 'error', text: t('Vorhandene Bilder konnten nicht geladen werden.') });
     } finally {
       setIsLoadingImages(false);
     }
@@ -256,14 +257,17 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
     if (!file.type.startsWith('image/')) {
       setPreparedImage(null);
       setPreviewUrl(null);
-      setMessage({ kind: 'error', text: 'Bitte wählen Sie eine gültige Bilddatei.' });
+      setMessage({ kind: 'error', text: t('Bitte wählen Sie eine gültige Bilddatei.') });
       return;
     }
 
     if (file.size > IMAGE_UPLOAD_MAX_INPUT_BYTES) {
       setPreparedImage(null);
       setPreviewUrl(null);
-      setMessage({ kind: 'error', text: `Die Datei ist zu groß (${Math.round(file.size / 1_000_000)} MB). Maximal erlaubt: ${IMAGE_UPLOAD_MAX_INPUT_BYTES / 1_000_000} MB.` });
+      setMessage({ kind: 'error', text: t('Die Datei ist zu groß ({size} MB). Maximal erlaubt: {max} MB.', {
+          size: Math.round(file.size / 1_000_000),
+          max: IMAGE_UPLOAD_MAX_INPUT_BYTES / 1_000_000,
+        }) });
       return;
     }
 
@@ -276,7 +280,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
         console.error('Error preparing image for upload:', error);
         setPreparedImage(null);
         setPreviewUrl(null);
-        setMessage({ kind: 'error', text: 'Bild konnte nicht verarbeitet werden.' });
+        setMessage({ kind: 'error', text: t('Bild konnte nicht verarbeitet werden.') });
       });
   };
 
@@ -363,7 +367,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
 
   const handleUpload = async () => {
     if (!preparedImage) {
-      setMessage({ kind: 'error', text: 'Bitte wählen Sie zuerst eine Bilddatei aus.' });
+      setMessage({ kind: 'error', text: t('Bitte wählen Sie zuerst eine Bilddatei aus.') });
       return;
     }
 
@@ -397,11 +401,11 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
       }
 
       await fetchImages();
-      setMessage({ kind: 'success', text: 'Bild erfolgreich hochgeladen.' });
+      setMessage({ kind: 'success', text: t('Bild erfolgreich hochgeladen.') });
       resetSelection();
     } catch (error) {
       console.error('Error uploading tree image:', error);
-      setMessage({ kind: 'error', text: 'Bild konnte nicht hochgeladen werden.' });
+      setMessage({ kind: 'error', text: t('Bild konnte nicht hochgeladen werden.') });
     } finally {
       setIsUploading(false);
     }
@@ -409,7 +413,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
 
   const handleDelete = async (image: TreeImage) => {
     if (!image.canDelete) {
-      setMessage({ kind: 'error', text: 'Dieses Bild kann nicht gelöscht werden (keine ID vorhanden).' });
+      setMessage({ kind: 'error', text: t('Dieses Bild kann nicht gelöscht werden (keine ID vorhanden).') });
       return;
     }
     try {
@@ -423,10 +427,10 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
         evictTreeImage(image.contentUrl);
       }
       await fetchImages();
-      setMessage({ kind: 'success', text: 'Bild wurde gelöscht.' });
+      setMessage({ kind: 'success', text: t('Bild wurde gelöscht.') });
     } catch (error) {
       console.error('Error deleting tree image:', error);
-      setMessage({ kind: 'error', text: 'Bild konnte nicht gelöscht werden.' });
+      setMessage({ kind: 'error', text: t('Bild konnte nicht gelöscht werden.') });
     }
   };
 
@@ -440,15 +444,15 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
   return (
     <section className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-2">
-        <h2 className="h5 mb-0">Baumbilder</h2>
+        <h2 className="h5 mb-0">{t('Baumbilder')}</h2>
         <span className="badge bg-light text-dark">{uploadedImages.length}</span>
       </div>
       <p className="text-muted small mb-3">
-        Laden Sie aussagekraeftige Bilder hoch, um den Zustand des Baumes zu dokumentieren.
+        {t('Laden Sie aussagekraeftige Bilder hoch, um den Zustand des Baumes zu dokumentieren.')}
       </p>
       <div className="border rounded-3 p-3 bg-light mb-4">
         <label htmlFor="tree-image-upload" className="form-label">
-          Neues Bild hochladen
+          {t('Neues Bild hochladen')}
         </label>
         <input
           ref={fileInputRef}
@@ -462,11 +466,14 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
         {previewUrl && (
           <div className="mt-3">
             <div className="ratio ratio-16x9 rounded border overflow-hidden">
-              <img src={previewUrl} alt="Bildvorschau" style={{ objectFit: 'cover' }} />
+              <img src={previewUrl} alt={t('Bildvorschau')} style={{ objectFit: 'cover' }} />
             </div>
             {preparedImage && (
               <div className="small text-muted mt-2">
-                Komprimiert von {Math.round(preparedImage.originalSizeBytes / 1024)} KB auf {Math.round(preparedImage.sizeBytes / 1024)} KB.
+                {t('Komprimiert von {from} KB auf {to} KB.', {
+                  from: Math.round(preparedImage.originalSizeBytes / 1024),
+                  to: Math.round(preparedImage.sizeBytes / 1024),
+                })}
               </div>
             )}
             <div className="d-flex gap-2 mt-2">
@@ -476,7 +483,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                 onClick={resetSelection}
                 disabled={isUploading}
               >
-                Auswahl entfernen
+                {t('Auswahl entfernen')}
               </button>
               <button
                 type="button"
@@ -484,7 +491,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                 onClick={handleUpload}
                 disabled={isUploading || !preparedImage}
               >
-                {isUploading ? 'Wird hochgeladen...' : 'Jetzt hochladen'}
+                {isUploading ? t('Wird hochgeladen...') : t('Jetzt hochladen')}
               </button>
             </div>
           </div>
@@ -496,7 +503,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
           >
-            Bild aus Dateien wählen
+            {t('Bild aus Dateien wählen')}
           </button>
         )}
         {message && (
@@ -510,19 +517,19 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
       </div>
       <div>
         <div className="d-flex justify-content-between align-items-center mb-2">
-          <h3 className="h6 mb-0">Hochgeladene Bilder</h3>
-          {isLoadingImages && <span className="text-muted small">Wird geladen...</span>}
+          <h3 className="h6 mb-0">{t('Hochgeladene Bilder')}</h3>
+          {isLoadingImages && <span className="text-muted small">{t('Wird geladen...')}</span>}
         </div>
         {uploadedImages.length === 0 && !isLoadingImages && (
-          <p className="text-muted small mb-0">Noch keine Bilder vorhanden.</p>
+          <p className="text-muted small mb-0">{t('Noch keine Bilder vorhanden.')}</p>
         )}
         {uploadedImages.length > 0 && (
           <div className="p-3 border rounded-4 bg-white shadow-sm">
             <div className="ratio ratio-4x3 rounded-4 overflow-hidden position-relative bg-secondary bg-opacity-10 mb-2">
               {activeImage ? (
-                <TreeImageView key={activeImage.id} image={activeImage} alt="Ausgewähltes Baumbild" />
+                <TreeImageView key={activeImage.id} image={activeImage} alt={t('Ausgewähltes Baumbild')} />
               ) : (
-                <div className="d-flex align-items-center justify-content-center h-100 text-muted small">Bild wird geladen...</div>
+                <div className="d-flex align-items-center justify-content-center h-100 text-muted small">{t('Bild wird geladen...')}</div>
               )}
               {activeImage && (
                 <div
@@ -530,7 +537,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                   style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.65) 100%)' }}
                 >
                   <div className="text-white small fw-semibold">
-                    Bild {activeIndex + 1} von {uploadedImages.length}
+                    {t('Bild {current} von {total}', { current: activeIndex + 1, total: uploadedImages.length })}
                   </div>
                   <div className="d-flex gap-2">
                     <button
@@ -539,7 +546,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                       onClick={() => setSelectedImageId(canGoPrev ? uploadedImages[activeIndex - 1].id : activeImage.id)}
                       disabled={!canGoPrev}
                     >
-                      Zurück
+                      {t('Zurück')}
                     </button>
                     <button
                       type="button"
@@ -547,7 +554,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                       onClick={() => setSelectedImageId(canGoNext ? uploadedImages[activeIndex + 1].id : activeImage.id)}
                       disabled={!canGoNext}
                     >
-                      Weiter
+                      {t('Weiter')}
                     </button>
                     <button
                       type="button"
@@ -555,7 +562,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                       onClick={() => setImagePendingDelete(activeImage)}
                       disabled={isLoadingImages || !activeImage.canDelete}
                     >
-                      Löschen
+                      {t('Löschen')}
                     </button>
                   </div>
                 </div>
@@ -564,7 +571,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
             {uploadedImages.length > 1 && (
               <>
                 <div className="d-flex justify-content-between align-items-center mb-2">
-                  <span className="text-muted small">Weitere Bilder anklicken, um sie anzusehen</span>
+                  <span className="text-muted small">{t('Weitere Bilder anklicken, um sie anzusehen')}</span>
                   <span className="badge bg-light text-dark">{uploadedImages.length}</span>
                 </div>
                 <div className="d-flex gap-2 overflow-auto pb-1">
@@ -577,10 +584,10 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                         onClick={() => setSelectedImageId(image.id)}
                         className={`p-1 rounded-3 border ${isActive ? 'border-primary shadow-sm' : 'border-0'} bg-transparent`}
                         style={{ minWidth: '104px', maxWidth: '128px' }}
-                        aria-label="Baumbild auswählen"
+                        aria-label={t('Baumbild auswählen')}
                       >
                         <div className={`ratio ratio-4x3 rounded-2 overflow-hidden ${isActive ? 'bg-primary bg-opacity-10' : 'bg-light'}`}>
-                          <TreeImageView image={image} alt="Vorschau Baumbild" lazy />
+                          <TreeImageView image={image} alt={t('Vorschau Baumbild')} lazy />
                         </div>
                       </button>
                     );
@@ -593,8 +600,8 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
       </div>
 
       {imagePendingDelete && (
-        <AppModal title="Bild löschen" onClose={() => setImagePendingDelete(null)}>
-          <p className="mb-3">Dieses Bild wirklich löschen?</p>
+        <AppModal title={t('Bild löschen')} onClose={() => setImagePendingDelete(null)}>
+          <p className="mb-3">{t('Dieses Bild wirklich löschen?')}</p>
           <div className="d-flex gap-2">
             <button
               type="button"
@@ -607,14 +614,14 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                 }
               }}
             >
-              Ja, löschen
+              {t('Ja, löschen')}
             </button>
             <button
               type="button"
               className="btn btn-outline-secondary btn-sm"
               onClick={() => setImagePendingDelete(null)}
             >
-              Abbrechen
+              {t('Abbrechen')}
             </button>
           </div>
         </AppModal>

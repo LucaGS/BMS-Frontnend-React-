@@ -9,6 +9,7 @@ import {
   MAX_MAP_ZOOM,
 } from '@/shared/maps/leafletUtils';
 import { formatCoordinatePairDisplay } from '@/shared/lib/coordinateFormatting';
+import { translate as t } from '@/shared/i18n';
 
 interface GreenAreaMapProps {
   trees: Tree[];
@@ -83,7 +84,7 @@ const GreenAreaMap: React.FC<GreenAreaMapProps> = ({
       .catch((loadError) => {
         console.error(loadError);
         if (isMounted) {
-          onError?.(loadError instanceof Error ? loadError.message : "Unbekannter Fehler beim Laden der Karte.");
+          onError?.(loadError instanceof Error ? loadError.message : t('Unbekannter Fehler beim Laden der Karte.'));
         }
       });
 
@@ -124,7 +125,7 @@ const GreenAreaMap: React.FC<GreenAreaMapProps> = ({
         permanent: true,
         className: "tree-number-tooltip",
       });
-      marker.bindPopup(`<strong>${tree.species ?? "Baum"}</strong><br/>${formatCoordinatePairDisplay(coords[0], coords[1])}`);
+      marker.bindPopup(`<strong>${tree.species ?? t('Baum')}</strong><br/>${formatCoordinatePairDisplay(coords[0], coords[1])}`);
       treeMarkerRefs.current.push(marker);
     });
 
@@ -215,7 +216,7 @@ const GreenAreaMap: React.FC<GreenAreaMapProps> = ({
         <div ref={mapContainerRef} style={{ height: "100%", width: "100%" }} />
         {!isMapReady && (
           <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
-            <span>Karte wird geladen...</span>
+            <span>{t('Karte wird geladen...')}</span>
           </div>
         )}
       </div>
@@ -226,11 +227,13 @@ const GreenAreaMap: React.FC<GreenAreaMapProps> = ({
           onClick={clearTemporaryMarkers}
           disabled={temporaryMarkers.length === 0}
         >
-          Temporäre Markierungen löschen
+          {t('Temporäre Markierungen löschen')}
         </button>
         {temporaryMarkers.length > 0 && (
           <span className="text-muted small">
-            {temporaryMarkers.length} temporäre Markierung{temporaryMarkers.length > 1 ? 'en' : ''} gesetzt
+            {temporaryMarkers.length === 1
+              ? t('1 temporäre Markierung gesetzt')
+              : t('{count} temporäre Markierungen gesetzt', { count: temporaryMarkers.length })}
           </span>
         )}
       </div>

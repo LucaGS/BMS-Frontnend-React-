@@ -6,6 +6,7 @@ import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
 import type { GreenArea } from '@/features/green-areas/types';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { authFetch } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 type SavedFilterProfile = {
   id: string;
@@ -73,7 +74,7 @@ const TreeList: React.FC = () => {
         setGreenAreas(Array.isArray(greenAreasData) ? greenAreasData : []);
       } catch (fetchError) {
         console.error('Error fetching trees:', fetchError);
-        setError('Bäume konnten nicht geladen werden.');
+        setError(t('Bäume konnten nicht geladen werden.'));
       } finally {
         setIsLoading(false);
       }
@@ -127,7 +128,7 @@ const TreeList: React.FC = () => {
 
   const renderContent = () => {
     if (isLoading) {
-      return <p className="text-muted mb-0">Bäume werden geladen...</p>;
+      return <p className="text-muted mb-0">{t('Bäume werden geladen...')}</p>;
     }
 
     if (error) {
@@ -139,11 +140,11 @@ const TreeList: React.FC = () => {
     }
 
     if (trees.length === 0) {
-      return <p className="text-muted mb-0">Noch keine Bäume vorhanden.</p>;
+      return <p className="text-muted mb-0">{t('Noch keine Bäume vorhanden.')}</p>;
     }
 
     if (filteredTrees.length === 0) {
-      return <p className="text-muted mb-0">Keine Treffer für die aktuelle Suche/Filter.</p>;
+      return <p className="text-muted mb-0">{t('Keine Treffer für die aktuelle Suche/Filter.')}</p>;
     }
 
     return (
@@ -154,7 +155,7 @@ const TreeList: React.FC = () => {
               const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
               const nextInspectionLabel = nextInspectionStatus.hasValue
                 ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
-                : 'Keine nächste Kontrolle';
+                : t('Keine nächste Kontrolle');
 
               return (
                 <button
@@ -165,7 +166,7 @@ const TreeList: React.FC = () => {
                 >
                   <div className="mobile-entity-list__header">
                     <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
-                      Nr. {tree.number ?? tree.id}
+                      {t('Nr.')}{' '}{tree.number ?? tree.id}
                     </span>
                     <span
                       className={`badge ${
@@ -176,9 +177,9 @@ const TreeList: React.FC = () => {
                       {nextInspectionLabel}
                     </span>
                   </div>
-                  <div className="fw-semibold mb-1">{tree.species || 'Unbekannte Art'}</div>
+                  <div className="fw-semibold mb-1">{tree.species || t('Unbekannte Art')}</div>
                   <div className="text-muted small">
-                    {tree.crownDiameterMeters ? `Kronendurchmesser ${tree.crownDiameterMeters} m` : 'Keine Angaben'}
+                    {tree.crownDiameterMeters ? t('Kronendurchmesser {value} m', { value: tree.crownDiameterMeters }) : t('Keine Angaben')}
                   </div>
                 </button>
               );
@@ -192,7 +193,7 @@ const TreeList: React.FC = () => {
               const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
               const nextInspectionLabel = nextInspectionStatus.hasValue
                 ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
-                : 'Keine nächste Kontrolle';
+                : t('Keine nächste Kontrolle');
 
               return (
                 <div className="col" key={tree.id}>
@@ -209,7 +210,7 @@ const TreeList: React.FC = () => {
                       <div className="card-body">
                         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                           <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
-                            Nr. {tree.number ?? tree.id}
+                            {t('Nr.')}{' '}{tree.number ?? tree.id}
                           </span>
                           <span
                             className={`badge ${
@@ -220,11 +221,11 @@ const TreeList: React.FC = () => {
                             {nextInspectionLabel}
                           </span>
                         </div>
-                        <h2 className="h6 fw-semibold mb-1">{tree.species || 'Unbekannte Art'}</h2>
+                        <h2 className="h6 fw-semibold mb-1">{tree.species || t('Unbekannte Art')}</h2>
                         <p className="text-muted small mb-0">
                           {tree.crownDiameterMeters
-                            ? `Kronendurchmesser ${tree.crownDiameterMeters} m`
-                            : 'Keine Angaben'}
+                            ? t('Kronendurchmesser {value} m', { value: tree.crownDiameterMeters })
+                            : t('Keine Angaben')}
                         </p>
                       </div>
                     </div>
@@ -244,12 +245,12 @@ const TreeList: React.FC = () => {
         <div className="card-body p-4">
           <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
-              <div className="text-uppercase text-muted small fw-semibold">Bäume</div>
-              <h1 className="h4 mb-0">Baumliste</h1>
-              <p className="text-muted mb-0">Wählen Sie einen Baum, um Details und Kontrollen zu öffnen.</p>
+              <div className="text-uppercase text-muted small fw-semibold">{t('Bäume')}</div>
+              <h1 className="h4 mb-0">{t('Baumliste')}</h1>
+              <p className="text-muted mb-0">{t('Wählen Sie einen Baum, um Details und Kontrollen zu öffnen.')}</p>
             </div>
             <div className="badge text-bg-light">
-              {filteredTrees.length}/{trees.length} {trees.length === 1 ? 'Baum' : 'Bäume'}
+              {filteredTrees.length}/{trees.length} {trees.length === 1 ? t('Baum') : t('Bäume')}
             </div>
           </div>
 
@@ -258,7 +259,7 @@ const TreeList: React.FC = () => {
               <input
                 type="search"
                 className="form-control"
-                placeholder="Suche nach Nummer oder Art"
+                placeholder={t('Suche nach Nummer oder Art')}
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
               />
@@ -269,7 +270,7 @@ const TreeList: React.FC = () => {
                 value={selectedGreenAreaId}
                 onChange={(event) => setSelectedGreenAreaId(event.target.value)}
               >
-                <option value="all">Alle Grünflächen</option>
+                <option value="all">{t('Alle Grünflächen')}</option>
                 {greenAreas.map((area) => (
                   <option key={area.id} value={area.id}>
                     {area.name}
@@ -284,22 +285,22 @@ const TreeList: React.FC = () => {
                 onClick={resetFilters}
                 disabled={searchTerm.length === 0 && selectedGreenAreaId === 'all'}
               >
-                Filter zurücksetzen
+                {t('Filter zurücksetzen')}
               </button>
             </div>
           </div>
 
           <div className="d-md-none mb-3">
             <button type="button" className="btn btn-outline-primary w-100" onClick={() => setShowFilterSheet(true)}>
-              Suche und Filter
+              {t('Suche und Filter')}
             </button>
           </div>
 
           {(searchTerm.length > 0 || selectedGreenAreaId !== 'all') && (
             <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
-              <span className="text-muted small">Aktive Eingrenzung:</span>
-              {searchTerm.length > 0 && <span className="badge text-bg-light border">Suche: {searchTerm}</span>}
-              {selectedGreenAreaId !== 'all' && <span className="badge text-bg-light border">Grünfläche ausgewählt</span>}
+              <span className="text-muted small">{t('Aktive Eingrenzung:')}</span>
+              {searchTerm.length > 0 && <span className="badge text-bg-light border">{t('Suche:')}{' '}{searchTerm}</span>}
+              {selectedGreenAreaId !== 'all' && <span className="badge text-bg-light border">{t('Grünfläche ausgewählt')}</span>}
             </div>
           )}
 
@@ -309,22 +310,22 @@ const TreeList: React.FC = () => {
 
       <div className="d-md-none app-sticky-primary-bar">
         <button type="button" className="btn btn-primary w-100" onClick={() => setShowFilterSheet(true)}>
-          Filter und Profile
+          {t('Filter und Profile')}
         </button>
       </div>
 
       {showFilterSheet && (
-        <AppBottomSheet title="Baumsuche und Filter" onClose={() => setShowFilterSheet(false)}>
+        <AppBottomSheet title={t('Baumsuche und Filter')} onClose={() => setShowFilterSheet(false)}>
           <div className="d-grid gap-3">
             <div>
               <label htmlFor="mobileTreeSearch" className="form-label small">
-                Suche
+                {t('Suche')}
               </label>
               <input
                 id="mobileTreeSearch"
                 type="search"
                 className="form-control"
-                placeholder="Nummer oder Art"
+                placeholder={t('Nummer oder Art')}
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
               />
@@ -332,7 +333,7 @@ const TreeList: React.FC = () => {
 
             <div>
               <label htmlFor="mobileTreeArea" className="form-label small">
-                Grünfläche
+                {t('Grünfläche')}
               </label>
               <select
                 id="mobileTreeArea"
@@ -340,7 +341,7 @@ const TreeList: React.FC = () => {
                 value={selectedGreenAreaId}
                 onChange={(event) => setSelectedGreenAreaId(event.target.value)}
               >
-                <option value="all">Alle Grünflächen</option>
+                <option value="all">{t('Alle Grünflächen')}</option>
                 {greenAreas.map((area) => (
                   <option key={area.id} value={area.id}>
                     {area.name}
@@ -351,20 +352,20 @@ const TreeList: React.FC = () => {
 
             <div className="d-flex gap-2">
               <button type="button" className="btn btn-outline-secondary" onClick={resetFilters}>
-                Zurücksetzen
+                {t('Zurücksetzen')}
               </button>
               <button type="button" className="btn btn-primary" onClick={() => setShowFilterSheet(false)}>
-                Anwenden
+                {t('Anwenden')}
               </button>
             </div>
 
             <div className="border rounded-3 p-3 bg-light">
-              <div className="fw-semibold mb-2">Filterprofil speichern</div>
+              <div className="fw-semibold mb-2">{t('Filterprofil speichern')}</div>
               <div className="d-flex gap-2">
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Name des Profils"
+                  placeholder={t('Name des Profils')}
                   value={profileName}
                   onChange={(event) => setProfileName(event.target.value)}
                 />
@@ -374,14 +375,14 @@ const TreeList: React.FC = () => {
                   onClick={saveCurrentProfile}
                   disabled={profileName.trim().length === 0}
                 >
-                  Speichern
+                  {t('Speichern')}
                 </button>
               </div>
             </div>
 
             {savedProfiles.length > 0 && (
               <div>
-                <div className="fw-semibold mb-2">Gespeicherte Profile</div>
+                <div className="fw-semibold mb-2">{t('Gespeicherte Profile')}</div>
                 <div className="d-grid gap-2">
                   {savedProfiles.map((profile) => (
                     <div key={profile.id} className="d-flex align-items-center gap-2 border rounded-3 p-2 bg-white">
@@ -397,7 +398,7 @@ const TreeList: React.FC = () => {
                         className="btn btn-sm btn-outline-danger"
                         onClick={() => setSavedProfiles((prev) => prev.filter((entry) => entry.id !== profile.id))}
                       >
-                        Entfernen
+                        {t('Entfernen')}
                       </button>
                     </div>
                   ))}
