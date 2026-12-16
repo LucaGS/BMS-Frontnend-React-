@@ -576,7 +576,7 @@ const TreeInspectionCard: React.FC<{ entry: TreeInspectionExport }> = ({ entry }
           measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName,
         )
       : inspection?.arboriculturalMeasureIds && inspection.arboriculturalMeasureIds.length > 0
-        ? ['Massnahmen hinterlegt']
+        ? ['Maßnahmen hinterlegt']
         : [];
 
   const rows: Array<[string, string]> = [

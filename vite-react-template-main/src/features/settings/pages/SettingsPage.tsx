@@ -42,7 +42,12 @@ const SegmentedControl = <T extends string>({
   </div>
 );
 
-const SettingsPage: React.FC = () => {
+type SettingsPageProps = {
+  isAuthenticated?: boolean;
+  onLogout?: () => void;
+};
+
+const SettingsPage: React.FC<SettingsPageProps> = ({ isAuthenticated = false, onLogout }) => {
   const t = useT();
   const [settings, updateSettings] = useSettings();
   const [cacheCleared, setCacheCleared] = useState(false);
@@ -169,6 +174,17 @@ const SettingsPage: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {isAuthenticated && onLogout && (
+        <div className="settings-group">
+          <h2 className="settings-group__title">{t('Konto')}</h2>
+          <div className="settings-group__body">
+            <button type="button" className="settings-row settings-row--link settings-row--danger w-100 text-start" onClick={onLogout}>
+              <span className="settings-row__label">{t('Abmelden')}</span>
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

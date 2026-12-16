@@ -673,7 +673,7 @@ const GreenAreaDetails: React.FC = () => {
         </div>
 
         {showTreeForm && (
-          <AppModal title={t('Baum hinzufügen')} onClose={() => setShowTreeForm(false)} size="wide">
+          <AppModal title={t('Baum hinzufügen')} onClose={() => setShowTreeForm(false)} size="wide" dismissOnBackdrop={false}>
             <div className="bg-light border rounded p-3">
             <TreeForm
               greenAreaId={Number.parseInt(greenAreaId ?? '0', 10)}

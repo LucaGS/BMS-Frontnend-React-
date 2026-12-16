@@ -74,7 +74,7 @@ describe('GreenAreaDetails', () => {
     await userEvent.click(addTreeButton);
     expect(await screen.findByTestId('tree-form-mock')).toBeInTheDocument();
 
-    const mapToggle = screen.getByRole('button', { name: /karte anzeigen/i });
+    const mapToggle = screen.getByRole('tab', { name: /^karte$/i });
     await userEvent.click(mapToggle);
     expect(await screen.findByTestId('green-area-map-mock')).toBeInTheDocument();
   });

@@ -128,7 +128,7 @@ const buildMeasuresList = (inspection?: LastInspectionDetail | null) => {
       .filter(Boolean);
   }
   if (inspection.arboriculturalMeasureIds && inspection.arboriculturalMeasureIds.length > 0) {
-    return ['Massnahmen hinterlegt'];
+    return ['Maßnahmen hinterlegt'];
   }
   return [] as string[];
 };

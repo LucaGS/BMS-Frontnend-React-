@@ -50,6 +50,29 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const [gpsState, setGpsState] = useState<'idle' | 'locating' | 'done' | 'error'>('idle');
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+
+  const applyCurrentPosition = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsState('error');
+      return;
+    }
+    setGpsState('locating');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setDraftTree((current) => ({
+          ...current,
+          latitude: position.coords.latitude.toFixed(6),
+          longitude: position.coords.longitude.toFixed(6),
+        }));
+        setGpsAccuracy(Math.round(position.coords.accuracy));
+        setGpsState('done');
+      },
+      () => setGpsState('error'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+    );
+  };
   const [stepError, setStepError] = useState<string | null>(null);
   const [canSubmitOnStepThree, setCanSubmitOnStepThree] = useState(false);
 
@@ -79,7 +102,8 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       try {
         const response = await authFetch(`${API_BASE_URL}/api/Trees/GetLastCreatedTree`);
         if (!response.ok) {
-          throw new Error('Failed to load last tree');
+          // Noch kein Baum vorhanden (404) ist kein Fehler, nur keine Vorbelegung.
+          return;
         }
         const data = await response.json();
         if (!isActive || !data) {
@@ -96,10 +120,10 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
               next[key] = value as TreeFormState[K];
             }
           };
-          assignIfEmpty('number', lastTree.number != null ? String(lastTree.number) : null);
+          // Nächste freie Nummer vorschlagen statt die alte zu kopieren (sonst "Nummer bereits vergeben").
+          assignIfEmpty('number', lastTree.number != null ? String(lastTree.number + 1) : null);
           assignIfEmpty('species', lastTree.species ?? '');
-          assignIfEmpty('latitude', lastTree.latitude != null ? String(lastTree.latitude) : null);
-          assignIfEmpty('longitude', lastTree.longitude != null ? String(lastTree.longitude) : null);
+          // Koordinaten bewusst nicht übernehmen: Standort kommt aus GPS, Karte oder Grünfläche.
           assignIfEmpty('treeSizeMeters', lastTree.treeSizeMeters != null ? String(lastTree.treeSizeMeters) : null);
           assignIfEmpty(
             'crownDiameterMeters',
@@ -385,7 +409,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
         <div className="text-danger small mb-2">{lastTreePrefillError}</div>
       ) : null}
       {lastTreePrefilled && !lastTreePrefillError ? (
-        <div className="text-success small mb-2">{t('Daten des zuletzt erstellten Baums wurden vorbelegt.')}</div>
+        <div className="text-success small mb-2">{t('Nummer und Art wurden vom zuletzt angelegten Baum vorgeschlagen.')}</div>
       ) : null}
       {submitError ? (
         <div className="alert alert-danger py-2" role="alert">
@@ -428,6 +452,28 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
             }))
           }
         />
+      </div>
+      <div className="mb-3 tree-form__gps">
+        <button
+          type="button"
+          className="btn btn-primary w-100"
+          onClick={applyCurrentPosition}
+          disabled={gpsState === 'locating'}
+        >
+          {gpsState === 'locating' ? t('Standort wird ermittelt...') : t('Aktuellen Standort übernehmen')}
+        </button>
+        {gpsState === 'done' && (
+          <small className="text-success d-block mt-1">
+            {gpsAccuracy != null
+              ? t('Standort übernommen (Genauigkeit ca. {meters} m).', { meters: gpsAccuracy })
+              : t('Standort übernommen.')}
+          </small>
+        )}
+        {gpsState === 'error' && (
+          <small className="text-danger d-block mt-1">
+            {t('Standort nicht verfügbar. Bitte Standortfreigabe prüfen oder Karte verwenden.')}
+          </small>
+        )}
       </div>
       <div className="mb-3">
         <label htmlFor="latitude" className="form-label">

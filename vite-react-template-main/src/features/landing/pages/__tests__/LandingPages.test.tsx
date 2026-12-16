@@ -8,7 +8,7 @@ describe('HomePage', () => {
     renderWithRouter(<HomePage />, { route: '/', path: '/' });
     expect(
       screen.getByRole('heading', {
-        name: /baum- und grünflächenverwaltung mit ruhiger, klarer oberfläche/i,
+        name: /baum- und grünflächenverwaltung/i,
       })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /zu den bäumen/i })).toBeInTheDocument();

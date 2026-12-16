@@ -59,7 +59,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
         </Link>
         <button
           ref={togglerRef}
-          className="navbar-toggler apple-toggler"
+          className={`navbar-toggler apple-toggler${authStatus === 'authenticated' ? ' d-none' : ''}`}
           type="button"
           data-bs-toggle="collapse"
           data-bs-target="#mainNavbar"

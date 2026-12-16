@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import {
   CrownInspectionState,
@@ -21,11 +21,61 @@ import { mapMeasuresFromApi } from '@/entities/arboriculturalMeasure';
 import { normalizeVitality, VITALITY_OPTIONS } from '@/entities/inspection';
 import { authFetch } from '@/shared/lib/auth';
 import { translate as t } from '@/shared/i18n';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
+import { calculateNextInspectionDate } from '@/features/inspections/utils/nextInspectionDate';
+
+export type CreatedInspectionInfo = {
+  performedAt: string;
+  newInspectionIntervall: number;
+};
 
 type InspectionFormProps = {
   treeId: number;
-  onInspectionCreated?: () => void;
+  onInspectionCreated?: (info: CreatedInspectionInfo) => void;
 };
+
+/**
+ * Entwurf pro Baum im localStorage. Wird das Formular geschlossen (oder der Akku ist leer),
+ * sind die angehakten Befunde beim nächsten Öffnen wieder da.
+ */
+const DRAFT_KEY_PREFIX = 'bms-inspection-draft-';
+
+type InspectionDraft = {
+  savedAt: string;
+  form: FormFields;
+  crown: CrownInspectionState;
+  trunk: TrunkInspectionState;
+  stemBase: StemBaseInspectionState;
+  selectedMeasureIds: number[];
+};
+
+const draftKeyFor = (treeId: number) => `${DRAFT_KEY_PREFIX}${treeId}`;
+
+const loadDraft = (treeId: number): InspectionDraft | null => {
+  try {
+    const raw = localStorage.getItem(draftKeyFor(treeId));
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as InspectionDraft;
+    return parsed && parsed.form ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const clearDraft = (treeId: number) => {
+  try {
+    localStorage.removeItem(draftKeyFor(treeId));
+  } catch {
+    // localStorage nicht verfügbar: nichts zu tun
+  }
+};
+
+/** Vergleichswert ohne Kontrolldatum (das ändert sich minütlich und ist allein kein Entwurf). */
+const draftFingerprint = (draft: Omit<InspectionDraft, 'savedAt'>) =>
+  JSON.stringify({ ...draft, form: { ...draft.form, performedAt: '' } });
+
 
 type PrefillSource = 'none' | 'tree' | 'global';
 
@@ -36,13 +86,31 @@ const createInitialOpenSections = (): OpenSectionsState => ({
 });
 
 const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCreated }) => {
-  const [form, setForm] = useState<FormFields>(createInitialFormFields());
-  const [crownInspection, setCrownInspection] = useState<CrownInspectionState>(createInitialCrownInspection());
-  const [trunkInspection, setTrunkInspection] = useState<TrunkInspectionState>(createInitialTrunkInspection());
-  const [stemBaseInspection, setStemBaseInspection] = useState<StemBaseInspectionState>(createInitialStemBaseInspection());
+  const [restoredDraft] = useState<InspectionDraft | null>(() => loadDraft(treeId));
+  const [form, setForm] = useState<FormFields>(() => restoredDraft?.form ?? createInitialFormFields());
+  const [crownInspection, setCrownInspection] = useState<CrownInspectionState>(
+    () => restoredDraft?.crown ?? createInitialCrownInspection(),
+  );
+  const [trunkInspection, setTrunkInspection] = useState<TrunkInspectionState>(
+    () => restoredDraft?.trunk ?? createInitialTrunkInspection(),
+  );
+  const [stemBaseInspection, setStemBaseInspection] = useState<StemBaseInspectionState>(
+    () => restoredDraft?.stemBase ?? createInitialStemBaseInspection(),
+  );
   const [openSections, setOpenSections] = useState<OpenSectionsState>(createInitialOpenSections());
   const [measures, setMeasures] = useState<ArboriculturalMeasure[]>([]);
-  const [selectedMeasureIds, setSelectedMeasureIds] = useState<number[]>([]);
+  const [selectedMeasureIds, setSelectedMeasureIds] = useState<number[]>(() => restoredDraft?.selectedMeasureIds ?? []);
+  const [draftNotice, setDraftNotice] = useState<string | null>(() => restoredDraft?.savedAt ?? null);
+  const emptyFingerprintRef = useRef<string>(
+    draftFingerprint({
+      form: createInitialFormFields(),
+      crown: createInitialCrownInspection(),
+      trunk: createInitialTrunkInspection(),
+      stemBase: createInitialStemBaseInspection(),
+      selectedMeasureIds: [],
+    }),
+  );
+  const submittedRef = useRef(false);
   const [measuresLoading, setMeasuresLoading] = useState(false);
   const [measuresError, setMeasuresError] = useState<string | null>(null);
   const [newMeasure, setNewMeasure] = useState<{ name: string; description: string }>({ name: '', description: '' });
@@ -86,13 +154,44 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
         setMeasures(mapMeasuresFromApi(data));
       } catch (loadError) {
         console.error('Error loading measures:', loadError);
-        setMeasuresError(t('Massnahmen konnten nicht geladen werden.'));
+        setMeasuresError(t('Maßnahmen konnten nicht geladen werden.'));
       } finally {
         setMeasuresLoading(false);
       }
     };
     loadMeasures();
   }, []);
+
+  useEffect(() => {
+    if (submittedRef.current) {
+      return undefined;
+    }
+    const draft = {
+      form,
+      crown: crownInspection,
+      trunk: trunkInspection,
+      stemBase: stemBaseInspection,
+      selectedMeasureIds,
+    };
+    const timer = window.setTimeout(() => {
+      if (draftFingerprint(draft) === emptyFingerprintRef.current) {
+        clearDraft(treeId);
+        return;
+      }
+      try {
+        localStorage.setItem(draftKeyFor(treeId), JSON.stringify({ ...draft, savedAt: new Date().toISOString() }));
+      } catch {
+        // Speicher voll oder gesperrt: Formular funktioniert trotzdem weiter.
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [crownInspection, form, selectedMeasureIds, stemBaseInspection, treeId, trunkInspection]);
+
+  const discardDraft = () => {
+    clearDraft(treeId);
+    resetForm();
+    setDraftNotice(null);
+  };
 
   const updateFormField = <K extends keyof FormFields>(key: K, value: FormFields[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -367,8 +466,9 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
         throw new Error('Failed to create inspection');
       }
 
-      onInspectionCreated?.();
-      alert('Kontrolle erfolgreich hinzugefügt');
+      submittedRef.current = true;
+      clearDraft(treeId);
+      onInspectionCreated?.({ performedAt: form.performedAt, newInspectionIntervall: form.newInspectionIntervall });
       resetForm();
     } catch (error) {
       console.error('Error creating inspection:', error);
@@ -390,7 +490,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
   const canGoNextFromStepOne = performedAt.trim().length > 0;
 
   const stepLabel =
-    currentStep === 1 ? t('Basisdaten') : currentStep === 2 ? t('Befunde') : t('Massnahmen');
+    currentStep === 1 ? t('Basisdaten') : currentStep === 2 ? t('Befunde') : t('Maßnahmen');
 
   const handleNextStep = () => {
     if (currentStep === 1 && !canGoNextFromStepOne) {
@@ -410,12 +510,24 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
   return (
     <form onSubmit={handleSubmit} className="card shadow-sm border-0 mt-3 inspection-form">
       <div className="card-body">
+        {draftNotice && (
+          <div className="alert alert-info d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 py-2" role="status">
+            <span>
+              {t('Entwurf vom {date} wiederhergestellt.', {
+                date: `${formatDateDisplay(draftNotice)} ${new Date(draftNotice).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+              })}
+            </span>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={discardDraft}>
+              {t('Verwerfen und neu beginnen')}
+            </button>
+          </div>
+        )}
         <div className="border rounded-3 p-3 bg-light mb-3">
           <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
             <div>
-              <div className="fw-semibold">{t('Daten übernehmen')}</div>
+              <div className="fw-semibold">{t('Vorlage verwenden')}</div>
               <small className="text-muted">
-                {t('Standard ist keine Vorbefüllung. Wähle bei Bedarf die letzte Baumkontrolle oder die insgesamt letzte Kontrolle aus.')}
+                {t('Optional: Befunde einer früheren Kontrolle übernehmen und nur Änderungen anpassen.')}
               </small>
             </div>
             <div className="d-flex flex-wrap gap-2 align-items-center">
@@ -517,7 +629,13 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
               onChange={(event) => updateFormField('newInspectionIntervall', Number(event.target.value) || 0)}
               disabled={isSubmitting}
             />
-            <small className="text-muted">{t('Nächste Kontrolle empfohlen in ... Tagen.')}</small>
+            <small className="text-muted">
+              {newInspectionIntervall > 0
+                ? t('Nächste Kontrolle am {date}.', {
+                    date: formatDateDisplay(calculateNextInspectionDate(newInspectionIntervall)),
+                  })
+                : t('Bitte ein Intervall in Monaten angeben.')}
+            </small>
           </div>
 
           <div className="col-md-3">
@@ -641,7 +759,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             <div className="border rounded-3 p-3 bg-light">
               <div className="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                  <div className="fw-semibold">{t('Baumpflegerische Massnahmen')}</div>
+                  <div className="fw-semibold">{t('Baumpflegerische Maßnahmen')}</div>
                   <small className="text-muted">{t('Mehrere Maßnahmen wählen oder neue erfassen.')}</small>
                 </div>
                 <button
@@ -652,12 +770,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                   }}
                   disabled={isSubmitting}
                 >
-                  {t('+ Neue Massnahme')}
+                  {t('+ Neue Maßnahme')}
                 </button>
               </div>
               {measuresError && <div className="alert alert-danger py-2 mb-2">{measuresError}</div>}
               {measuresLoading ? (
-                <p className="text-muted small mb-0">{t('Massnahmen werden geladen...')}</p>
+                <p className="text-muted small mb-0">{t('Maßnahmen werden geladen...')}</p>
               ) : (
                 <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-2">
                   {measures.map((measure) => {
@@ -689,13 +807,13 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                       </div>
                     );
                   })}
-                  {measures.length === 0 && <div className="col text-muted small">{t('Keine Massnahmen vorhanden.')}</div>}
+                  {measures.length === 0 && <div className="col text-muted small">{t('Keine Maßnahmen vorhanden.')}</div>}
                 </div>
               )}
 
               {isCreatingMeasure && (
                 <div className="mt-3 border-top pt-3">
-                  <div className="fw-semibold mb-2">{t('Neue Massnahme anlegen')}</div>
+                  <div className="fw-semibold mb-2">{t('Neue Maßnahme anlegen')}</div>
                   <div className="row g-2">
                     <div className="col-12 col-md-5">
                       <label htmlFor="newMeasureName" className="form-label small">
@@ -765,7 +883,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                           }
                         } catch (createError) {
                           console.error('Error creating measure:', createError);
-                          setMeasuresError(t('Massnahme konnte nicht angelegt werden.'));
+                          setMeasuresError(t('Maßnahme konnte nicht angelegt werden.'));
                         } finally {
                           setIsSubmitting(false);
                           setMeasuresLoading(false);
@@ -793,7 +911,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
 
           <div className="col-12">
             <label htmlFor="description" className="form-label">
-              {t('Beschreibung / Massnahmen')}
+              {t('Beschreibung / Maßnahmen')}
             </label>
             <textarea
               className="form-control"
