@@ -141,6 +141,10 @@ export class TutorialDirector {
       element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: this.reducedMotion ? 'auto' : 'smooth' });
       await this.sleep(this.reducedMotion ? 60 : 420);
     }
+    // Nie seitlich verschieben: Auf schmalen Displays würde sonst die ganze Seite samt Tour verrutschen.
+    if (window.scrollX !== 0) {
+      window.scrollTo({ left: 0, top: window.scrollY });
+    }
     this.callbacks.onFocusElement(element);
   }
 

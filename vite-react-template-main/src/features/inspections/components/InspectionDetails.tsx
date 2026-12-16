@@ -269,7 +269,7 @@ const InspectionDetails: React.FC = () => {
               </li>
             </ol>
           </nav>
-          <div className="d-flex justify-content-between align-items-center mb-4">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
               <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Kontrolle')}</div>
               <h1 className="h4 mb-0">{inspectionTitle}</h1>
@@ -277,7 +277,7 @@ const InspectionDetails: React.FC = () => {
                 {inspection?.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
               </div>
             </div>
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex flex-wrap align-items-center gap-2">
               {inspection && (
                 <button
                   type="button"

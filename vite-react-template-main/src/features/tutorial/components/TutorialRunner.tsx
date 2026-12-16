@@ -111,7 +111,10 @@ const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
   const navigate = useNavigate();
   const [{ language }] = useSettings();
   const step = TUTORIAL_STEPS[stepIndex];
-  const [mode, setMode] = useState<Mode>('working');
+  // Der Modus gehört immer zu einem bestimmten Schritt. Direkt nach "Weiter" ist der neue Schritt
+  // sonst für einen Render schon "bereit", und ein schneller Doppeltipp würde ihn überspringen.
+  const [modeState, setModeState] = useState<{ step: number; mode: Mode }>({ step: stepIndex, mode: 'working' });
+  const mode: Mode = modeState.step === stepIndex ? modeState.mode : 'working';
   const [statusText, setStatusText] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [pointer, setPointer] = useState<Point | null>(null);
@@ -132,6 +135,7 @@ const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
     if (!step) {
       return undefined;
     }
+    const setMode = (next: Mode) => setModeState({ step: stepIndex, mode: next });
     setMode('working');
     setErrorDetail(null);
     setStatusText(null);
