@@ -2,10 +2,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { authFetch } from '@/shared/lib/auth';
 import AppModal from '@/shared/components/AppModal';
+import { evictTreeImage, getCachedTreeImageUrl, primeTreeImageCache } from '../utils/treeImageCache';
 
 type TreeImage = {
   id: string;
-  url: string;
+  /** Directly usable image source (external URL or legacy inline base64 data URL). */
+  url: string | null;
+  /** Authenticated, cacheable backend URL (`api/Images/{id}/content`). Loaded through the image cache. */
+  contentUrl: string | null;
   canDelete: boolean;
 };
 
@@ -24,6 +28,7 @@ type PreparedUploadImage = {
   contentType: string;
   data: string;
   previewUrl: string;
+  blob: Blob;
   sizeBytes: number;
   originalSizeBytes: number;
 };
@@ -40,10 +45,11 @@ const normalizeImagePayload = (payload: unknown): TreeImage[] => {
           return null;
         }
         if (typeof item === 'string') {
-          return { id: item, url: item, canDelete: false };
+          return { id: item, url: item, contentUrl: null, canDelete: false };
         }
         if (typeof item === 'object') {
-          const { url, imageUrl, path, data, contentType, id, imageId } = item as Record<string, unknown>;
+          const { url, imageUrl, path, data, contentType, contentUrl, id, imageId } = item as Record<string, unknown>;
+          const resolvedContentUrl = typeof contentUrl === 'string' && contentUrl.length > 0 ? contentUrl : null;
           const resolvedUrl =
             typeof url === 'string'
               ? url
@@ -62,7 +68,7 @@ const normalizeImagePayload = (payload: unknown): TreeImage[] => {
                         return `data:${type};base64,${data}`;
                       })()
                     : null;
-          if (!resolvedUrl) {
+          if (!resolvedUrl && !resolvedContentUrl) {
             return null;
           }
           const resolvedId = (typeof id === 'number' || typeof id === 'string'
@@ -71,8 +77,9 @@ const normalizeImagePayload = (payload: unknown): TreeImage[] => {
               ? imageId
               : null) as string | number | null;
           return {
-            id: String(resolvedId ?? resolvedUrl),
+            id: String(resolvedId ?? resolvedUrl ?? resolvedContentUrl),
             url: resolvedUrl,
+            contentUrl: resolvedUrl ? null : resolvedContentUrl,
             canDelete: resolvedId != null,
           };
         }
@@ -82,10 +89,92 @@ const normalizeImagePayload = (payload: unknown): TreeImage[] => {
   }
 
   if (typeof payload === 'string') {
-    return [{ id: payload, url: payload, canDelete: false }];
+    return [{ id: payload, url: payload, contentUrl: null, canDelete: false }];
   }
 
   return [];
+};
+
+/**
+ * Resolves the displayable source of an image. Backend images are fetched with auth through the
+ * session cache (and the browser HTTP cache). With `lazy`, loading starts only once the element
+ * scrolls into view.
+ */
+const useTreeImageSrc = (image: TreeImage | null, lazy: boolean) => {
+  const elementRef = useRef<HTMLDivElement | null>(null);
+  const [isVisible, setIsVisible] = useState(!lazy);
+  const [loaded, setLoaded] = useState<{ key: string; src: string } | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const key = image?.contentUrl ?? null;
+
+  useEffect(() => {
+    if (!lazy || isVisible) {
+      return;
+    }
+    const element = elementRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [lazy, isVisible]);
+
+  useEffect(() => {
+    if (!key || !isVisible) {
+      return;
+    }
+    let cancelled = false;
+    getCachedTreeImageUrl(key)
+      .then((src) => {
+        if (!cancelled) {
+          setLoaded({ key, src });
+        }
+      })
+      .catch((error) => {
+        console.error('Error loading tree image:', error);
+        if (!cancelled) {
+          setFailedKey(key);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, isVisible]);
+
+  const src = image?.url ?? (key && loaded?.key === key ? loaded.src : null);
+  const failed = key != null && failedKey === key && !src;
+  return { elementRef, src, failed };
+};
+
+type TreeImageViewProps = {
+  image: TreeImage | null;
+  alt: string;
+  lazy?: boolean;
+};
+
+const TreeImageView: React.FC<TreeImageViewProps> = ({ image, alt, lazy = false }) => {
+  const { elementRef, src, failed } = useTreeImageSrc(image, lazy);
+  return (
+    <div ref={elementRef} className="w-100 h-100">
+      {src ? (
+        <img src={src} alt={alt} className="w-100 h-100" style={{ objectFit: 'cover' }} decoding="async" />
+      ) : (
+        <div className="d-flex align-items-center justify-content-center h-100 text-muted small">
+          {failed ? 'Bild nicht verfügbar' : 'Bild wird geladen...'}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
@@ -264,6 +353,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
       contentType: 'image/jpeg',
       data: await blobToBase64(compressedBlob),
       previewUrl: preview,
+      blob: compressedBlob,
       sizeBytes: compressedBlob.size,
       originalSizeBytes: file.size,
     };
@@ -300,6 +390,12 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
         throw new Error('Upload failed');
       }
 
+      // The client already holds the uploaded image, so seed the cache instead of downloading it again.
+      const created = await response.json().catch(() => null) as { contentUrl?: unknown } | null;
+      if (created && typeof created.contentUrl === 'string' && created.contentUrl.length > 0) {
+        primeTreeImageCache(created.contentUrl, preparedImage.blob);
+      }
+
       await fetchImages();
       setMessage({ kind: 'success', text: 'Bild erfolgreich hochgeladen.' });
       resetSelection();
@@ -322,6 +418,9 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
       });
       if (!response.ok) {
         throw new Error('Delete failed');
+      }
+      if (image.contentUrl) {
+        evictTreeImage(image.contentUrl);
       }
       await fetchImages();
       setMessage({ kind: 'success', text: 'Bild wurde gelöscht.' });
@@ -421,7 +520,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
           <div className="p-3 border rounded-4 bg-white shadow-sm">
             <div className="ratio ratio-4x3 rounded-4 overflow-hidden position-relative bg-secondary bg-opacity-10 mb-2">
               {activeImage ? (
-                <img src={activeImage.url} alt="Ausgewähltes Baumbild" className="w-100 h-100" style={{ objectFit: 'cover' }} />
+                <TreeImageView key={activeImage.id} image={activeImage} alt="Ausgewähltes Baumbild" />
               ) : (
                 <div className="d-flex align-items-center justify-content-center h-100 text-muted small">Bild wird geladen...</div>
               )}
@@ -481,7 +580,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                         aria-label="Baumbild auswählen"
                       >
                         <div className={`ratio ratio-4x3 rounded-2 overflow-hidden ${isActive ? 'bg-primary bg-opacity-10' : 'bg-light'}`}>
-                          <img src={image.url} alt="Vorschau Baumbild" className="w-100 h-100" style={{ objectFit: 'cover' }} />
+                          <TreeImageView image={image} alt="Vorschau Baumbild" lazy />
                         </div>
                       </button>
                     );
