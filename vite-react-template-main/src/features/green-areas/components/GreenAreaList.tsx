@@ -58,6 +58,7 @@ const GreenAreaList: React.FC = () => {
               <button
                 type="button"
                 className={`btn btn-add${showGreenAreaForm ? ' btn-add--open' : ''}`}
+                data-tour="green-area-add"
                 onClick={() => setShowGreenAreaForm((prev) => !prev)}
                 aria-label={showGreenAreaForm ? t('Formular verbergen') : t('Grünfläche hinzufügen')}
                 title={showGreenAreaForm ? t('Formular verbergen') : t('Grünfläche hinzufügen')}
@@ -92,6 +93,9 @@ const GreenAreaList: React.FC = () => {
                       type="button"
                       className="list-group-item list-group-item-action mobile-entity-list__item green-area-mobile-list__item"
                       key={greenArea.id}
+                      data-tour="green-area-card"
+                      data-tour-id={greenArea.id}
+                      data-tour-name={greenArea.name}
                       onClick={() =>
                         navigate(`/green-areas/${greenArea.id}/${greenArea.name}`, {
                           state: {
@@ -120,6 +124,9 @@ const GreenAreaList: React.FC = () => {
                       <button
                         type="button"
                         className="click-card w-100 text-start"
+                        data-tour="green-area-card"
+                        data-tour-id={greenArea.id}
+                        data-tour-name={greenArea.name}
                         onClick={() =>
                           navigate(`/green-areas/${greenArea.id}/${greenArea.name}`, {
                             state: {
@@ -155,6 +162,7 @@ const GreenAreaList: React.FC = () => {
         <button
           type="button"
           className="btn btn-success w-100"
+          data-tour="green-area-add"
           onClick={() => setShowGreenAreaForm(true)}
         >
           {t('Grünfläche hinzufügen')}

@@ -70,7 +70,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
           <span className="navbar-toggler-icon" />
         </button>
         <div ref={collapseRef} className="collapse navbar-collapse" id="mainNavbar">
-          <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
+          <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2" data-tour="nav">
             <li className="nav-item">
               <NavLink to="/" end className={navLinkClass} onClick={closeNavbar}>
                 {t('Startseite')}

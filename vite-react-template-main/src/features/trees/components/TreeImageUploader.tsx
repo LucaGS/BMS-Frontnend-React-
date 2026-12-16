@@ -450,7 +450,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
       <p className="text-muted small mb-3">
         {t('Laden Sie aussagekraeftige Bilder hoch, um den Zustand des Baumes zu dokumentieren.')}
       </p>
-      <div className="border rounded-3 p-3 bg-light mb-4">
+      <div className="border rounded-3 p-3 bg-light mb-4" data-tour="image-upload">
         <label htmlFor="tree-image-upload" className="form-label">
           {t('Neues Bild hochladen')}
         </label>
@@ -488,6 +488,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
+                data-tour="image-upload-submit"
                 onClick={handleUpload}
                 disabled={isUploading || !preparedImage}
               >
@@ -515,7 +516,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
           </div>
         )}
       </div>
-      <div>
+      <div data-tour="image-gallery" data-tour-count={uploadedImages.length}>
         <div className="d-flex justify-content-between align-items-center mb-2">
           <h3 className="h6 mb-0">{t('Hochgeladene Bilder')}</h3>
           {isLoadingImages && <span className="text-muted small">{t('Wird geladen...')}</span>}

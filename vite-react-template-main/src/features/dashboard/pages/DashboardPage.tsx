@@ -82,7 +82,7 @@ const DashboardPage: React.FC = () => {
 
   return (
     <section className="dashboard">
-      <header className="mb-3">
+      <header className="mb-3" data-tour="dashboard-header">
         <div className="text-muted small fw-semibold text-uppercase">{today}</div>
         <h1 className="h2 mb-0">{t('Heute')}</h1>
       </header>
@@ -117,7 +117,7 @@ const DashboardPage: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className="dashboard-stats mb-3">
+          <div className="dashboard-stats mb-3" data-tour="dashboard-stats">
             <Link to="/inspections?filter=due" className={`dashboard-stat${overdueCount > 0 ? ' dashboard-stat--alert' : ''}`}>
               <span className="dashboard-stat__value">{isLoading ? '–' : overdueCount}</span>
               <span className="dashboard-stat__label">{t('Jetzt fällig')}</span>

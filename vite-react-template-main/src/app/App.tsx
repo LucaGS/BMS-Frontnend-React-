@@ -15,6 +15,8 @@ import { API_BASE_URL } from '@/shared/config/appConfig';
 import { AUTH_TOKEN_CHANGED_EVENT, authFetch, clearStoredToken, getStoredToken } from '@/shared/lib/auth';
 import { useT } from '@/shared/i18n';
 import { useSettings } from '@/shared/settings/useSettings';
+import TutorialHost from '@/features/tutorial/components/TutorialHost';
+import { useTutorialDataVersion } from '@/features/tutorial/useTutorial';
 
 const TreeList = React.lazy(() => import('@/features/trees/components/TreeList'));
 const TreeDetails = React.lazy(() => import('@/features/trees/components/TreeDetails'));
@@ -170,6 +172,7 @@ const AppShell: React.FC = () => {
   const location = useLocation();
   const t = useT();
   const [{ language }] = useSettings();
+  const tutorialDataVersion = useTutorialDataVersion();
   const [authStatus, setAuthStatus] = useState<AuthStatus>(() => (getStoredToken() ? 'checking' : 'unauthenticated'));
   const [authMessage, setAuthMessage] = useState<string | null>(() =>
     getStoredToken() ? 'Sitzung wird geprüft...' : 'Sie sind aktuell nicht eingeloggt.',
@@ -263,8 +266,8 @@ const AppShell: React.FC = () => {
       )}
       <main className="app-main flex-grow-1 py-4 py-lg-5">
         <div className="container app-container">
-          {/* key: beim Sprachwechsel alle Seiten neu aufbauen, damit jeder Text sofort umschaltet. */}
-          <Routes key={language}>
+          {/* key: beim Sprachwechsel (und nach dem Löschen der Tour-Beispieldaten) alle Seiten neu aufbauen. */}
+          <Routes key={`${language}-${tutorialDataVersion}`}>
             <Route
               path="/"
               element={
@@ -360,6 +363,7 @@ const AppShell: React.FC = () => {
       </footer>
       {showMobileBottomNav && <MobileBottomNav />}
       <CookieBanner />
+      <TutorialHost isAuthenticated={authStatus === 'authenticated'} />
     </div>
   );
 };

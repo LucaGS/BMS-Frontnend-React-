@@ -96,9 +96,9 @@ export function InspectionSection<T extends { notes: string }>({
 }: InspectionSectionProps<T>) {
   const checkedCount = items.filter(({ key }) => Boolean(state[key])).length;
   return (
-    <div className="col-12">
+    <div className="col-12" data-tour={`inspection-section-${sectionKey}`}>
       <div className="border rounded-3 p-3 bg-light">
-        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div className="d-flex justify-content-between align-items-start flex-wrap gap-2" data-tour-part="header">
           <div>
             <p className="fw-semibold mb-1">{title}</p>
             <small className="text-muted">{description}</small>

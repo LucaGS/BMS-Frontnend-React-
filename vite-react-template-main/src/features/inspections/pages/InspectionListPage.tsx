@@ -121,7 +121,7 @@ const InspectionListPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="filter-chips mb-2" role="group" aria-label={t('Nach Fälligkeit filtern')}>
+        <div className="filter-chips mb-2" data-tour="inspection-filters" role="group" aria-label={t('Nach Fälligkeit filtern')}>
           {chips.map((chip) => (
             <button
               key={chip.value}

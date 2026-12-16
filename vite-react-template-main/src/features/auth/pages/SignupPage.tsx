@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { storeToken } from '@/shared/lib/auth';
 import { translate as t } from '@/shared/i18n';
+import { openTutorialWelcome } from '@/features/tutorial/tutorialStore';
 
 interface SignupFormData {
   username: string;
@@ -66,6 +67,8 @@ const SignupPage: React.FC = () => {
 
       if (data.token) {
         storeToken(data.token);
+        // Neue Konten starten mit der Einführungstour; sie beginnt selbst auf der Startseite.
+        openTutorialWelcome();
         navigate(redirectTarget, { replace: true });
         return;
       }

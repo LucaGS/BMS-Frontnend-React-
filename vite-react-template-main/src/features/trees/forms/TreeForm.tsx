@@ -377,7 +377,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} data-tour="tree-form" data-tour-loading={isPrefillingLastTree ? 'true' : 'false'}>
       <div className="inspection-stepper mb-3" role="tablist" aria-label={t('Baum in drei Schritten hinzufügen')}>
         <button
           type="button"
@@ -453,7 +453,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           }
         />
       </div>
-      <div className="mb-3 tree-form__gps">
+      <div className="mb-3 tree-form__gps" data-tour="tree-gps">
         <button
           type="button"
           className="btn btn-primary w-100"
@@ -708,11 +708,11 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
             {t('Zurück')}
           </button>
           {currentStep < 3 ? (
-            <button type="button" className="btn btn-primary btn-sm" onClick={handleNextStep} disabled={isSubmitting}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleNextStep} disabled={isSubmitting} data-tour="tree-next">
               {t('Weiter')}
             </button>
           ) : (
-            <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting || !canSubmitOnStepThree}>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting || !canSubmitOnStepThree} data-tour="tree-submit">
               {isSubmitting ? t('Wird gespeichert...') : t('Baum hinzufügen')}
             </button>
           )}

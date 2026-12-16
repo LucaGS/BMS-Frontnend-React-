@@ -508,7 +508,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
   };
 
   return (
-    <form onSubmit={handleSubmit} className="card shadow-sm border-0 mt-3 inspection-form">
+    <form onSubmit={handleSubmit} className="card shadow-sm border-0 mt-3 inspection-form" data-tour="inspection-form">
       <div className="card-body">
         {draftNotice && (
           <div className="alert alert-info d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 py-2" role="status">
@@ -522,7 +522,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             </button>
           </div>
         )}
-        <div className="border rounded-3 p-3 bg-light mb-3">
+        <div className="border rounded-3 p-3 bg-light mb-3" data-tour="inspection-template">
           <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
             <div>
               <div className="fw-semibold">{t('Vorlage verwenden')}</div>
@@ -756,7 +756,11 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
             <>
 
           <div className="col-12">
-            <div className="border rounded-3 p-3 bg-light">
+            <div
+              className="border rounded-3 p-3 bg-light"
+              data-tour="inspection-measures"
+              data-tour-measures-loading={measuresLoading ? 'true' : 'false'}
+            >
               <div className="d-flex justify-content-between align-items-center mb-2">
                 <div>
                   <div className="fw-semibold">{t('Baumpflegerische Maßnahmen')}</div>
@@ -765,6 +769,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-success"
+                  data-tour="measure-new"
                   onClick={async () => {
                     setIsCreatingMeasure(true);
                   }}
@@ -782,7 +787,12 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                     const checked = selectedMeasureIds.includes(measure.id);
                     return (
                       <div className="col" key={measure.id}>
-                        <label className="border rounded-3 p-2 d-block h-100">
+                        <label
+                          className="border rounded-3 p-2 d-block h-100"
+                          data-tour="measure-option"
+                          data-tour-id={measure.id}
+                          data-tour-name={measure.measureName}
+                        >
                           <div className="form-check">
                             <input
                               className="form-check-input"
@@ -849,6 +859,7 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                     <button
                       type="button"
                       className="btn btn-sm btn-success"
+                      data-tour="measure-save"
                       disabled={isSubmitting || !newMeasure.name.trim()}
                       onClick={async () => {
                         try {
@@ -967,11 +978,17 @@ const InspectionForm: React.FC<InspectionFormProps> = ({ treeId, onInspectionCre
                   className="btn btn-primary"
                   onClick={handleNextStep}
                   disabled={isSubmitting}
+                  data-tour="inspection-next"
                 >
                   {t('Weiter')}
                 </button>
               ) : (
-                <button type="submit" className="btn btn-success" disabled={isSubmitting || !canSubmitOnStepThree}>
+                <button
+                  type="submit"
+                  className="btn btn-success"
+                  disabled={isSubmitting || !canSubmitOnStepThree}
+                  data-tour="inspection-submit"
+                >
                   {isSubmitting ? t('Wird gespeichert...') : t('Kontrolle speichern')}
                 </button>
               )}
