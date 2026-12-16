@@ -630,7 +630,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       {currentStep === 3 && (
       <>
       <div className="mb-3">
-        <div className="d-flex justify-content-between align-items-baseline mb-1">
+        <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-1">
           <span className="form-label mb-0">{t('Stammdurchmesser')}</span>
           <small className="text-muted">{t('Mindestens ein Wert > 0')}</small>
         </div>

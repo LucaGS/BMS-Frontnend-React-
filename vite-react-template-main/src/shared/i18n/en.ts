@@ -84,6 +84,7 @@ export const en: Record<string, string> = {
   "Bestimme Position...": "Locating...",
   "Betrifft Menüs, Schaltflächen und Hinweise. Ihre eigenen Einträge wie Baumnamen oder Notizen sowie PDF-Berichte bleiben unverändert.": "Applies to menus, buttons and messages. Your own entries such as tree names or notes, and PDF reports, stay unchanged.",
   "Bild aus Dateien wählen": "Choose photo from files",
+  "Foto aufnehmen": "Take photo",
   "Bild erfolgreich hochgeladen.": "Photo uploaded successfully.",
   "Bild konnte nicht gelöscht werden.": "Photo could not be deleted.",
   "Bild konnte nicht hochgeladen werden.": "Photo could not be uploaded.",

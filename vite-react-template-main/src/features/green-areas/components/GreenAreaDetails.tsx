@@ -527,10 +527,11 @@ const GreenAreaDetails: React.FC = () => {
           <div>
             <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünfläche')}</div>
             <h1 className="h4 mb-0">
-              {greenAreaId} | {currentGreenArea?.name ?? greenAreaName}
+              <span className="d-none d-md-inline">{greenAreaId} | </span>
+              {currentGreenArea?.name ?? greenAreaName}
             </h1>
           </div>
-          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setShowActionSheet(true)}>
+          <button type="button" className="btn btn-outline-secondary btn-sm d-none d-md-inline-block" onClick={() => setShowActionSheet(true)}>
             {t('Mehr Aktionen')}
           </button>
         </div>

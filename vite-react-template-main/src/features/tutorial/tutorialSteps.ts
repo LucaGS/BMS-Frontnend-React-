@@ -457,7 +457,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     run: async (ctx) => {
       const treeNumber = ctx.created().treeNumber ?? '';
       const file = await createExampleTreePhoto(`${ctx.data.photoCaption} ${treeNumber}`.trim(), ctx.data.photoFileName);
-      await ctx.d.attachFile('#tree-image-upload', file, 'Bildauswahl');
+      // Am Handy über "Foto aufnehmen" (Kamera), sonst über die Dateiauswahl.
+      const input = findVisible('label[for="tree-image-camera"]') ? '#tree-image-camera' : '#tree-image-upload';
+      await ctx.d.attachFile(input, file, 'Bildauswahl');
       await ctx.d.waitFor(tour('image-upload-submit'), { label: 'Bildvorschau' });
       await ctx.d.beat(600);
       await ctx.d.tap(tour('image-upload-submit'), 'Jetzt hochladen');

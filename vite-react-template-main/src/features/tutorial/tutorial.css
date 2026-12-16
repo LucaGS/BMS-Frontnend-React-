@@ -657,22 +657,134 @@
 }
 
 @media (max-width: 575.98px) {
+  /* Hinweisfenster: kompakter, damit mehr von der App sichtbar bleibt. */
   .tutorial-card {
     border-radius: 22px;
+    padding: 0.8rem 0.95rem 0.7rem;
+  }
+
+  .tutorial-card--bottom {
+    padding-bottom: calc(0.7rem + env(safe-area-inset-bottom) * 0.6);
+  }
+
+  .tutorial-card__progress {
+    margin-bottom: 0.55rem;
+  }
+
+  .tutorial-card__chapter {
+    font-size: 0.6875rem;
+  }
+
+  .tutorial-card__title {
+    font-size: 1.0625rem;
+    margin: 0.4rem 0 0.2rem;
+  }
+
+  .tutorial-card__body {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .tutorial-card__actions {
+    margin-top: 0.6rem;
+  }
+
+  .tutorial-card__next {
+    min-height: 48px;
+    min-width: 128px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .tutorial-card__exit {
+    min-height: 44px;
+  }
+
+  /* Begrüßung & Abschluss als Bottom Sheet: Hauptknopf liegt unten unter dem Daumen. */
+  .tutorial-screen {
+    align-items: flex-end;
+    padding: 0;
   }
 
   .tutorial-screen__panel {
-    padding: 1.25rem 1.1rem 1rem;
-    border-radius: 24px;
+    width: 100%;
+    margin: auto 0 0;
+    max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)));
+    overflow-y: auto;
+    padding: 1rem 1.1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    animation-name: tutorial-sheet-in;
+  }
+
+  .tutorial-screen__panel::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--app-fill-strong, rgba(120, 120, 128, 0.32));
+    margin: -0.25rem auto 0.5rem;
   }
 
   .tutorial-welcome__title {
     font-size: 1.35rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .tutorial-welcome__lead {
+    font-size: 0.9375rem;
+    margin-bottom: 0.75rem;
   }
 
   .tutorial-welcome__art {
-    width: 120px;
-    height: 108px;
+    width: 96px;
+    height: 86px;
+  }
+
+  /* Kapitel als drei kompakte Kacheln je Zeile, ohne Untertitel. */
+  .tutorial-welcome__chapters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .tutorial-welcome__chapters li {
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.55rem 0.25rem;
+    text-align: center;
+  }
+
+  .tutorial-welcome__chapter-title {
+    font-size: 0.8125rem;
+  }
+
+  .tutorial-welcome__chapter-hint {
+    display: none;
+  }
+
+  .tutorial-welcome__note {
+    font-size: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .tutorial-welcome__actions .btn-lg {
+    min-height: 52px;
+  }
+
+  .tutorial-welcome__actions .btn-link {
+    min-height: 44px;
+  }
+
+  .tutorial-finale__recap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@keyframes tutorial-sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
   }
 }
 

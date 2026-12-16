@@ -72,13 +72,14 @@ const computeCardPosition = (rect: Rect | null, cardHeight: number): CardPositio
   const gap = 14;
 
   if (vw < 640) {
-    const width = vw - 24;
-    // Unten andocken, außer das Ziel liegt selbst unten: dann oben, damit nichts verdeckt wird.
+    const side = 8;
+    const width = vw - side * 2;
+    // Unten andocken (Daumenbereich), außer das Ziel liegt selbst unten: dann oben, damit nichts verdeckt wird.
     const targetCenter = rect ? rect.top + rect.height / 2 : 0;
     if (rect && targetCenter > vh * 0.55) {
-      return { top: 12, left: 12, width, docked: 'top' };
+      return { top: side, left: side, width, docked: 'top' };
     }
-    return { top: vh - cardHeight - 14, left: 12, width, docked: 'bottom' };
+    return { top: vh - cardHeight - side, left: side, width, docked: 'bottom' };
   }
 
   const width = Math.min(400, vw - 32);

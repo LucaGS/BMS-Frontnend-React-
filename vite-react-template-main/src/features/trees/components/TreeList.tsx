@@ -196,7 +196,7 @@ const TreeList: React.FC = () => {
                 onChange={(event) => setSearchTerm(event.target.value)}
               />
             </div>
-            <div className="col-7 col-md-4">
+            <div className="col-6 col-md-4">
               <select
                 className="form-select"
                 aria-label={t('Grünfläche')}
@@ -211,7 +211,7 @@ const TreeList: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div className="col-5 col-md-3">
+            <div className="col-6 col-md-3">
               <select
                 className="form-select"
                 aria-label={t('Sortierung')}
