@@ -81,7 +81,8 @@ const PrivacyPage: React.FC = () => (
             <h2 className="h5">6. Lokale Speicherung im Browser</h2>
             <p>
               Die Anwendung verwendet technisch erforderliche Einträge im Local Storage des Browsers. Dazu gehören insbesondere
-              ein lokal gespeicherter JWT-Anmeldestatus sowie die Bestätigung des eingeblendeten Speicherhinweises.
+              ein lokal gespeicherter JWT-Anmeldestatus, die gewählten App-Einstellungen (Darstellung und Sprache) sowie die
+              Bestätigung des eingeblendeten Speicherhinweises.
             </p>
             <p className="mb-0">
               Diese Speicherung dient ausschließlich der sicheren und funktionsfähigen Bereitstellung der Anwendung. Eine

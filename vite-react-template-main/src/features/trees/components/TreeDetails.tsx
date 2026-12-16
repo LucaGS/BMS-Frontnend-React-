@@ -12,6 +12,7 @@ import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 import AppModal from '@/shared/components/AppModal';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { authFetch } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 type TreeDetailsProps = {
   tree?: Tree | null;
@@ -103,7 +104,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
 
         console.error('Error loading inspections:', error);
         setInspections([]);
-        setInspectionsError('Kontrollen konnten nicht geladen werden.');
+        setInspectionsError(t('Kontrollen konnten nicht geladen werden.'));
       } finally {
         if (isActive) {
           setInspectionsLoading(false);
@@ -125,7 +126,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
 
   const renderVitalityPill = (label: string, value: Inspection['vitality']) => (
     <span className="badge rounded-pill bg-light border text-dark">
-      {label}: {value}
+      {label}: {value ? t(value) : '-'}
     </span>
   );
 
@@ -134,7 +135,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
       return (
         onClose && (
           <button type="button" className="btn btn-outline-primary" onClick={onClose}>
-            Details schließen
+            {t('Details schließen')}
           </button>
         )
       );
@@ -142,7 +143,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
     return (
       onBack && (
         <button type="button" className="btn btn-outline-primary" onClick={onBack}>
-          Zurück
+          {t('Zurück')}
         </button>
       )
     );
@@ -150,16 +151,16 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
 
   const treeFacts = activeTree
     ? [
-        { label: 'Sicherheitserwartung Verkehr', value: activeTree.trafficSafetyExpectation || 'None' },
-        { label: 'Breitengrad', value: formatCoordinateDisplay(activeTree.latitude) },
-        { label: 'Längengrad', value: formatCoordinateDisplay(activeTree.longitude) },
-        { label: 'Letzte Kontrolle', value: activeTree.lastInspectionId ?? 'Keine' },
-        { label: 'Baumhöhe (m)', value: activeTree.treeSizeMeters ?? '-' },
-        { label: 'Kronendurchmesser (m)', value: activeTree.crownDiameterMeters ?? '-' },
-        { label: 'Anzahl Stämme', value: activeTree.numberOfTrunks ?? '-' },
-        { label: 'Stammdurchmesser 1', value: activeTree.trunkDiameter1 ?? '-' },
-        { label: 'Stammdurchmesser 2', value: activeTree.trunkDiameter2 ?? '-' },
-        { label: 'Stammdurchmesser 3', value: activeTree.trunkDiameter3 ?? '-' },
+        { label: t('Sicherheitserwartung Verkehr'), value: activeTree.trafficSafetyExpectation ? t(activeTree.trafficSafetyExpectation) : '-' },
+        { label: t('Breitengrad'), value: formatCoordinateDisplay(activeTree.latitude) },
+        { label: t('Längengrad'), value: formatCoordinateDisplay(activeTree.longitude) },
+        { label: t('Letzte Kontrolle'), value: activeTree.lastInspectionId ?? t('Keine') },
+        { label: t('Baumhöhe (m)'), value: activeTree.treeSizeMeters ?? '-' },
+        { label: t('Kronendurchmesser (m)'), value: activeTree.crownDiameterMeters ?? '-' },
+        { label: t('Anzahl Stämme'), value: activeTree.numberOfTrunks ?? '-' },
+        { label: t('Stammdurchmesser 1'), value: activeTree.trunkDiameter1 ?? '-' },
+        { label: t('Stammdurchmesser 2'), value: activeTree.trunkDiameter2 ?? '-' },
+        { label: t('Stammdurchmesser 3'), value: activeTree.trunkDiameter3 ?? '-' },
       ]
     : [];
 
@@ -167,35 +168,35 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
     <section>
       <div className="card shadow-sm border-0">
         <div className="card-body p-4">
-          <nav aria-label="breadcrumb" className="mb-3">
+          <nav aria-label={t('breadcrumb')} className="mb-3">
             <ol className="breadcrumb mb-0">
               <li className="breadcrumb-item">
-                <Link to="/">Start</Link>
+                <Link to="/">{t('Start')}</Link>
               </li>
               <li className="breadcrumb-item">
-                <Link to="/trees">Bäume</Link>
+                <Link to="/trees">{t('Bäume')}</Link>
               </li>
               <li className="breadcrumb-item active" aria-current="page">
-                {tree ? `Baum ${tree.number ?? tree.id}` : 'Baumdetails'}
+                {tree ? `Baum ${tree.number ?? tree.id}` : t('Baumdetails')}
               </li>
             </ol>
           </nav>
           <div className="d-flex justify-content-between align-items-center mb-4">
-            <h1 className="h4 mb-0">Baum verwalten</h1>
+            <h1 className="h4 mb-0">{t('Baum verwalten')}</h1>
             {renderHeaderAction()}
           </div>
 
           {!activeTree && (
             <p className="text-muted mb-0">
-              Kein Baum ausgewählt. Bitte wählen Sie einen Baum aus der Liste.
+              {t('Kein Baum ausgewählt. Bitte wählen Sie einen Baum aus der Liste.')}
             </p>
           )}
 
           {activeTree && (
             <>
-              <p className="text-muted mb-3">Details zum ausgewählten Baum.</p>
+              <p className="text-muted mb-3">{t('Details zum ausgewählten Baum.')}</p>
               <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <div className="view-toggle view-toggle--triple" role="tablist" aria-label="Baumansicht umschalten">
+                <div className="view-toggle view-toggle--triple" role="tablist" aria-label={t('Baumansicht umschalten')}>
                   <button
                     type="button"
                     role="tab"
@@ -203,7 +204,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                     className={`view-toggle__button${activeView === 'overview' ? ' view-toggle__button--active' : ''}`}
                     onClick={() => setActiveView('overview')}
                   >
-                    Übersicht
+                    {t('Übersicht')}
                   </button>
                   <button
                     type="button"
@@ -212,7 +213,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                     className={`view-toggle__button${activeView === 'inspections' ? ' view-toggle__button--active' : ''}`}
                     onClick={() => setActiveView('inspections')}
                   >
-                    Kontrollen
+                    {t('Kontrollen')}
                   </button>
                   <button
                     type="button"
@@ -221,11 +222,11 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                     className={`view-toggle__button${activeView === 'images' ? ' view-toggle__button--active' : ''}`}
                     onClick={() => setActiveView('images')}
                   >
-                    Bilder
+                    {t('Bilder')}
                   </button>
                 </div>
                 <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setShowActionSheet(true)}>
-                  Mehr Aktionen
+                  {t('Mehr Aktionen')}
                 </button>
               </div>
 
@@ -236,11 +237,11 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                       <div className="bg-light border rounded-3 p-3 h-100">
                         <div className="d-flex justify-content-between align-items-start mb-3">
                           <div>
-                            <div className="text-uppercase text-muted small fw-semibold">Baum</div>
+                            <div className="text-uppercase text-muted small fw-semibold">{t('Baum')}</div>
                             <div className="fs-5 fw-semibold mb-0">
-                              {activeTree.species || 'Unbekannte Art'}
+                              {activeTree.species || t('Unbekannte Art')}
                             </div>
-                            <div className="text-muted small">Nr. {activeTree.number}</div>
+                            <div className="text-muted small">{t('Nr.')}{' '}{activeTree.number}</div>
                           </div>
                         </div>
                         <div className="table-responsive">
@@ -273,20 +274,20 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
               {activeView === 'inspections' && (
                 <>
                   <div className="quick-actions d-flex justify-content-between align-items-center mt-4 mb-2 flex-wrap gap-2">
-                    <h2 className="h5 mb-0">Kontrollen</h2>
+                    <h2 className="h5 mb-0">{t('Kontrollen')}</h2>
                     <button
                       type="button"
                       className={`btn btn-add${showInspectionForm ? ' btn-add--open' : ''}`}
                       onClick={() => setShowInspectionForm((current) => !current)}
                       disabled={inspectionsLoading}
-                      aria-label={showInspectionForm ? 'Formular verbergen' : 'Kontrolle hinzufügen'}
-                      title={showInspectionForm ? 'Formular verbergen' : 'Kontrolle hinzufügen'}
+                      aria-label={showInspectionForm ? t('Formular verbergen') : t('Kontrolle hinzufügen')}
+                      title={showInspectionForm ? t('Formular verbergen') : t('Kontrolle hinzufügen')}
                     >
                       {showInspectionForm ? '×' : '+'}
                     </button>
                   </div>
                   {inspectionsLoading && (
-                    <p className="text-muted mt-3 mb-0">Kontrollen werden geladen...</p>
+                    <p className="text-muted mt-3 mb-0">{t('Kontrollen werden geladen...')}</p>
                   )}
                   {inspectionsError && (
                     <div className="alert alert-danger mt-3 mb-0" role="alert">
@@ -313,20 +314,20 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                                         <div>
                                           <div className="fw-semibold">{formattedDate}</div>
                                           <div className="text-muted small">
-                                            Entwicklungsphase: {inspection.developmentalStage || '-'}
+                                            {t('Entwicklungsphase:')}{' '}{inspection.developmentalStage ? t(inspection.developmentalStage) : '-'}
                                           </div>
                                           <div className="text-muted small">
-                                            Intervall: {inspection.newInspectionIntervall} Monate | Vitalität: {inspection.vitality}
+                                            {t('Intervall: {months} Monate', { months: inspection.newInspectionIntervall })} | {t('Vitalität:')}{' '}{inspection.vitality ? t(inspection.vitality) : '-'}
                                           </div>
                                         </div>
                                         <span
                                           className={`badge ${inspection.isSafeForTraffic ? 'bg-success' : 'bg-danger'}`}
                                         >
-                                          {inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'}
+                                          {inspection.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
                                         </span>
                                       </div>
                                       <div className="d-flex flex-wrap gap-2 mt-2">
-                                        {renderVitalityPill('Vitalität', inspection.vitality)}
+                                        {renderVitalityPill(t('Vitalität'), inspection.vitality)}
                                       </div>
 
                                       {inspection.description && (
@@ -340,7 +341,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                           })}
                         </div>
                       ) : (
-                        <p className="text-muted mt-3 mb-0">Noch keine Kontrollen vorhanden.</p>
+                        <p className="text-muted mt-3 mb-0">{t('Noch keine Kontrollen vorhanden.')}</p>
                       )}
                     </>
                   )}
@@ -348,13 +349,13 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
               )}
 
               {showInspectionForm && (
-                <AppModal title="Kontrolle hinzufügen" onClose={() => setShowInspectionForm(false)} size="wide">
+                <AppModal title={t('Kontrolle hinzufügen')} onClose={() => setShowInspectionForm(false)} size="wide">
                   <InspectionForm treeId={activeTree.id} onInspectionCreated={handleInspectionCreated} />
                 </AppModal>
               )}
 
               {showActionSheet && (
-                <AppBottomSheet title="Baum Aktionen" onClose={() => setShowActionSheet(false)}>
+                <AppBottomSheet title={t('Baum Aktionen')} onClose={() => setShowActionSheet(false)}>
                   <div className="d-grid gap-2">
                     <button
                       type="button"
@@ -364,7 +365,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                         setShowTreeEditForm(true);
                       }}
                     >
-                      Baum bearbeiten
+                      {t('Baum bearbeiten')}
                     </button>
                     <button
                       type="button"
@@ -375,7 +376,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                         setShowInspectionForm(true);
                       }}
                     >
-                      Kontrolle hinzufügen
+                      {t('Kontrolle hinzufügen')}
                     </button>
                     <button
                       type="button"
@@ -385,14 +386,14 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                         setActiveView('images');
                       }}
                     >
-                      Zu Bildern
+                      {t('Zu Bildern')}
                     </button>
                   </div>
                 </AppBottomSheet>
               )}
 
               {showTreeEditForm && (
-                <AppModal title="Baum bearbeiten" onClose={() => setShowTreeEditForm(false)} size="wide">
+                <AppModal title={t('Baum bearbeiten')} onClose={() => setShowTreeEditForm(false)} size="wide">
                   <TreeEditForm
                     tree={activeTree}
                     defaultCenter={[activeTree.latitude ?? 0, activeTree.longitude ?? 0]}

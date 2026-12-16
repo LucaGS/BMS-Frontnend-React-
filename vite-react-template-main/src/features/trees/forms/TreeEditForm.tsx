@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/shared/config/appConfig';
 import { mapTreeFromApi, type Tree } from '@/entities/tree';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import { authFetch } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 type TreeEditFormProps = {
   tree: Tree;
@@ -84,13 +85,13 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
 
     let hasError = false;
     if (!draftTree.trafficSafetyExpectation) {
-      setTrafficSafetyError('Bitte Sicherheitserwartung Verkehr auswählen.');
+      setTrafficSafetyError(t('Bitte Sicherheitserwartung Verkehr auswählen.'));
       hasError = true;
     } else {
       setTrafficSafetyError(null);
     }
     if (!hasAnyTrunkDiameterValue(draftTree)) {
-      setDiameterError('Mindestens ein Stammdurchmesser muss größer als 0 sein.');
+      setDiameterError(t('Mindestens ein Stammdurchmesser muss größer als 0 sein.'));
       hasError = true;
     } else {
       setDiameterError(null);
@@ -143,7 +144,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
         <div className="row g-3">
           <div className="col-md-6">
             <label htmlFor="editSpecies" className="form-label">
-              Art
+              {t('Art')}
             </label>
             <input
               id="editSpecies"
@@ -156,7 +157,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
           </div>
           <div className="col-md-6">
             <label htmlFor="editNumber" className="form-label">
-              Nummer
+              {t('Nummer')}
             </label>
             <input
               id="editNumber"
@@ -169,7 +170,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
           </div>
           <div className="col-md-6">
             <label htmlFor="editLatitude" className="form-label">
-              Breitengrad
+              {t('Breitengrad')}
             </label>
             <input
               id="editLatitude"
@@ -183,7 +184,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
           </div>
           <div className="col-md-6">
             <label htmlFor="editLongitude" className="form-label">
-              Längengrad
+              {t('Längengrad')}
             </label>
             <input
               id="editLongitude"
@@ -199,8 +200,8 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
           <div className="col-12">
             <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
               <div>
-                <span className="form-label d-block mb-1 small fw-semibold">Koordinaten über Karte bestimmen</span>
-                <small className="text-muted">Marker ziehen oder in Karte klicken, um Koordinaten zu setzen.</small>
+                <span className="form-label d-block mb-1 small fw-semibold">{t('Koordinaten über Karte bestimmen')}</span>
+                <small className="text-muted">{t('Marker ziehen oder in Karte klicken, um Koordinaten zu setzen.')}</small>
               </div>
             </div>
             <TreeLocationPicker
@@ -225,7 +226,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
 
           <div className="col-md-6">
             <label htmlFor="editTreeSizeMeters" className="form-label">
-              Baumhöhe (m)
+              {t('Baumhöhe (m)')}
             </label>
             <input
               id="editTreeSizeMeters"
@@ -240,7 +241,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
           </div>
           <div className="col-md-6">
             <label htmlFor="editCrownDiameterMeters" className="form-label">
-              Kronendurchmesser (m)
+              {t('Kronendurchmesser (m)')}
             </label>
             <input
               id="editCrownDiameterMeters"
@@ -258,7 +259,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
 
           <div className="col-md-6">
             <label htmlFor="editNumberOfTrunks" className="form-label">
-              Anzahl Stämme
+              {t('Anzahl Stämme')}
             </label>
             <input
               id="editNumberOfTrunks"
@@ -272,7 +273,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
           </div>
           <div className="col-md-6">
             <label htmlFor="trafficSafetyExpectation" className="form-label">
-              Sicherheitserwartung Verkehr
+              {t('Sicherheitserwartung Verkehr')}
             </label>
             <select
               id="trafficSafetyExpectation"
@@ -287,26 +288,26 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
               }}
               required
             >
-              <option value="">Keine</option>
-              <option value="Higher">Höher</option>
-              <option value="Lower">Niedriger</option>
+              <option value="">{t('Keine')}</option>
+              <option value="Higher">{t('Höher')}</option>
+              <option value="Lower">{t('Niedriger')}</option>
             </select>
             {trafficSafetyError ? (
               <div className="invalid-feedback d-block">{trafficSafetyError}</div>
             ) : (
-              <div className="text-muted small">Bitte wählen Sie die Sicherheitserwartung für den Verkehr.</div>
+              <div className="text-muted small">{t('Bitte wählen Sie die Sicherheitserwartung für den Verkehr.')}</div>
             )}
           </div>
 
           <div className="col-12">
             <div className="d-flex justify-content-between align-items-baseline mb-1">
-              <span className="form-label mb-0">Stammdurchmesser</span>
-              <small className="text-muted">Mindestens ein Wert &gt; 0</small>
+              <span className="form-label mb-0">{t('Stammdurchmesser')}</span>
+              <small className="text-muted">{t('Mindestens ein Wert > 0')}</small>
             </div>
             <div className="row g-3">
               <div className="col-12 col-md-4">
                 <label htmlFor="editTrunkDiameter1" className="form-label">
-                  Stammdurchmesser 1
+                  {t('Stammdurchmesser 1')}
                 </label>
                 <input
                   id="editTrunkDiameter1"
@@ -323,7 +324,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
               </div>
               <div className="col-12 col-md-4">
                 <label htmlFor="editTrunkDiameter2" className="form-label">
-                  Stammdurchmesser 2 (optional)
+                  {t('Stammdurchmesser 2 (optional)')}
                 </label>
                 <input
                   id="editTrunkDiameter2"
@@ -339,7 +340,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
               </div>
               <div className="col-12 col-md-4">
                 <label htmlFor="editTrunkDiameter3" className="form-label">
-                  Stammdurchmesser 3 (optional)
+                  {t('Stammdurchmesser 3 (optional)')}
                 </label>
                 <input
                   id="editTrunkDiameter3"
@@ -360,17 +361,17 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
               </div>
             ) : (
               <div className="text-muted small mt-2">
-                Optional; mindestens ein Stammdurchmesser muss größer als 0 sein.
+                {t('Optional; mindestens ein Stammdurchmesser muss größer als 0 sein.')}
               </div>
             )}
           </div>
 
           <div className="col-12 d-flex justify-content-end gap-2">
             <button type="button" className="btn btn-outline-secondary" onClick={() => onUpdated?.(tree)} disabled={isSubmitting}>
-              Abbrechen
+              {t('Abbrechen')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-              {isSubmitting ? 'Wird gespeichert...' : 'Baum aktualisieren'}
+              {isSubmitting ? t('Wird gespeichert...') : t('Baum aktualisieren')}
             </button>
           </div>
         </div>

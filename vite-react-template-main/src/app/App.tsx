@@ -10,8 +10,11 @@ import ImprintPage from '@/features/landing/pages/ImprintPage';
 import PrivacyPage from '@/features/landing/pages/PrivacyPage';
 import LoginPage from '@/features/auth/pages/LoginPage';
 import SignupPage from '@/features/auth/pages/SignupPage';
+import SettingsPage from '@/features/settings/pages/SettingsPage';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { AUTH_TOKEN_CHANGED_EVENT, authFetch, clearStoredToken, getStoredToken } from '@/shared/lib/auth';
+import { useT } from '@/shared/i18n';
+import { useSettings } from '@/shared/settings/useSettings';
 
 const TreeList = React.lazy(() => import('@/features/trees/components/TreeList'));
 const TreeDetails = React.lazy(() => import('@/features/trees/components/TreeDetails'));
@@ -28,25 +31,29 @@ type LocationState = {
 
 type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 
-const RouteFallback: React.FC = () => (
-  <section>
-    <div className="card shadow-sm border-0">
-      <div className="card-body p-5 text-center text-muted">Ansicht wird geladen...</div>
-    </div>
-  </section>
-);
+const RouteFallback: React.FC = () => {
+  const t = useT();
+  return (
+    <section>
+      <div className="card shadow-sm border-0">
+        <div className="card-body p-5 text-center text-muted">{t('Ansicht wird geladen...')}</div>
+      </div>
+    </section>
+  );
+};
 
 const ProtectedRoute: React.FC<{
   authStatus: AuthStatus;
   children: React.ReactNode;
 }> = ({ authStatus, children }) => {
   const location = useLocation();
+  const t = useT();
 
   if (authStatus === 'checking') {
     return (
       <section>
         <div className="card shadow-sm border-0">
-          <div className="card-body p-5 text-center text-muted">Sitzung wird geprüft...</div>
+          <div className="card-body p-5 text-center text-muted">{t('Sitzung wird geprüft...')}</div>
         </div>
       </section>
     );
@@ -62,6 +69,7 @@ const ProtectedRoute: React.FC<{
 
 const RoutedTreeDetails: React.FC = () => {
   const navigate = useNavigate();
+  const t = useT();
   const { state } = useLocation() as { state?: LocationState };
   const { treeId } = useParams<{ treeId?: string }>();
   const locationTree = state?.tree;
@@ -132,7 +140,7 @@ const RoutedTreeDetails: React.FC = () => {
     return (
       <section>
         <div className="card shadow-sm border-0">
-          <div className="card-body p-5 text-center text-muted">Baumdaten werden geladen...</div>
+          <div className="card-body p-5 text-center text-muted">{t('Baumdaten werden geladen...')}</div>
         </div>
       </section>
     );
@@ -142,7 +150,7 @@ const RoutedTreeDetails: React.FC = () => {
     <>
       {error && !resolvedTree && !isLoading && (
         <div className="alert alert-warning" role="alert">
-          {error}
+          {t(error)}
         </div>
       )}
       <Suspense fallback={<RouteFallback />}>
@@ -159,6 +167,8 @@ const RoutedTreeDetails: React.FC = () => {
 
 const AppShell: React.FC = () => {
   const location = useLocation();
+  const t = useT();
+  const [{ language }] = useSettings();
   const [authStatus, setAuthStatus] = useState<AuthStatus>(() => (getStoredToken() ? 'checking' : 'unauthenticated'));
   const [authMessage, setAuthMessage] = useState<string | null>(() =>
     getStoredToken() ? 'Sitzung wird geprüft...' : 'Sie sind aktuell nicht eingeloggt.',
@@ -240,10 +250,10 @@ const AppShell: React.FC = () => {
         <div className="container app-container mt-3">
           <div className={`alert app-auth-banner ${showCheckingBanner ? 'alert-info' : 'alert-warning'}`} role="status">
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-              <span>{authMessage}</span>
+              <span>{authMessage ? t(authMessage) : null}</span>
               {showUnauthenticatedBanner && (
                 <Link to="/login" className="btn btn-sm btn-outline-secondary align-self-start align-self-md-center">
-                  Zum Login
+                  {t('Zum Login')}
                 </Link>
               )}
             </div>
@@ -252,11 +262,13 @@ const AppShell: React.FC = () => {
       )}
       <main className="app-main flex-grow-1 py-4 py-lg-5">
         <div className="container app-container">
-          <Routes>
+          {/* key: beim Sprachwechsel alle Seiten neu aufbauen, damit jeder Text sofort umschaltet. */}
+          <Routes key={language}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/imprint" element={<ImprintPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route
               path="/trees"
               element={
@@ -324,10 +336,10 @@ const AppShell: React.FC = () => {
         <div className="d-flex flex-column flex-md-row align-items-center justify-content-center gap-2 gap-md-3 px-3">
           <small>&copy; {new Date().getFullYear()} BMS</small>
           <Link to="/imprint" className="app-footer__link">
-            Impressum
+            {t('Impressum')}
           </Link>
           <Link to="/privacy" className="app-footer__link">
-            Datenschutz
+            {t('Datenschutz')}
           </Link>
         </div>
       </footer>

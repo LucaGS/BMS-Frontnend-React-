@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useT } from '@/shared/i18n';
 
 const STORAGE_KEY = 'bms-cookie-consent';
 
 const CookieBanner: React.FC = () => {
+  const t = useT();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -34,19 +36,20 @@ const CookieBanner: React.FC = () => {
       >
         <div className="toast-body d-flex flex-column flex-md-row align-items-md-center gap-3">
           <div>
-            <div className="fw-semibold">Speicherhinweis</div>
+            <div className="fw-semibold">{t('Speicherhinweis')}</div>
             <div className="small text-muted">
-              Diese Anwendung verwendet nur technisch erforderliche Browser-Speicherungen für Anmeldestatus und
-              Hinweisbestätigung. Details finden Sie in der{' '}
+              {t(
+                'Diese Anwendung verwendet nur technisch erforderliche Browser-Speicherungen für Anmeldestatus, Einstellungen und Hinweisbestätigung. Details finden Sie in der',
+              )}{' '}
               <Link to="/privacy" className="cookie-banner-link">
-                Datenschutzerklärung
+                {t('Datenschutzerklärung')}
               </Link>
               .
             </div>
           </div>
           <div className="ms-md-auto d-flex gap-2">
             <button type="button" className="btn btn-success btn-sm" onClick={accept}>
-              Verstanden
+              {t('Verstanden')}
             </button>
           </div>
         </div>

@@ -297,7 +297,7 @@ const formatDateTime = (value?: string | null) => {
   if (!value) {
     return 'Keine Kontrolle';
   }
-  return formatDateDisplay(value, value);
+  return formatDateDisplay(value, value, 'de');
 };
 
 const formatNextInspectionDate = (value?: string | null) => {
@@ -305,7 +305,7 @@ const formatNextInspectionDate = (value?: string | null) => {
     return 'Keine nächste Kontrolle';
   }
 
-  return formatDateDisplay(value, 'Keine nächste Kontrolle');
+  return formatDateDisplay(value, 'Keine nächste Kontrolle', 'de');
 };
 
 const getCoordinatesLabel = (tree: Tree) =>
@@ -696,7 +696,7 @@ export const GreenAreaMapPrint: React.FC<{
   trees: TreeInspectionExport[];
   mapCenterLabel?: string;
 }> = ({ greenAreaName, trees, mapCenterLabel }) => {
-  const generatedAt = formatDateDisplay(new Date());
+  const generatedAt = formatDateDisplay(new Date(), undefined, 'de');
 
   return (
     <div className="ga-print">
@@ -730,7 +730,7 @@ const GreenAreaPdfDocument: React.FC<GreenAreaPdfDocumentProps> = ({
   greenAreaName,
   trees,
 }) => {
-  const generatedAt = formatDateDisplay(new Date());
+  const generatedAt = formatDateDisplay(new Date(), undefined, 'de');
   const inspectedCount = trees.filter((entry) => Boolean(entry.inspection)).length;
   const overdueCount = trees.filter((entry) => getNextInspectionStatus(entry.tree.nextInspection).isOverdue).length;
 

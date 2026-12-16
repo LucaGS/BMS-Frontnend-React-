@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   smallText: { fontSize: 8.5, color: '#61718a', marginTop: 6 },
 });
 
-const toDateLabel = (value: string) => formatDateDisplay(value, value);
+const toDateLabel = (value: string) => formatDateDisplay(value, value, 'de');
 
 const formatNumber = (value?: number | null, fallback = '-') =>
   typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;

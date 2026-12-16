@@ -8,6 +8,7 @@ import {
   hasValidCoordinates,
 } from '@/shared/maps/leafletUtils';
 import { formatCoordinatePairDisplay } from '@/shared/lib/coordinateFormatting';
+import { translate as t } from '@/shared/i18n';
 
 type TreeLocationMapProps = {
   latitude?: number | null;
@@ -100,7 +101,7 @@ const TreeLocationMap: React.FC<TreeLocationMapProps> = ({ latitude, longitude, 
       .catch((error) => {
         console.error('Leaflet map failed to load', error);
         if (isMounted) {
-          setMapError('Karte konnte nicht geladen werden.');
+          setMapError(t('Karte konnte nicht geladen werden.'));
         }
       });
 
@@ -127,25 +128,25 @@ const TreeLocationMap: React.FC<TreeLocationMapProps> = ({ latitude, longitude, 
     <div className="h-100 d-flex flex-column">
       <div className="d-flex justify-content-between align-items-center mb-2">
         <div className="d-flex align-items-center gap-2">
-          <span className="fw-semibold">Karte</span>
+          <span className="fw-semibold">{t('Karte')}</span>
           <span className="badge bg-light text-dark border">
             {hasCoords && typeof latitude === 'number' && typeof longitude === 'number'
               ? formatCoordinatePairDisplay(latitude, longitude)
-              : 'Keine Koordinaten'}
+              : t('Keine Koordinaten')}
           </span>
         </div>
-        <small className="text-muted">OpenStreetMap Vorschau</small>
+        <small className="text-muted">{t('OpenStreetMap Vorschau')}</small>
       </div>
       <div className="position-relative border rounded" style={{ height: '420px', overflow: 'hidden' }}>
         <div ref={containerRef} style={{ height: '100%', width: '100%' }} />
         {!isMapReady && (
           <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
-            <span>Karte wird geladen...</span>
+            <span>{t('Karte wird geladen...')}</span>
           </div>
         )}
         {!hasCoords && isMapReady && (
           <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center">
-            <span className="badge bg-light text-dark border">Keine Koordinaten vorhanden</span>
+            <span className="badge bg-light text-dark border">{t('Keine Koordinaten vorhanden')}</span>
           </div>
         )}
       </div>

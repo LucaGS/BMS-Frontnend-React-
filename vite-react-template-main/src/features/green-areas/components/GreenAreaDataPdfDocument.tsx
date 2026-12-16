@@ -102,7 +102,7 @@ const formatDateTime = (value?: string | null) => {
   if (!value) {
     return 'Keine Kontrolle';
   }
-  return formatDateDisplay(value, value);
+  return formatDateDisplay(value, value, 'de');
 };
 
 const formatNextInspectionDate = (value?: string | null) => {
@@ -110,7 +110,7 @@ const formatNextInspectionDate = (value?: string | null) => {
     return 'Keine nächste Kontrolle';
   }
 
-  return formatDateDisplay(value, 'Keine nächste Kontrolle');
+  return formatDateDisplay(value, 'Keine nächste Kontrolle', 'de');
 };
 
 const getCoordinatesLabel = (tree: Tree) =>
@@ -177,7 +177,7 @@ const GreenAreaDataPdfDocument: React.FC<GreenAreaDataPdfDocumentProps> = ({
         <View style={styles.header}>
           <Text style={styles.kicker}>Baumdaten Export</Text>
           <Text style={styles.title}>{greenAreaName ?? 'Unbenannt'}</Text>
-          <Text style={styles.meta}>Exportiert am {formatDateDisplay(generatedAt)}</Text>
+          <Text style={styles.meta}>Exportiert am {formatDateDisplay(generatedAt, undefined, 'de')}</Text>
         </View>
 
         {trees.map((entry) => {

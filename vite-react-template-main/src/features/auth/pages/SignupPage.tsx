@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { storeToken } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
 
 interface SignupFormData {
   username: string;
@@ -39,12 +40,12 @@ const SignupPage: React.FC = () => {
     setSuccess('');
 
     if (!formData.username || !formData.email || !formData.password) {
-      setError('Bitte alle Felder ausfüllen.');
+      setError(t('Bitte alle Felder ausfüllen.'));
       return;
     }
 
     if (formData.password !== correctPasswordCheck) {
-      setError('Die Passwörter stimmen nicht überein.');
+      setError(t('Die Passwörter stimmen nicht überein.'));
       return;
     }
 
@@ -58,7 +59,7 @@ const SignupPage: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Registrierung fehlgeschlagen.');
+        throw new Error(t('Registrierung fehlgeschlagen.'));
       }
 
       const data = await response.json();
@@ -69,7 +70,7 @@ const SignupPage: React.FC = () => {
         return;
       }
 
-      setSuccess('Registrierung erfolgreich!');
+      setSuccess(t('Registrierung erfolgreich!'));
       setFormData({ username: '', email: '', password: '' });
       setCorrectPasswordCheck('');
     } catch (submitError) {
@@ -77,7 +78,7 @@ const SignupPage: React.FC = () => {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : 'Unbekannter Fehler bei der Registrierung.' + `${API_BASE_URL}/api/Auth/register`,
+          : t('Unbekannter Fehler bei der Registrierung.'),
       );
     }
   };
@@ -88,12 +89,12 @@ const SignupPage: React.FC = () => {
         <div className="col-md-7 col-lg-5">
           <div className="card border-0 auth-card">
             <div className="card-body p-4 p-lg-5">
-              <div className="auth-kicker text-center mb-2">Neues Konto</div>
-              <h2 className="h3 text-center mb-4">Registrieren</h2>
+              <div className="auth-kicker text-center mb-2">{t('Neues Konto')}</div>
+              <h2 className="h3 text-center mb-4">{t('Registrieren')}</h2>
               <form onSubmit={handleSubmit} noValidate>
                 <div className="mb-3">
                   <label htmlFor="signupUsername" className="form-label">
-                    Benutzername
+                    {t('Benutzername')}
                   </label>
                   <input
                     type="text"
@@ -107,7 +108,7 @@ const SignupPage: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="signupEmail" className="form-label">
-                    E-Mail-Adresse
+                    {t('E-Mail-Adresse')}
                   </label>
                   <input
                     type="email"
@@ -121,7 +122,7 @@ const SignupPage: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="signupPassword" className="form-label">
-                    Passwort
+                    {t('Passwort')}
                   </label>
                   <input
                     type="password"
@@ -135,7 +136,7 @@ const SignupPage: React.FC = () => {
                 </div>
                 <div className="mb-4">
                   <label htmlFor="signupPasswordConfirm" className="form-label">
-                    Passwort bestätigen
+                    {t('Passwort bestätigen')}
                   </label>
                   <input
                     type="password"
@@ -148,7 +149,7 @@ const SignupPage: React.FC = () => {
                   />
                 </div>
                 <button type="submit" className="btn btn-success w-100 btn-lg">
-                  Konto erstellen
+                  {t('Konto erstellen')}
                 </button>
               </form>
               {error && (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { OpenSectionsState, ToggleField } from './inspectionFormConfig';
+import { translate as t } from '@/shared/i18n';
 
 const DESCRIPTION_MAX_LENGTH = 1000;
 
@@ -42,13 +43,13 @@ function CheckboxGrid<T extends { notes: string }>({
                 style={checkboxInputStyle}
               />
               <label className="form-check-label" htmlFor={`${sectionId}-${String(key)}`}>
-                {label}
+                {t(label)}
               </label>
             </div>
             {state[key] ? (
               <textarea
                 className="form-control form-control-sm mt-2"
-                placeholder="Beschreibung (optional)"
+                placeholder={t('Beschreibung (optional)')}
                 value={(state as any)[`${String(key)}Description`] ?? ''}
                 maxLength={DESCRIPTION_MAX_LENGTH}
                 onChange={(event) => onDescriptionChange(key, event.target.value)}
@@ -111,7 +112,7 @@ export function InspectionSection<T extends { notes: string }>({
               aria-expanded={isOpen}
               aria-controls={`${sectionKey}-content`}
             >
-              {isOpen ? 'Einklappen' : 'Ausklappen'}
+              {isOpen ? t('Einklappen') : t('Ausklappen')}
             </button>
           </div>
         </div>

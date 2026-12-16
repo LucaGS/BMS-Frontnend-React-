@@ -1,10 +1,22 @@
-const germanDateFormatter = new Intl.DateTimeFormat('de-DE', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
+import { getLocale } from '@/shared/i18n';
+import type { Language } from '@/shared/settings/settingsStore';
 
-export const formatDateDisplay = (value?: string | Date | null, fallback = '-') => {
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+const getFormatter = (locale: string) => {
+  let formatter = formatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    formatters.set(locale, formatter);
+  }
+  return formatter;
+};
+
+/**
+ * Formatiert ein Datum in der eingestellten App-Sprache.
+ * PDF-Berichte geben `language: 'de'` mit, damit Dokumente fuer Kunden immer deutsch bleiben.
+ */
+export const formatDateDisplay = (value?: string | Date | null, fallback = '-', language?: Language) => {
   if (value == null || value === '') {
     return fallback;
   }
@@ -14,5 +26,5 @@ export const formatDateDisplay = (value?: string | Date | null, fallback = '-') 
     return typeof value === 'string' ? value : fallback;
   }
 
-  return germanDateFormatter.format(parsed);
+  return getFormatter(getLocale(language)).format(parsed);
 };

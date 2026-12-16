@@ -1285,3 +1285,82 @@ h1, h2, h3, .display-4 {
 .apple-step-index {
   align-self: flex-start;
 }
+
+/* ---------- Einstellungen (gruppierte Liste im iOS-Stil) ---------- */
+.settings-page {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.settings-group {
+  margin-bottom: 1.75rem;
+}
+
+.settings-group__title {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--app-label-2);
+  margin: 0 0 0.375rem 1rem;
+}
+
+.settings-group__body {
+  background: var(--app-surface);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  overflow: hidden;
+}
+
+.settings-group__footer {
+  font-size: 0.8125rem;
+  color: var(--app-label-2);
+  margin: 0.375rem 1rem 0;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  color: var(--app-label);
+  text-decoration: none;
+}
+
+.settings-row + .settings-row {
+  border-top: 0.5px solid var(--app-separator);
+}
+
+.settings-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.settings-row--link:hover,
+.settings-row--link:focus-visible {
+  background: var(--app-fill);
+  color: var(--app-label);
+}
+
+.settings-row--link > span[aria-hidden='true'] {
+  color: var(--app-label-2);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.settings-row__label {
+  font-weight: 500;
+}
+
+.settings-row__hint {
+  font-size: 0.875rem;
+  color: var(--app-label-2);
+}
+
+.settings-segmented {
+  display: grid;
+  width: 100%;
+}
