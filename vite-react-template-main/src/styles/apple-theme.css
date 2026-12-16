@@ -1264,3 +1264,24 @@ textarea.form-control:focus {
   display: inline-grid;
   place-items: center;
 }
+
+/* Lange deutsche Wörter sauber trennen */
+h1, h2, h3, .display-4 {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 767.98px) {
+  .view-toggle__button {
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.apple-step-index {
+  align-self: flex-start;
+}
