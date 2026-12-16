@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useT } from '@/shared/i18n';
 import { useSettings } from '@/shared/settings/useSettings';
 import { DEFAULT_SETTINGS, type Language, type ThemePreference } from '@/shared/settings/settingsStore';
 import { clearTreeImageCache } from '@/features/trees/utils/treeImageCache';
+import { openTutorialWelcome } from '@/features/tutorial/tutorialStore';
+import { useTutorialState } from '@/features/tutorial/useTutorial';
 
 type Option<T extends string> = { value: T; label: string; hint?: string };
 
@@ -51,6 +53,14 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ isAuthenticated = false, on
   const t = useT();
   const [settings, updateSettings] = useSettings();
   const [cacheCleared, setCacheCleared] = useState(false);
+  const navigate = useNavigate();
+  const tutorial = useTutorialState();
+  const tutorialBusy = tutorial.phase !== 'idle';
+
+  const startTutorial = () => {
+    openTutorialWelcome();
+    navigate('/');
+  };
 
   const themeOptions: Option<ThemePreference>[] = [
     { value: 'system', label: t('Automatisch') },
@@ -155,6 +165,30 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ isAuthenticated = false, on
         <p className="settings-group__footer">
           {t('Einstellungen werden nur auf diesem Gerät gespeichert.')}
         </p>
+      </div>
+
+      <div className="settings-group" data-tour="settings-help">
+        <h2 className="settings-group__title">{t('Hilfe')}</h2>
+        <div className="settings-group__body">
+          <div className="settings-row">
+            <div>
+              <div className="settings-row__label">{t('Einführung')}</div>
+              <div className="settings-row__hint">
+                {isAuthenticated
+                  ? t('Geführte Tour durch alle Abläufe – von der Grünfläche bis zum PDF. Beispieldaten werden danach wieder gelöscht.')
+                  : t('Nach dem Anmelden verfügbar.')}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-success btn-sm"
+              onClick={startTutorial}
+              disabled={!isAuthenticated || tutorialBusy}
+            >
+              {t('Starten')}
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="settings-group">

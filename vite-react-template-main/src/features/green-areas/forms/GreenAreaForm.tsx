@@ -72,7 +72,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
   };
 
   return (
-    <form onSubmit={handleAdd} className="row g-3 align-items-end">
+    <form onSubmit={handleAdd} className="row g-3 align-items-end" data-tour="green-area-form">
       <div className="col-sm-8">
         <label htmlFor="newGreenArea" className="form-label">
           {t('Name der Grünfläche')}
@@ -138,7 +138,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
         )}
       </div>
       <div className="col-sm-4 d-grid">
-        <button type="submit" className="btn btn-success">
+        <button type="submit" className="btn btn-success" data-tour="green-area-submit">
           {t('Hinzufügen')}
         </button>
       </div>

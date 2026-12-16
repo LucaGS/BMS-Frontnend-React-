@@ -17,7 +17,7 @@ const createNavClass = ({ isActive }: { isActive: boolean }) =>
 const MobileBottomNav: React.FC = () => {
   const t = useT();
   return (
-  <nav className="mobile-bottom-nav" aria-label={t('Mobile Hauptnavigation')}>
+  <nav className="mobile-bottom-nav" data-tour="nav" aria-label={t('Mobile Hauptnavigation')}>
     <ul className="mobile-bottom-nav__list">
       {navItems.map((item) => (
         <li key={item.to} className="mobile-bottom-nav__item">

@@ -282,6 +282,7 @@ const InspectionDetails: React.FC = () => {
                 <button
                   type="button"
                   className="btn btn-outline-primary btn-sm"
+                  data-tour="inspection-pdf"
                   onClick={handleDownloadPdf}
                   disabled={isExportingPdf}
                 >
@@ -292,6 +293,7 @@ const InspectionDetails: React.FC = () => {
                 <Link
                   to={`/trees/${inspection.treeId}`}
                   className="btn btn-outline-secondary btn-sm"
+                  data-tour="inspection-to-tree"
                   state={{ tree }}
                 >
                   {t('Zum Baum')}

@@ -499,7 +499,11 @@ const GreenAreaDetails: React.FC = () => {
   };
 
   return (
-    <div className="card shadow-sm border-0">
+    <div
+      className="card shadow-sm border-0"
+      data-tour="green-area-details"
+      data-tour-exporting={isGeneratingDataPdf ? 'true' : 'false'}
+    >
       <div className="card-body p-4">
         {toast && (
           <div
@@ -630,10 +634,11 @@ const GreenAreaDetails: React.FC = () => {
           </AppModal>
         )}
 
-        <div className="quick-actions mt-4 mb-3 d-flex flex-wrap align-items-center gap-2">
+        <div className="quick-actions mt-4 mb-3 d-flex flex-wrap align-items-center gap-2" data-tour="green-area-actions">
           <button
             type="button"
             className={`btn btn-add${showTreeForm ? ' btn-add--open' : ''}`}
+            data-tour="tree-add"
             onClick={() => setShowTreeForm((prev) => !prev)}
             aria-label={showTreeForm ? t('Formular verbergen') : t('Baum hinzufügen')}
             title={showTreeForm ? t('Formular verbergen') : t('Baum hinzufügen')}
@@ -663,6 +668,7 @@ const GreenAreaDetails: React.FC = () => {
           <button
             type="button"
             className="btn btn-secondary"
+            data-tour="green-area-more"
             onClick={() => setShowActionSheet(true)}
             aria-label={t('Weitere Optionen')}
             title={t('Weitere Optionen')}
@@ -719,7 +725,7 @@ const GreenAreaDetails: React.FC = () => {
                 ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
                 : t('Keine nächste Kontrolle');
               return (
-                <div className="col" key={tree.id}>
+                <div className="col" key={tree.id} data-tour="tree-card" data-tour-id={tree.id} data-tour-number={tree.number ?? ''}>
                   <div className="card h-100 shadow-sm border-0">
                     <button
                       type="button"
@@ -765,7 +771,7 @@ const GreenAreaDetails: React.FC = () => {
 
         {showActionSheet && (
           <AppBottomSheet title={t('Grünfläche Aktionen')} onClose={() => setShowActionSheet(false)}>
-            <div className="d-grid gap-2">
+            <div className="d-grid gap-2" data-tour="green-area-sheet">
               <button
                 type="button"
                 className="btn btn-outline-primary"
@@ -800,6 +806,7 @@ const GreenAreaDetails: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-outline-primary"
+                data-tour="export-pdf"
                 onClick={() => {
                   setShowActionSheet(false);
                   void handleDownloadDataPdf();

@@ -26,7 +26,7 @@ const CookieBanner: React.FC = () => {
 
   return (
     <div
-      className="position-fixed bottom-0 start-0 end-0 p-3"
+      className="position-fixed bottom-0 start-0 end-0 p-3 cookie-banner"
       style={{ zIndex: 1080, pointerEvents: 'none' }}
     >
       <div

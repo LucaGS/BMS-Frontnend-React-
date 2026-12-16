@@ -288,8 +288,8 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                 )}
               </header>
 
-              <div className="tree-detail__actions mb-4">
-                <button type="button" className="btn btn-success btn-lg tree-detail__primary" onClick={openInspectionForm}>
+              <div className="tree-detail__actions mb-4" data-tour="tree-actions">
+                <button type="button" className="btn btn-success btn-lg tree-detail__primary" onClick={openInspectionForm} data-tour="tree-start-inspection">
                   {t('Kontrolle starten')}
                 </button>
                 <button type="button" className="btn btn-outline-secondary btn-lg" onClick={() => setShowTreeEditForm(true)}>
@@ -310,6 +310,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                     type="button"
                     role="tab"
                     aria-selected={activeView === view}
+                    data-tour={`tree-tab-${view}`}
                     className={`view-toggle__button${activeView === view ? ' view-toggle__button--active' : ''}`}
                     onClick={() => setActiveView(view)}
                   >
@@ -369,6 +370,8 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                                   to={`/inspections/${inspection.id}`}
                                   state={{ inspection, tree: activeTree }}
                                   className="click-card w-100 text-start text-decoration-none text-dark"
+                                  data-tour="inspection-card"
+                                  data-tour-id={inspection.id}
                                 >
                                   <div className="card h-100 shadow-sm border-0">
                                     <div className="card-body">

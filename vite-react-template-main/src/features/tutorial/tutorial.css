@@ -1,0 +1,820 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Einführungstour: Spotlight, Finger, Hinweisfenster, Begrüßung, Abschluss
+   Liegt über allem (Dialoge 2000–2300, Tab Bar 1200).
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --tutorial-z: 5000;
+  --tutorial-dim: rgba(8, 14, 10, 0.52);
+  --tutorial-ease: cubic-bezier(0.22, 0.8, 0.26, 1);
+  --tutorial-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --tutorial-leaf: #2f8a57;
+  --tutorial-leaf-light: #7fd19c;
+  --tutorial-glass: rgba(255, 255, 255, 0.86);
+}
+
+[data-bs-theme='dark'] {
+  --tutorial-dim: rgba(0, 0, 0, 0.62);
+  --tutorial-leaf: #2f9e62;
+  --tutorial-leaf-light: #8be3aa;
+  --tutorial-glass: rgba(36, 36, 40, 0.86);
+}
+
+.tutorial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--tutorial-z);
+  pointer-events: none;
+}
+
+.tutorial-blocker {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  cursor: progress;
+}
+
+.tutorial-dim {
+  position: fixed;
+  inset: 0;
+  background: var(--tutorial-dim);
+  animation: tutorial-fade-in 0.35s ease both;
+}
+
+/* Das Spotlight ist ein Loch: ein riesiger Schatten dunkelt alles außenherum ab. */
+.tutorial-spotlight {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--app-accent) 70%, transparent),
+    0 0 0 9999px var(--tutorial-dim);
+  transition:
+    top 0.55s var(--tutorial-ease),
+    left 0.55s var(--tutorial-ease),
+    width 0.55s var(--tutorial-ease),
+    height 0.55s var(--tutorial-ease),
+    box-shadow 0.3s ease;
+  animation: tutorial-fade-in 0.35s ease both;
+}
+
+.tutorial-spotlight::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--app-accent);
+  opacity: 0;
+}
+
+.tutorial-spotlight--settled::after {
+  animation: tutorial-pulse 2.2s var(--tutorial-ease) 0.3s infinite;
+}
+
+/* Finger: weicher Punkt mit Ring, gleitet zum Ziel und "tippt". */
+.tutorial-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition:
+    transform 0.62s var(--tutorial-ease),
+    opacity 0.25s ease;
+}
+
+.tutorial-pointer--visible {
+  opacity: 1;
+}
+
+.tutorial-pointer__dot,
+.tutorial-pointer__ripple {
+  position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.tutorial-pointer__dot {
+  background: rgba(255, 255, 255, 0.92);
+  border: 3px solid var(--app-accent);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.6);
+  animation: tutorial-press 0.32s var(--tutorial-ease);
+}
+
+.tutorial-pointer__ripple {
+  border: 2px solid var(--app-accent);
+  opacity: 0;
+  animation: tutorial-ripple 0.6s ease-out;
+}
+
+/* Hinweisfenster im Glas-Look */
+.tutorial-card {
+  position: fixed;
+  pointer-events: auto;
+  padding: 1rem 1.1rem 0.9rem;
+  border-radius: 20px;
+  background: var(--tutorial-glass);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  border: 0.5px solid var(--app-separator);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+  color: var(--app-label);
+  transition:
+    top 0.5s var(--tutorial-ease),
+    left 0.5s var(--tutorial-ease),
+    width 0.3s ease;
+  animation: tutorial-card-in 0.5s var(--tutorial-spring) both;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+.tutorial-card--bottom {
+  padding-bottom: calc(0.9rem + env(safe-area-inset-bottom) * 0.5);
+}
+
+.tutorial-card__progress {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-bottom: 0.7rem;
+}
+
+.tutorial-card__segment {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--app-fill);
+  overflow: hidden;
+}
+
+.tutorial-card__segment-fill {
+  display: block;
+  height: 100%;
+  background: var(--app-accent);
+  transform-origin: left center;
+  transition: transform 0.6s var(--tutorial-ease);
+}
+
+.tutorial-card__chapter {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--app-label-2, #6b6b70);
+}
+
+.tutorial-card__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+
+.tutorial-chapter-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--app-on-accent);
+  background: var(--app-accent);
+  flex: none;
+}
+
+.tutorial-chapter-icon--photo {
+  background: #0a84ff;
+  color: #fff;
+}
+
+.tutorial-chapter-icon--report {
+  background: #bf5af2;
+  color: #fff;
+}
+
+.tutorial-chapter-icon--inspection {
+  background: #ff9f0a;
+  color: #1c1c1e;
+}
+
+.tutorial-chapter-icon--intro {
+  background: var(--app-fill-strong);
+  color: var(--app-label);
+}
+
+.tutorial-card__content {
+  animation: tutorial-text-in 0.45s var(--tutorial-ease) both;
+}
+
+.tutorial-card__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0.55rem 0 0.3rem;
+}
+
+.tutorial-card__body {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  margin: 0;
+  color: var(--app-label);
+}
+
+.tutorial-card__status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  font-size: 0.85rem;
+  color: var(--app-label-2, #6b6b70);
+}
+
+.tutorial-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tutorial-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--app-accent);
+  animation: tutorial-dot 1s ease-in-out infinite;
+}
+
+.tutorial-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.tutorial-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.tutorial-card__error {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  background: var(--app-warning-tint);
+  font-size: 0.85rem;
+}
+
+.tutorial-card__error-detail {
+  opacity: 0.7;
+  font-size: 0.75rem;
+}
+
+.tutorial-card__confirm {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 0.5px solid var(--app-separator);
+  font-size: 0.9rem;
+}
+
+.tutorial-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.tutorial-card__exit {
+  margin-right: auto;
+  padding-left: 0;
+  color: var(--app-label-2, #6b6b70);
+  text-decoration: none;
+}
+
+.tutorial-card__next {
+  min-width: 8.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ── Begrüßung und Abschluss ─────────────────────────────────────────────── */
+
+.tutorial-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--tutorial-z);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.tutorial-screen__backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--tutorial-dim);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: tutorial-fade-in 0.4s ease both;
+}
+
+.tutorial-screen__panel {
+  position: relative;
+  width: min(100%, 480px);
+  margin: auto;
+  padding: 1.5rem 1.5rem 1.25rem;
+  border-radius: 28px;
+  background: var(--app-surface);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  animation: tutorial-panel-in 0.6s var(--tutorial-spring) both;
+}
+
+.tutorial-welcome__art {
+  width: 150px;
+  height: 135px;
+  margin: -0.25rem auto 0.25rem;
+  display: block;
+}
+
+.tutorial-welcome__kicker {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--app-accent);
+}
+
+.tutorial-welcome__title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0.35rem 0 0.6rem;
+}
+
+.tutorial-welcome__lead {
+  color: var(--app-label-2, #6b6b70);
+  font-size: 0.98rem;
+  margin-bottom: 1rem;
+}
+
+.tutorial-welcome__chapters {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.tutorial-welcome__chapters li,
+.tutorial-finale__recap li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 14px;
+  background: var(--app-fill);
+  animation: tutorial-rise 0.5s var(--tutorial-ease) both;
+  animation-delay: calc(0.5s + var(--i) * 0.08s);
+}
+
+.tutorial-welcome__chapters .tutorial-chapter-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.tutorial-welcome__chapter-title {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.tutorial-welcome__chapter-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--app-label-2, #6b6b70);
+  line-height: 1.25;
+}
+
+.tutorial-welcome__note {
+  font-size: 0.8rem;
+  color: var(--app-label-2, #6b6b70);
+  margin-bottom: 1rem;
+}
+
+.tutorial-welcome__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.tutorial-welcome__actions .btn-lg {
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+.tutorial-welcome__actions .btn-link {
+  text-decoration: none;
+  color: var(--app-label-2, #6b6b70);
+  font-size: 0.9rem;
+}
+
+/* Wachsender Baum */
+.growing-tree__ground {
+  fill: color-mix(in srgb, var(--tutorial-leaf) 22%, transparent);
+  transform-origin: 100px 166px;
+  animation: tutorial-ground 0.6s var(--tutorial-ease) both;
+}
+
+.growing-tree__trunk,
+.growing-tree__branch {
+  fill: none;
+  stroke: #7a5537;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: tutorial-draw 0.9s var(--tutorial-ease) forwards;
+}
+
+[data-bs-theme='dark'] .growing-tree__trunk,
+[data-bs-theme='dark'] .growing-tree__branch {
+  stroke: #a77a52;
+}
+
+.growing-tree__trunk {
+  stroke-width: 11;
+  animation-delay: 0.2s;
+}
+
+.growing-tree__branch {
+  stroke-width: 6;
+}
+
+.growing-tree__branch--1 {
+  animation-delay: 0.7s;
+}
+
+.growing-tree__branch--2 {
+  animation-delay: 0.8s;
+}
+
+.growing-tree__branch--3 {
+  animation-delay: 0.9s;
+}
+
+.growing-tree__crown {
+  transform-origin: 100px 120px;
+  animation: tutorial-sway 5s ease-in-out 2.2s infinite;
+}
+
+.growing-tree__blob {
+  transform: scale(0);
+  animation: tutorial-pop 0.55s var(--tutorial-spring) forwards;
+  animation-delay: calc(1s + var(--i) * 0.09s);
+  opacity: 0.95;
+}
+
+.growing-tree__rings {
+  display: none;
+}
+
+.growing-tree--celebrate .growing-tree__crown {
+  animation: tutorial-sway 2.6s ease-in-out 1.8s infinite;
+}
+
+/* Abschluss */
+.tutorial-finale__badge {
+  width: 72px;
+  height: 72px;
+  margin: 0.25rem auto 0.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--app-on-accent);
+  background: var(--app-accent);
+  animation: tutorial-pop 0.6s var(--tutorial-spring) 0.2s both;
+}
+
+.tutorial-finale__recap {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+}
+
+.tutorial-finale__recap li {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.tutorial-finale__check {
+  margin-left: auto;
+  color: var(--app-accent);
+  font-weight: 700;
+  animation: tutorial-pop 0.4s var(--tutorial-spring) both;
+  animation-delay: calc(0.9s + var(--i) * 0.1s);
+}
+
+.tutorial-finale__cleanup {
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  border-radius: 16px;
+  border: 0.5px solid var(--app-separator);
+  margin-bottom: 1rem;
+}
+
+.tutorial-finale__cleanup-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.tutorial-finale__tasks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.82rem;
+  color: var(--app-label-2, #6b6b70);
+}
+
+.tutorial-finale__task {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tutorial-finale__task-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  border: 1.5px solid var(--app-fill-strong);
+}
+
+.tutorial-finale__task--active .tutorial-finale__task-icon {
+  border-color: var(--app-accent);
+  border-right-color: transparent;
+  animation: tutorial-spin 0.8s linear infinite;
+}
+
+.tutorial-finale__task--done {
+  color: var(--app-label);
+}
+
+.tutorial-finale__task--done .tutorial-finale__task-icon {
+  border-color: var(--app-accent);
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  animation: tutorial-pop 0.35s var(--tutorial-spring);
+}
+
+.tutorial-finale__task--error .tutorial-finale__task-icon {
+  border-color: var(--app-danger);
+  background: var(--app-danger);
+  color: #fff;
+}
+
+.tutorial-finale__hint {
+  font-size: 0.8rem;
+  color: var(--app-label-2, #6b6b70);
+  margin: 0.5rem 0 0;
+}
+
+/* Fallende Blätter */
+.tutorial-leaves {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tutorial-leaf {
+  position: absolute;
+  top: -24px;
+  border-radius: 0 80% 0 80%;
+  background: var(--tutorial-leaf);
+  opacity: 0;
+  animation-name: tutorial-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: 2;
+}
+
+.tutorial-leaf--1 {
+  background: var(--tutorial-leaf-light);
+}
+
+.tutorial-leaf--2 {
+  background: #e3b341;
+}
+
+/* Bewegung reduzieren: keine Gleit-, Wachs- und Fallanimationen, nur ruhige Zustände. */
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-pointer,
+  .tutorial-spotlight,
+  .tutorial-card {
+    transition: none;
+  }
+
+  .tutorial-spotlight--settled::after,
+  .tutorial-leaves,
+  .tutorial-pointer__ripple {
+    animation: none;
+    display: none;
+  }
+
+  .growing-tree__trunk,
+  .growing-tree__branch {
+    stroke-dashoffset: 0;
+  }
+
+  .growing-tree__blob {
+    transform: none;
+  }
+}
+
+.tutorial-layer--reduced .tutorial-pointer__ripple {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .tutorial-card {
+    border-radius: 22px;
+  }
+
+  .tutorial-screen__panel {
+    padding: 1.25rem 1.1rem 1rem;
+    border-radius: 24px;
+  }
+
+  .tutorial-welcome__title {
+    font-size: 1.35rem;
+  }
+
+  .tutorial-welcome__art {
+    width: 120px;
+    height: 108px;
+  }
+}
+
+@keyframes tutorial-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes tutorial-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes tutorial-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+
+@keyframes tutorial-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes tutorial-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes tutorial-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes tutorial-press {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.78);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tutorial-ripple {
+  from {
+    opacity: 0.85;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes tutorial-dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tutorial-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tutorial-pop {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tutorial-ground {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes tutorial-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes tutorial-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tutorial-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(28px, 50vh, 0) rotate(160deg);
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-18px, 105vh, 0) rotate(320deg);
+  }
+}
+
+/* Während der Tour stört der Speicherhinweis nur (verdeckt am Handy Ziele). Danach erscheint er wieder. */
+html.tutorial-active .cookie-banner {
+  display: none !important;
+}
