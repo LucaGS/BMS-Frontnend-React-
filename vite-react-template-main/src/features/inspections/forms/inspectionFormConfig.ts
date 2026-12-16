@@ -1,3 +1,5 @@
+import { DEFAULT_VITALITY_OPTION, type VitalityOption } from '@/entities/inspection';
+
 type StringKeys<T> = Extract<keyof T, string>;
 type DescriptionKey<T> = T extends Record<string, unknown> ? `${StringKeys<T>}Description` : never;
 type ToggleableKey<T> = Exclude<keyof T, 'notes' | DescriptionKey<T>>;
@@ -281,16 +283,16 @@ export type FormFields = {
   isSafeForTraffic: boolean;
   newInspectionIntervall: number;
   developmentalStage: string;
-  vitality: number;
+  vitality: VitalityOption;
   description: string;
 };
 
 export type OpenSectionsState = { crown: boolean; trunk: boolean; stemBase: boolean };
 
 export const crownCheckboxes: ToggleField<CrownInspectionState>[] = [
-  { key: 'abioticDisturbance', label: 'Abiotische Stoerung ' },
+  { key: 'abioticDisturbance', label: 'Abiotische Störung ' },
   { key: 'dying', label: 'Absterbend ' },
-  { key: 'overloadedBranchOrCrown', label: 'Ueberlastete Krone/Ast ' },
+  { key: 'overloadedBranchOrCrown', label: 'Überlastete Krone/Ast ' },
   { key: 'branchBreak', label: 'Astbruch ' },
   { key: 'branchBreakWound', label: 'Astbruchwunde ' },
   { key: 'pruningWound', label: 'Schnittwunde ' },
@@ -298,38 +300,38 @@ export const crownCheckboxes: ToggleField<CrownInspectionState>[] = [
   { key: 'treeInGroup', label: 'Baum in Gruppe ' },
   { key: 'treeIsDead', label: 'Baum tot ' },
   { key: 'foreignVegetation', label: 'Fremdbewuchs ' },
-  { key: 'bioticDisturbance', label: 'Biotische Stoerung ' },
+  { key: 'bioticDisturbance', label: 'Biotische Störung ' },
   { key: 'lightningDamage', label: 'Blitzschaden ' },
   { key: 'deformed', label: 'Verformt ' },
   { key: 'compressionFork', label: 'Druckzwiesel ' },
   { key: 'dryBranches', label: 'Trockenaste ' },
   { key: 'includedBark', label: 'Eingewachsene Rinde ' },
   { key: 'oneSidedCrown', label: 'Einseitige Krone' },
-  { key: 'foreignObject', label: 'Fremdkoerper ' },
+  { key: 'foreignObject', label: 'Fremdkörper ' },
   { key: 'topped', label: 'Kappung ' },
   { key: 'habitatStructure', label: 'Habitatstruktur' },
   { key: 'resinFlow', label: 'Harzfluss ' },
-  { key: 'cavity', label: 'Hoehlung ' },
+  { key: 'cavity', label: 'Höhlung ' },
   { key: 'competingBranch', label: 'Konkurrenzast '},
   { key: 'competingTree', label: 'Konkurrenzbaum ' },
   { key: 'canker', label: 'Krebs ' },
   { key: 'crownSecured', label: 'Krone gesichert ' },
-  { key: 'longitudinalCrack', label: 'Laengsriss ' },
+  { key: 'longitudinalCrack', label: 'Längsriss ' },
   { key: 'clearanceProfile2_50m', label: 'Lichtraumprofil 2.50m ' },
   { key: 'clearanceProfile4_50m', label: 'Lichtraumprofil 4.50m ' },
   { key: 'burl', label: 'Maserknolle/Burl ' },
-  { key: 'openDecay', label: 'Offene Faeule ' },
+  { key: 'openDecay', label: 'Offene Fäule ' },
   { key: 'withoutLeaderShoot', label: 'Ohne Leittrieb ' },
-  { key: 'fungalFruitingBody', label: 'Fruchtkoerper ' },
-  { key: 'rubbingBranches', label: 'Reibende Aeste ' },
+  { key: 'fungalFruitingBody', label: 'Fruchtkörper ' },
+  { key: 'rubbingBranches', label: 'Reibende Äste ' },
   { key: 'slimeFlux', label: 'Schleimfluss ' },
-  { key: 'secondaryCrowns', label: 'Sekundaerkronen' },
-  { key: 'woodpeckerHole', label: 'Spechthoehle ' },
-  { key: 'compressionDamage', label: 'Druckschaeden ' },
+  { key: 'secondaryCrowns', label: 'Sekundärkronen' },
+  { key: 'woodpeckerHole', label: 'Spechthöhle ' },
+  { key: 'compressionDamage', label: 'Druckschäden ' },
   { key: 'torsionCrack', label: 'Torsionsriss' },
   { key: 'deadwood', label: 'Totholz ' },
-  { key: 'widowmakerBranch', label: 'Stoererast/Widowmaker ' },
-  { key: 'unfavorableCrownDevelopment', label: 'Unguenstige Kronenentwicklung ' },
+  { key: 'widowmakerBranch', label: 'Störerast/Widowmaker ' },
+  { key: 'unfavorableCrownDevelopment', label: 'Ungünstige Kronenentwicklung ' },
   { key: 'graftPoint', label: 'Veredlungsstelle ' },
   { key: 'utilityLineConflict', label: 'Konflikt mit Leitung ' },
   { key: 'topDieback', label: 'Spitzenduerr' },
@@ -342,39 +344,39 @@ export const crownCheckboxes: ToggleField<CrownInspectionState>[] = [
 ];
 
 export const trunkCheckboxes: ToggleField<TrunkInspectionState>[] = [
-  { key: 'abioticDisturbance', label: 'Abiotische Stoerung ' },
+  { key: 'abioticDisturbance', label: 'Abiotische Störung ' },
   { key: 'branchBreakWound', label: 'Astbruchwunde ' },
   { key: 'pruningWound', label: 'Schnittwunde ' },
   { key: 'exudation', label: 'Exsudation ' },
   { key: 'treeRemoved', label: 'Baum entfernt ' },
   { key: 'bulgeOrSwelling', label: 'Beule/Schwellung ' },
   { key: 'foreignVegetation', label: 'Fremdbewuchs ' },
-  { key: 'bioticDisturbance', label: 'Biotische Stoerung ' },
+  { key: 'bioticDisturbance', label: 'Biotische Störung ' },
   { key: 'lightningDamage', label: 'Blitzschaden ' },
   { key: 'leavesBrokenOff', label: 'Blatt-/Nadelbruch ' },
   { key: 'deformed', label: 'Verformt ' },
   { key: 'spiralGrain', label: 'Drehwuchs ' },
   { key: 'compressionFork', label: 'Druckzwiesel ' },
   { key: 'includedBark', label: 'Eingewachsene Rinde ' },
-  { key: 'foreignObject', label: 'Fremdkoerper ' },
+  { key: 'foreignObject', label: 'Fremdkörper ' },
   { key: 'topped', label: 'Kappung ' },
   { key: 'habitatStructures', label: 'Habitatstrukturen ' },
   { key: 'resinFlow', label: 'Harzfluss ' },
-  { key: 'cavity', label: 'Hoehlung ' },
+  { key: 'cavity', label: 'Höhlung ' },
   { key: 'canker', label: 'Krebs ' },
-  { key: 'longitudinalCrack', label: 'Laengsriss ' },
-  { key: 'mowingDamage', label: 'Mahdschaeden ' },
+  { key: 'longitudinalCrack', label: 'Längsriss ' },
+  { key: 'mowingDamage', label: 'Mahdschäden ' },
   { key: 'burl', label: 'Maserknolle/Burl ' },
-  { key: 'openDecay', label: 'Offene Faeule ' },
-  { key: 'fungalFruitingBody', label: 'Fruchtkoerper ' },
+  { key: 'openDecay', label: 'Offene Fäule ' },
+  { key: 'fungalFruitingBody', label: 'Fruchtkörper ' },
   { key: 'leaning', label: 'Geneigt ' },
   { key: 'slimeFlux', label: 'Schleimfluss ' },
-  { key: 'secondaryRadialGrowthMissing', label: 'Sekundaeres Dickenwachstum fehlt ' },
-  { key: 'woodpeckerHole', label: 'Spechthoehle ' },
-  { key: 'compressionDamage', label: 'Druckschaeden ' },
+  { key: 'secondaryRadialGrowthMissing', label: 'Sekundäres Dickenwachstum fehlt ' },
+  { key: 'woodpeckerHole', label: 'Spechthöhle ' },
+  { key: 'compressionDamage', label: 'Druckschäden ' },
   { key: 'torsionCrack', label: 'Torsionsriss ' },
   { key: 'deadwood', label: 'Totholz ' },
-  { key: 'widowmakerBranch', label: 'Stoererast/Widowmaker ' },
+  { key: 'widowmakerBranch', label: 'Störerast/Widowmaker ' },
   { key: 'graftPoint', label: 'Veredlungsstelle ' },
   { key: 'supplyShadow', label: 'Versorgungsschatten ' },
   { key: 'wobbles', label: 'Wackelt ' },
@@ -391,26 +393,26 @@ export const stemBaseCheckboxes: ToggleField<StemBaseInspectionState>[] = [
   { key: 'adventitiousRootFormation', label: 'Adventivwurzelbildung ' },
   { key: 'exudation', label: 'Exsudation ' },
   { key: 'structuresAtStemBase', label: 'Strukturen am Stammfuss ' },
-  { key: 'structuresNearTree', label: 'Strukturen in der Naehe ' },
+  { key: 'structuresNearTree', label: 'Strukturen in der Nähe ' },
   { key: 'bulgeOrSwelling', label: 'Beule/Schwellung ' },
   { key: 'foreignVegetation', label: 'Fremdbewuchs ' },
   { key: 'boreDust', label: 'Bohrmehl ' },
   { key: 'bottleneck', label: 'Engstelle ' },
-  { key: 'foreignObject', label: 'Fremdkoerper ' },
+  { key: 'foreignObject', label: 'Fremdkörper ' },
   { key: 'habitatStructures', label: 'Habitatstrukturen ' },
   { key: 'treeOnSlope', label: 'Baum am Hang ' },
   { key: 'resinFlow', label: 'Harzfluss ' },
-  { key: 'cavity', label: 'Hoehlung ' },
+  { key: 'cavity', label: 'Höhlung ' },
   { key: 'canker', label: 'Krebs ' },
-  { key: 'openDecay', label: 'Offene Faeule ' },
-  { key: 'fungalFruitingBody', label: 'Fruchtkoerper ' },
+  { key: 'openDecay', label: 'Offene Fäule ' },
+  { key: 'fungalFruitingBody', label: 'Fruchtkörper ' },
   { key: 'slimeFlux', label: 'Schleimfluss ' },
   { key: 'stemBaseThickened', label: 'Stammfuss verdickt ' },
-  { key: 'compressionDamage', label: 'Druckschaeden ' },
-  { key: 'overfilled', label: 'Aufgefuellt ' },
+  { key: 'compressionDamage', label: 'Druckschäden ' },
+  { key: 'overfilled', label: 'Aufgefüllt ' },
   { key: 'graftPoint', label: 'Veredlungsstelle ' },
-  { key: 'girdlingRoot', label: 'Wuergewurzel ' },
-  { key: 'rootDamage', label: 'Wurzelschaeden ' },
+  { key: 'girdlingRoot', label: 'Würgewurzel ' },
+  { key: 'rootDamage', label: 'Wurzelschäden ' },
 ];
 
 const getDefaultPerformedAt = () => {
@@ -419,7 +421,6 @@ const getDefaultPerformedAt = () => {
   return now.toISOString().slice(0, 16);
 };
 
-export const DEFAULT_RATING = 0;
 export const DEFAULT_INSPECTION_INTERVAL = 12;
 export const DEVELOPMENTAL_STAGE_OPTIONS = ['Jugendphase', 'Reifungsphase', 'Alterungsphase'] as const;
 
@@ -428,7 +429,7 @@ export const createInitialFormFields = (): FormFields => ({
   isSafeForTraffic: true,
   newInspectionIntervall: DEFAULT_INSPECTION_INTERVAL,
   developmentalStage: DEVELOPMENTAL_STAGE_OPTIONS[0],
-  vitality: DEFAULT_RATING,
+  vitality: DEFAULT_VITALITY_OPTION,
   description: '',
 });
 

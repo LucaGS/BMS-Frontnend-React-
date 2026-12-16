@@ -8,149 +8,198 @@ import type {
 import type { Inspection } from '@/features/inspections';
 import type { Tree } from '@/features/trees/types';
 import type { ArboriculturalMeasure } from '@/entities/arboriculturalMeasure';
-import { DEFAULT_MAP_CENTER, MAX_MAP_ZOOM, ensureLeafletAssets, hasValidCoordinates, type LeafletWindow } from '@/shared/maps/leafletUtils';
+import {
+  DEFAULT_MAP_CENTER,
+  MAX_MAP_ZOOM,
+  ensureLeafletAssets,
+  hasValidCoordinates,
+  type LeafletWindow,
+} from '@/shared/maps/leafletUtils';
 import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
+import { normalizeVitality } from '@/entities/inspection';
+import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 
 const PdfStyles: React.FC = () => (
   <style>
     {`
       .ga-print {
-        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-        color: #0f172a;
-        background: #f8fafc;
-        line-height: 1.45;
-        max-width: 100%;
+        --ga-text: #182334;
+        --ga-muted: #67768d;
+        --ga-line: #d9e1ea;
+        --ga-surface: #ffffff;
+        --ga-surface-soft: #f7f9fc;
+        --ga-accent: #0b6bcb;
+        --ga-success: #136c45;
+        --ga-danger: #a13a3a;
+        font-family: 'SF Pro Display', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif;
+        color: var(--ga-text);
+        background: #f1f5f9;
+        line-height: 1.35;
+        width: 100%;
+        padding: 0 0 10mm;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .ga-print h1, .ga-print h2, .ga-print h3, .ga-print h4, .ga-print h5, .ga-print h6 {
-        letter-spacing: -0.01em;
-        color: #0f172a;
+      .ga-print,
+      .ga-print * {
+        box-sizing: border-box;
+      }
+      .ga-sheet {
+        width: 100%;
       }
       .ga-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-        padding: 18px;
+        background: var(--ga-surface);
+        border: 1px solid var(--ga-line);
+        border-radius: 14px;
+        padding: 14px;
+        page-break-inside: avoid;
+        break-inside: avoid-page;
+      }
+      .ga-card + .ga-card {
+        margin-top: 12px;
+      }
+      .ga-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .ga-kicker {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ga-accent);
+        margin-bottom: 6px;
+      }
+      .ga-title {
+        font-size: 24px;
+        line-height: 1.1;
+        margin: 0 0 4px;
+        font-weight: 700;
+      }
+      .ga-subtitle {
+        font-size: 12px;
+        color: var(--ga-muted);
+      }
+      .ga-chip-group {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+        max-width: 360px;
+      }
+      .ga-chip {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        border: 1px solid var(--ga-line);
+        background: var(--ga-surface-soft);
+        padding: 5px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ga-text);
+      }
+      .ga-chip--info {
+        color: var(--ga-accent);
+      }
+      .ga-chip--success {
+        color: var(--ga-success);
+      }
+      .ga-chip--danger {
+        color: var(--ga-danger);
+      }
+      .ga-section-title {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--ga-muted);
+        margin-bottom: 8px;
       }
       .ga-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 13px;
+        table-layout: fixed;
+        font-size: 11px;
       }
       .ga-table th,
       .ga-table td {
-        border: 1px solid #e2e8f0;
-        padding: 8px 10px;
+        border: 1px solid var(--ga-line);
+        padding: 6px 8px;
+        text-align: left;
         vertical-align: top;
+        overflow-wrap: anywhere;
       }
       .ga-table th {
-        background: #f8fafc;
-        font-weight: 700;
-        color: #0f172a;
-      }
-      .ga-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-        border-radius: 999px;
-        background: #f8fafc;
-        color: #0f172a;
-        border: 1px solid #e2e8f0;
-        font-weight: 600;
-        font-size: 12px;
-      }
-      .ga-pill--success {
-        background: #ecfdf3;
-        color: #166534;
-        border-color: #bbf7d0;
-      }
-      .ga-pill--danger {
-        background: #fef2f2;
-        color: #991b1b;
-        border-color: #fecdd3;
-      }
-      .ga-pill--neutral {
-        background: #eef2ff;
-        color: #3730a3;
-        border-color: #c7d2fe;
-      }
-      .ga-meta-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-        gap: 10px;
-      }
-      .ga-meta-item {
-        padding: 10px 12px;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        background: #f8fafc;
-      }
-      .ga-meta-label {
-        font-size: 11px;
-        color: #64748b;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        margin-bottom: 4px;
-      }
-      .ga-meta-value {
-        font-weight: 700;
-        color: #0f172a;
-        font-size: 13px;
-      }
-      .ga-section-title {
-        font-size: 13px;
+        background: var(--ga-surface-soft);
+        color: var(--ga-text);
         font-weight: 800;
-        color: #0f172a;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 6px;
       }
-      .ga-muted {
-        color: #64748b;
-        font-size: 12px;
+      .ga-table--meta th {
+        width: 22%;
+        color: var(--ga-text);
+        font-weight: 800;
       }
-      .ga-print-card {
-        page-break-inside: avoid;
-        margin-bottom: 18px;
+      .ga-table--summary th,
+      .ga-table--summary td,
+      .ga-table--notes th,
+      .ga-table--notes td {
+        font-size: 10.5px;
+      }
+      .ga-table--summary th:nth-child(1) { width: 8%; }
+      .ga-table--summary th:nth-child(2) { width: 17%; }
+      .ga-table--summary th:nth-child(3) { width: 17%; }
+      .ga-table--summary th:nth-child(4) { width: 16%; }
+      .ga-table--summary th:nth-child(5) { width: 12%; }
+      .ga-table--summary th:nth-child(6) { width: 15%; }
+      .ga-table--summary th:nth-child(7) { width: 15%; }
+      .ga-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 12px;
       }
       .ga-map-shell {
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
+        border: 1px solid var(--ga-line);
+        border-radius: 12px;
         overflow: hidden;
-        background: #f8fafc;
-        break-inside: avoid;
+        background: #fff;
         page-break-inside: avoid;
+        break-inside: avoid-page;
       }
-      .ga-tree-marker__bubble {
-        min-width: 26px;
-        height: 26px;
-        padding: 0 6px;
-        border-radius: 999px;
-        background: #0ea341;
-        color: #fff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
+      .ga-tree-block {
+        page-break-inside: avoid;
+        break-inside: avoid-page;
+      }
+      .ga-tree-block + .ga-tree-block {
+        margin-top: 12px;
+      }
+      .ga-tree-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      .ga-tree-title {
+        font-size: 16px;
+        margin: 0;
         font-weight: 700;
-        border: 2px solid #e2e8f0;
-        box-shadow: 0 6px 12px rgba(15, 23, 42, 0.35);
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
       }
-      @media print {
-        .ga-map-shell {
-          height: 120mm !important;
-          max-height: 120mm !important;
-          width: 100%;
-          box-shadow: none;
-        }
+      .ga-tree-subtitle {
+        font-size: 11px;
+        color: var(--ga-muted);
+        margin-top: 2px;
       }
-      .ga-tree-marker__bubble--fallback {
-        background: #15803d;
+      .ga-note-text {
+        margin: 0;
+        white-space: pre-wrap;
+        color: var(--ga-text);
+        font-size: 11px;
+      }
+      .ga-empty {
+        color: var(--ga-muted);
       }
       .ga-tree-marker {
         display: flex;
@@ -159,53 +208,52 @@ const PdfStyles: React.FC = () => (
         gap: 2px;
       }
       .ga-tree-marker__label {
-        background: #0ea341;
+        background: #136c45;
         color: #fff;
         border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 12px;
+        padding: 2px 7px;
+        font-size: 11px;
         font-weight: 700;
-        border: 2px solid #e2e8f0;
-        box-shadow: 0 6px 12px rgba(15, 23, 42, 0.35);
-        line-height: 1.1;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+        border: 2px solid #fff;
       }
       .ga-tree-marker__dot {
-        width: 12px;
-        height: 12px;
+        width: 10px;
+        height: 10px;
         border-radius: 999px;
-        background: #0ea341;
-        border: 2px solid #e2e8f0;
-        box-shadow: 0 6px 12px rgba(15, 23, 42, 0.35);
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      img, canvas {
-        max-width: 100%;
+        background: #136c45;
+        border: 2px solid #fff;
       }
       @page {
         size: A4 portrait;
-        margin: 12mm;
+        margin: 9mm;
       }
       @media print {
-        body {
-          background: #ffffff !important;
-        }
-        body * {
-          visibility: hidden !important;
-        }
+        body { background: #fff !important; }
+        body * { visibility: hidden !important; }
         .ga-print,
-        .ga-print * {
-          visibility: visible !important;
-        }
+        .ga-print * { visibility: visible !important; }
         .ga-print {
           position: absolute;
           inset: 0;
-          width: 100%;
+          background: #fff;
           padding: 0;
-          margin: 0;
-          background: #ffffff;
+        }
+        .ga-chip-group {
+          justify-content: flex-start;
+          max-width: none;
+        }
+      }
+      @media screen and (max-width: 960px) {
+        .ga-grid {
+          grid-template-columns: 1fr;
+        }
+        .ga-header,
+        .ga-tree-head {
+          flex-direction: column;
+        }
+        .ga-chip-group {
+          justify-content: flex-start;
+          max-width: none;
         }
       }
     `}
@@ -235,19 +283,35 @@ type GreenAreaPdfDocumentProps = {
 const formatNumber = (value?: number | null, suffix = '') =>
   typeof value === 'number' && !Number.isNaN(value) ? `${value}${suffix}` : '-';
 
-const formatCoordinate = (value?: number | null) =>
-  typeof value === 'number' && !Number.isNaN(value) ? value.toFixed(5) : 'n/v';
+const formatVitality = (value?: string | number | null) => {
+  if (typeof value === 'string') {
+    return value.trim() || '-';
+  }
+  if (typeof value === 'number' && !Number.isNaN(value)) {
+    return normalizeVitality(value);
+  }
+  return '-';
+};
 
 const formatDateTime = (value?: string | null) => {
   if (!value) {
     return 'Keine Kontrolle';
   }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.valueOf())) {
-    return value;
-  }
-  return parsed.toLocaleString('de-DE');
+  return formatDateDisplay(value, value, 'de');
 };
+
+const formatNextInspectionDate = (value?: string | null) => {
+  if (!value) {
+    return 'Keine nächste Kontrolle';
+  }
+
+  return formatDateDisplay(value, 'Keine nächste Kontrolle', 'de');
+};
+
+const getCoordinatesLabel = (tree: Tree) =>
+  hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false })
+    ? `${formatCoordinateDisplay(tree.latitude)}, ${formatCoordinateDisplay(tree.longitude)}`
+    : 'Keine Koordinaten';
 
 const getActiveMarkings = <T extends Record<string, unknown>>(
   items: { key: keyof T; label: string }[],
@@ -260,7 +324,7 @@ const getActiveMarkings = <T extends Record<string, unknown>>(
       const rawDescription = (data as any)?.[descriptionKey];
       const description =
         typeof rawDescription === 'string' && rawDescription.trim().length > 0 ? rawDescription.trim() : null;
-      return { label, description };
+      return description ? `${label} (${description})` : label;
     });
 
 type TreeMapInlineProps = {
@@ -270,7 +334,7 @@ type TreeMapInlineProps = {
   label?: string | number;
 };
 
-const TreeMapInline: React.FC<TreeMapInlineProps> = ({ latitude, longitude, height = 260, label }) => {
+const TreeMapInline: React.FC<TreeMapInlineProps> = ({ latitude, longitude, height = 190, label }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any | null>(null);
   const markerRef = useRef<any | null>(null);
@@ -287,11 +351,12 @@ const TreeMapInline: React.FC<TreeMapInlineProps> = ({ latitude, longitude, heig
         if (!isMounted || !containerRef.current) {
           return;
         }
+
         const leafletWindow = window as LeafletWindow;
-        if (!leafletWindow.L) {
+        const L = leafletWindow.L;
+        if (!L) {
           return;
         }
-        const L = leafletWindow.L;
 
         if (!mapRef.current) {
           mapRef.current = L.map(containerRef.current, {
@@ -305,13 +370,11 @@ const TreeMapInline: React.FC<TreeMapInlineProps> = ({ latitude, longitude, heig
             attribution: '&copy; OpenStreetMap-Mitwirkende',
             maxZoom: MAX_MAP_ZOOM,
           }).addTo(mapRef.current);
-        } else if (typeof mapRef.current.setView === 'function') {
+        } else {
           mapRef.current.setView(center, hasCoords ? 17 : mapRef.current.getZoom() ?? 6);
         }
 
-        if (mapRef.current && typeof mapRef.current.invalidateSize === 'function') {
-          requestAnimationFrame(() => mapRef.current?.invalidateSize());
-        }
+        requestAnimationFrame(() => mapRef.current?.invalidateSize?.());
 
         if (hasCoords) {
           if (!markerRef.current) {
@@ -331,8 +394,8 @@ const TreeMapInline: React.FC<TreeMapInlineProps> = ({ latitude, longitude, heig
         setIsReady(true);
         setMapError(null);
       })
-      .catch((err) => {
-        console.error('Leaflet map failed to load', err);
+      .catch((error) => {
+        console.error('Leaflet map failed to load', error);
         if (isMounted) {
           setMapError('Karte konnte nicht geladen werden.');
         }
@@ -341,38 +404,31 @@ const TreeMapInline: React.FC<TreeMapInlineProps> = ({ latitude, longitude, heig
     return () => {
       isMounted = false;
     };
-  }, [center, hasCoords, latitude, longitude]);
+  }, [center, hasCoords, label]);
 
-  useEffect(() => {
-    return () => {
-      if (markerRef.current && typeof markerRef.current.remove === 'function') {
-        markerRef.current.remove();
-      }
-      markerRef.current = null;
-
-      if (mapRef.current && typeof mapRef.current.remove === 'function') {
-        mapRef.current.remove();
-      }
-      mapRef.current = null;
-    };
+  useEffect(() => () => {
+    markerRef.current?.remove?.();
+    markerRef.current = null;
+    mapRef.current?.remove?.();
+    mapRef.current = null;
   }, []);
 
   return (
-    <div className="position-relative border rounded ga-map-shell" style={{ height, width: '100%', overflow: 'hidden' }}>
+    <div className="ga-map-shell position-relative" style={{ height, width: '100%' }}>
       <div ref={containerRef} style={{ height: '100%', width: '100%' }} />
       {!isReady && (
-        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
+        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
           <span className="small text-muted">Karte wird geladen...</span>
         </div>
       )}
       {!hasCoords && isReady && (
         <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center">
-          <span className="badge bg-light text-dark border">Keine Koordinaten vorhanden</span>
+          <span className="ga-chip ga-chip--info">Keine Koordinaten vorhanden</span>
         </div>
       )}
       {mapError && (
-        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
-          <span className="text-danger small">{mapError}</span>
+        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
+          <span className="small text-danger">{mapError}</span>
         </div>
       )}
     </div>
@@ -388,9 +444,9 @@ type AllTreesMapProps = {
 
 const AllTreesMap: React.FC<AllTreesMapProps> = ({
   trees,
-  height = 360,
+  height = 340,
   initialZoom = 6,
-  fitBoundsMaxZoom = 12,
+  fitBoundsMaxZoom = 13,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any | null>(null);
@@ -415,6 +471,7 @@ const AllTreesMap: React.FC<AllTreesMapProps> = ({
         if (!isMounted || !containerRef.current) {
           return;
         }
+
         const leafletWindow = window as LeafletWindow;
         const L = leafletWindow.L;
         if (!L) {
@@ -435,7 +492,6 @@ const AllTreesMap: React.FC<AllTreesMapProps> = ({
           }).addTo(mapRef.current);
         }
 
-        // Clear existing markers
         markersRef.current.forEach((marker) => marker.remove());
         markersRef.current = [];
 
@@ -451,20 +507,17 @@ const AllTreesMap: React.FC<AllTreesMapProps> = ({
             bounds.extend(marker.getLatLng());
           });
           mapRef.current.fitBounds(bounds, {
-            padding: [40, 40],
+            padding: [32, 32],
             maxZoom: Math.min(fitBoundsMaxZoom, MAX_MAP_ZOOM),
           });
         }
 
-        if (mapRef.current && typeof mapRef.current.invalidateSize === 'function') {
-          requestAnimationFrame(() => mapRef.current?.invalidateSize());
-        }
-
+        requestAnimationFrame(() => mapRef.current?.invalidateSize?.());
         setIsReady(true);
         setMapError(null);
       })
-      .catch((err) => {
-        console.error('Leaflet map failed to load (all trees map)', err);
+      .catch((error) => {
+        console.error('Leaflet map failed to load (all trees map)', error);
         if (isMounted) {
           setMapError('Karte konnte nicht geladen werden.');
         }
@@ -478,244 +531,96 @@ const AllTreesMap: React.FC<AllTreesMapProps> = ({
   useEffect(() => () => {
     markersRef.current.forEach((marker) => marker.remove());
     markersRef.current = [];
-    if (mapRef.current && typeof mapRef.current.remove === 'function') {
-      mapRef.current.remove();
-    }
+    mapRef.current?.remove?.();
     mapRef.current = null;
   }, []);
-
-  const hasAnyCoords = positions.length > 0;
 
   return (
     <div className="ga-map-shell position-relative" style={{ height, width: '100%' }}>
       <div ref={containerRef} style={{ height: '100%', width: '100%' }} />
       {!isReady && (
-        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
+        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
           <span className="small text-muted">Karte wird geladen...</span>
         </div>
       )}
-      {!hasAnyCoords && isReady && (
+      {positions.length === 0 && isReady && (
         <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center">
-          <span className="ga-pill ga-pill--neutral">Keine Koordinaten vorhanden</span>
+          <span className="ga-chip ga-chip--info">Keine Koordinaten vorhanden</span>
         </div>
       )}
       {mapError && (
-        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">
-          <span className="text-danger small">{mapError}</span>
+        <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
+          <span className="small text-danger">{mapError}</span>
         </div>
       )}
-    </div>
-  );
-};
-
-export const GreenAreaMapPrint: React.FC<{
-  greenAreaId?: string;
-  greenAreaName?: string;
-  trees: TreeInspectionExport[];
-  mapCenterLabel?: string;
-}> = ({ greenAreaId, greenAreaName, trees, mapCenterLabel }) => {
-  const generatedAt = new Date().toLocaleString('de-DE');
-  return (
-    <div className="ga-print">
-      <PdfStyles />
-      <div className="ga-card mb-3">
-        <div className="d-flex justify-content-between align-items-start gap-3">
-          <div>
-            <div className="ga-meta-label">Gruenflaeche</div>
-            <h2 className="h5 mb-1">
-              {greenAreaId} {greenAreaName ? `| ${greenAreaName}` : ''}
-            </h2>
-            <div className="ga-muted">Exportiert am {generatedAt}</div>
-          </div>
-          <div className="d-flex flex-column align-items-end gap-2">
-            <span className="ga-pill">Baeume: {trees.length}</span>
-            {mapCenterLabel ? <span className="ga-pill ga-pill--neutral">Mittelpunkt: {mapCenterLabel}</span> : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="ga-card mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <div className="ga-section-title mb-0">Karte der Baeume</div>
-          <span className="ga-muted small">Uebersichtlicher Zoom fuer die gesamte Flaeche</span>
-        </div>
-        <AllTreesMap trees={trees} height={420} fitBoundsMaxZoom={14} initialZoom={10} />
-      </div>
     </div>
   );
 };
 
 const TreeInspectionCard: React.FC<{ entry: TreeInspectionExport }> = ({ entry }) => {
   const { tree, inspection, mapImage } = entry;
-  const hasCoords = hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false });
-  const coordsLabel = hasCoords
-    ? `${formatCoordinate(tree.latitude)}, ${formatCoordinate(tree.longitude)}`
-    : 'Keine Koordinaten';
-  const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
-  const trafficSafetyExpectationLabel =
-    typeof tree.trafficSafetyExpectation === 'string' && tree.trafficSafetyExpectation.trim().length > 0
-      ? tree.trafficSafetyExpectation
-      : 'None';
-  const measuresLabel =
+  const nextInspectionLabel = formatNextInspectionDate(tree.nextInspection);
+  const safetyLabel = inspection
+    ? inspection.isSafeForTraffic
+      ? 'Verkehrssicher'
+      : 'Nicht verkehrssicher'
+    : 'Keine Kontrolle';
+  const safetyClass = inspection
+    ? inspection.isSafeForTraffic
+      ? 'ga-chip ga-chip--success'
+      : 'ga-chip ga-chip--danger'
+    : 'ga-chip ga-chip--info';
+  const measures =
     inspection?.arboriculturalMeasures && inspection.arboriculturalMeasures.length > 0
-      ? inspection.arboriculturalMeasures
-          .map((measure) => (measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName))
-          .join(', ')
+      ? inspection.arboriculturalMeasures.map((measure) =>
+          measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName,
+        )
       : inspection?.arboriculturalMeasureIds && inspection.arboriculturalMeasureIds.length > 0
-        ? `IDs: ${inspection.arboriculturalMeasureIds.join(', ')}`
-        : 'Keine Massnahmen erfasst';
+        ? ['Maßnahmen hinterlegt']
+        : [];
 
-  const inspectionFields: Array<[string, string]> | null = inspection
+  const rows: Array<[string, string]> = [
+    ['Baumnummer', formatNumber(tree.number)],
+    ['Art', tree.species || 'Unbekannte Art'],
+    ['Koordinaten', getCoordinatesLabel(tree)],
+    ['Letzte Kontrolle', inspection ? formatDateTime(inspection.performedAt) : 'Keine Kontrolle'],
+    ['Nächste Kontrolle', nextInspectionLabel],
+    ['Verkehrssicherheit', safetyLabel],
+    ['Entwicklungsstadium', inspection?.developmentalStage || '-'],
+    ['Vitalität', inspection ? formatVitality(inspection.vitality) : '-'],
+    ['Intervall', inspection ? formatNumber(inspection.newInspectionIntervall, ' Monate') : '-'],
+    ['Sicherheitserwartung', tree.trafficSafetyExpectation || '-'],
+  ];
+
+  const sections = inspection
     ? [
-        ['Datum', formatDateTime(inspection.performedAt)],
-        ['Verkehrssicherheit', inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'],
-        ['Intervall (Monate)', formatNumber(inspection.newInspectionIntervall)],
-        ['Entwicklungsstadium', inspection.developmentalStage || '-'],
-        ['Vitalitaet', formatNumber(inspection.vitality)],
-        ['Pflegemassnahmen', measuresLabel],
+        ['Krone', inspection.crownInspection?.notes, getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+        ['Stamm', inspection.trunkInspection?.notes, getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+        ['Stammfuss und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
       ]
-    : null;
-
-  const sectionData =
-    inspection != null
-      ? [
-          {
-            title: 'Krone',
-            notes: inspection.crownInspection?.notes,
-            markings: getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection),
-          },
-          {
-            title: 'Stamm',
-            notes: inspection.trunkInspection?.notes,
-            markings: getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection),
-          },
-          {
-            title: 'Stammfuss & Wurzelbereich',
-            notes: inspection.stemBaseInspection?.notes,
-            markings: getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection),
-          },
-        ]
-      : [];
+    : [];
 
   return (
-    <div className="ga-print-card ga-card mb-4">
-      <div className="d-flex justify-content-between align-items-start gap-3 mb-2">
+    <div className="ga-tree-block ga-card">
+      <div className="ga-tree-head">
         <div>
-          <div className="ga-section-title">Baumprofil</div>
-          <h3 className="h6 mb-1">
-            Baum {tree.number ?? tree.id} · {tree.species || 'Unbekannte Art'}
-          </h3>
-          <div className="ga-muted">ID {tree.id} | Gruenflaeche {tree.greenAreaId}</div>
+          <h2 className="ga-tree-title">Baum {formatNumber(tree.number)} · {tree.species || 'Unbekannte Art'}</h2>
+          <div className="ga-tree-subtitle">Kompakte Stammdaten und Kontrollübersicht</div>
         </div>
-        <div className="d-flex flex-column align-items-end gap-2">
-          <span
-            className={`ga-pill ${
-              inspection ? (inspection.isSafeForTraffic ? 'ga-pill--success' : 'ga-pill--danger') : 'ga-pill--neutral'
-            }`}
-          >
-            {inspection ? (inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher') : 'Keine Kontrolle'}
-          </span>
-          <span className="ga-pill">Sicherheitserwartung: {trafficSafetyExpectationLabel}</span>
+        <div className="ga-chip-group">
+          <span className={safetyClass}>{safetyLabel}</span>
+          <span className="ga-chip ga-chip--info">Nächste Kontrolle: {nextInspectionLabel}</span>
         </div>
       </div>
 
-      <div className="ga-meta-grid mb-3">
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Baumnummer</div>
-          <div className="ga-meta-value">{formatNumber(tree.number)}</div>
-        </div>
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Koordinaten</div>
-          <div className="ga-meta-value">{coordsLabel}</div>
-        </div>
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Baumhoehe (m)</div>
-          <div className="ga-meta-value">{formatNumber(tree.treeSizeMeters)}</div>
-        </div>
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Kronendurchmesser (m)</div>
-          <div className="ga-meta-value">{formatNumber(tree.crownDiameterMeters)}</div>
-        </div>
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Letzte Kontrolle</div>
-          <div className="ga-meta-value">
-            {inspection ? formatDateTime(inspection.performedAt) : 'Keine Kontrolle'}
-          </div>
-        </div>
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Naechste Kontrolle</div>
-          <div className="ga-meta-value">
-            {nextInspectionStatus.hasValue ? (
-              <>
-                {nextInspectionStatus.label}
-                {nextInspectionStatus.relativeLabel ? ` (${nextInspectionStatus.relativeLabel})` : ''}
-                {nextInspectionStatus.isOverdue ? ' · Faellig' : ''}
-              </>
-            ) : (
-              'Keine geplant'
-            )}
-          </div>
-        </div>
-        <div className="ga-meta-item">
-        </div>
-        <div className="ga-meta-item">
-          <div className="ga-meta-label">Letzte Kontrolle ID</div>
-          <div className="ga-meta-value">{tree.lastInspectionId ?? '-'}</div>
-        </div>
-      </div>
-
-      <table className="ga-table mb-3">
-        <tbody>
-          <tr>
-            <th className="w-25">Stammdaten</th>
-            <td className="w-25">Anzahl Staemme: {formatNumber(tree.numberOfTrunks)}</td>
-            <th className="w-25">Stammdurchmesser 1</th>
-            <td className="w-25">{formatNumber(tree.trunkDiameter1)}</td>
-          </tr>
-          <tr>
-            <th>Stammdurchmesser 2</th>
-            <td>{formatNumber(tree.trunkDiameter2)}</td>
-            <th>Stammdurchmesser 3</th>
-            <td>{formatNumber(tree.trunkDiameter3)}</td>
-          </tr>
-          <tr>
-            <th>Naechste Kontrolle (Rohwert)</th>
-            <td colSpan={3}>{tree.nextInspection ?? 'Keine geplant'}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      {hasCoords ? (
-        <div className="mb-3">
-          <div className="ga-section-title">Karte</div>
-          <TreeMapInline
-            latitude={tree.latitude ?? undefined}
-            longitude={tree.longitude ?? undefined}
-            label={tree.number ?? tree.id}
-          />
-        </div>
-      ) : mapImage ? (
-        <div className="mb-3">
-          <div className="ga-section-title">Karte</div>
-          <div className="ga-map-shell position-relative" style={{ height: 240, width: '100%' }}>
-            <img
-              src={mapImage}
-              alt="Karte"
-              className="w-100 h-100"
-              style={{ objectFit: 'cover' }}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {inspectionFields ? (
-        <>
-          <div className="ga-section-title">Kontrolldaten</div>
-          <table className="ga-table mb-3">
+      <div className="ga-grid">
+        <div>
+          <div className="ga-section-title">Stammdaten und Kontrolle</div>
+          <table className="ga-table ga-table--meta">
             <tbody>
-              {inspectionFields.map(([label, value]) => (
+              {rows.map(([label, value]) => (
                 <tr key={label}>
-                  <th className="w-40">{label}</th>
+                  <th>{label}</th>
                   <td>{value}</td>
                 </tr>
               ))}
@@ -726,98 +631,140 @@ const TreeInspectionCard: React.FC<{ entry: TreeInspectionExport }> = ({ entry }
             </tbody>
           </table>
 
-          <div className="ga-section-title">Notizen & Markierungen</div>
-          <table className="ga-table">
-            <thead>
-              <tr>
-                <th>Bereich</th>
-                <th>Notizen</th>
-                <th>Markierungen</th>
+          <div className="ga-section-title" style={{ marginTop: 10 }}>Pflegemassnahmen</div>
+          {measures.length > 0 ? (
+            <table className="ga-table ga-table--notes">
+              <tbody>
+                {measures.map((measure, index) => (
+                  <tr key={`${index}-${measure}`}>
+                    <th style={{ width: '12%' }}>{index + 1}</th>
+                    <td>{measure}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="ga-note-text ga-empty">Keine Pflegemassnahmen erfasst.</p>
+          )}
+        </div>
+
+        {hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false }) ? (
+          <div>
+            <div className="ga-section-title">Position</div>
+            <TreeMapInline latitude={tree.latitude ?? undefined} longitude={tree.longitude ?? undefined} label={tree.number ?? tree.id} />
+          </div>
+        ) : mapImage ? (
+          <div>
+            <div className="ga-section-title">Position</div>
+            <div className="ga-map-shell position-relative" style={{ height: 190, width: '100%' }}>
+              <img src={mapImage} alt="Karte" className="w-100 h-100" style={{ objectFit: 'cover' }} />
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="ga-section-title" style={{ marginTop: 10 }}>Befundübersicht</div>
+      {sections.length > 0 ? (
+        <table className="ga-table ga-table--notes">
+          <thead>
+            <tr>
+              <th>Bereich</th>
+              <th>Markierungen</th>
+              <th>Notizen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sections.map(([title, notes, markings]) => (
+              <tr key={title}>
+                <td>{title}</td>
+                <td>{markings}</td>
+                <td>{notes && String(notes).trim() ? String(notes) : 'Keine Notizen erfasst.'}</td>
               </tr>
-            </thead>
-            <tbody>
-              {sectionData.map((section) => (
-                <tr key={section.title}>
-                  <td className="fw-semibold">{section.title}</td>
-                  <td>{section.notes?.trim() ? section.notes : 'Keine Notizen erfasst.'}</td>
-                  <td>
-              {section.markings.length
-                ? section.markings.map(({ label, description }) => (description ? `${label} (${description})` : label)).join(', ')
-                : 'Keine Auffaelligkeiten markiert.'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+            ))}
+          </tbody>
+        </table>
       ) : (
-        <div className="mt-2 text-muted">Keine Kontrolle vorhanden.</div>
+        <p className="ga-note-text ga-empty">Keine Kontrolle vorhanden.</p>
       )}
     </div>
   );
 };
 
-const GreenAreaPdfDocument: React.FC<GreenAreaPdfDocumentProps> = ({
-  greenAreaId,
-  greenAreaName,
-  trees,
-  mapCenterLabel,
-}) => {
-  const generatedAt = new Date().toLocaleString('de-DE');
+export const GreenAreaMapPrint: React.FC<{
+  greenAreaId?: string;
+  greenAreaName?: string;
+  trees: TreeInspectionExport[];
+  mapCenterLabel?: string;
+}> = ({ greenAreaName, trees, mapCenterLabel }) => {
+  const generatedAt = formatDateDisplay(new Date(), undefined, 'de');
+
   return (
     <div className="ga-print">
       <PdfStyles />
-      <div className="ga-card mb-3">
-        <div className="d-flex justify-content-between align-items-start gap-3">
-          <div>
-            <div className="ga-meta-label">Gruenflaeche</div>
-            <h2 className="h5 mb-1">
-              {greenAreaId} {greenAreaName ? `| ${greenAreaName}` : ''}
-            </h2>
-            <div className="ga-muted">Exportiert am {generatedAt}</div>
-          </div>
-          <div className="d-flex flex-column align-items-end gap-2">
-            <span className="ga-pill">Baeume: {trees.length}</span>
-            {mapCenterLabel ? <span className="ga-pill ga-pill--neutral">Kartenmittelpunkt: {mapCenterLabel}</span> : null}
-          </div>
-        </div>
-      </div>
-
-      <div className="ga-card mb-4">
-        <div className="ga-section-title">Uebersicht</div>
-        <div className="ga-meta-grid">
-          <div className="ga-meta-item">
-            <div className="ga-meta-label">Anzahl Baeume</div>
-            <div className="ga-meta-value">{trees.length}</div>
-          </div>
-          {mapCenterLabel ? (
-            <div className="ga-meta-item">
-              <div className="ga-meta-label">Kartenmittelpunkt</div>
-              <div className="ga-meta-value">{mapCenterLabel}</div>
+      <div className="ga-sheet">
+        <div className="ga-card">
+          <div className="ga-header">
+            <div>
+              <div className="ga-kicker">Kartenexport</div>
+              <h1 className="ga-title">{greenAreaName ?? 'Unbenannt'}</h1>
+              <div className="ga-subtitle">Gesamtübersicht aller Bäume mit Positionsmarkern</div>
             </div>
-          ) : null}
-          <div className="ga-meta-item">
-            <div className="ga-meta-label">Export-ID</div>
-            <div className="ga-meta-value">{greenAreaId ?? '-'}</div>
-          </div>
-          <div className="ga-meta-item">
-            <div className="ga-meta-label">Angezeigter Name</div>
-            <div className="ga-meta-value">{greenAreaName ?? 'Unbenannt'}</div>
+            <div className="ga-chip-group">
+              <span className="ga-chip">Exportiert am {generatedAt}</span>
+              <span className="ga-chip ga-chip--info">Bäume: {trees.length}</span>
+              {mapCenterLabel ? <span className="ga-chip">Kartenmittelpunkt: {mapCenterLabel}</span> : null}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="ga-card mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-2">
-          <div className="ga-section-title mb-0">Karte: Baeume in dieser Flaeche</div>
-          <span className="ga-muted">Marker mit Baumnummer</span>
+        <div className="ga-card">
+          <div className="ga-section-title">Übersichtskarte</div>
+          <AllTreesMap trees={trees} height={430} fitBoundsMaxZoom={14} initialZoom={10} />
         </div>
-        <AllTreesMap trees={trees} />
       </div>
+    </div>
+  );
+};
 
-      {trees.map((entry) => (
-        <TreeInspectionCard key={entry.tree.id} entry={entry} />
-      ))}
+const GreenAreaPdfDocument: React.FC<GreenAreaPdfDocumentProps> = ({
+  greenAreaName,
+  trees,
+}) => {
+  const generatedAt = formatDateDisplay(new Date(), undefined, 'de');
+  const inspectedCount = trees.filter((entry) => Boolean(entry.inspection)).length;
+  const overdueCount = trees.filter((entry) => getNextInspectionStatus(entry.tree.nextInspection).isOverdue).length;
+
+  return (
+    <div className="ga-print">
+      <PdfStyles />
+      <div className="ga-sheet">
+        <div className="ga-card">
+          <div className="ga-header">
+            <div>
+              <div className="ga-kicker">Grünflächenexport</div>
+              <h1 className="ga-title">{greenAreaName ?? 'Unbenannt'}</h1>
+              <div className="ga-subtitle">Kompakt, tabellarisch und für Ausdruck optimiert</div>
+            </div>
+            <div className="ga-chip-group">
+              <span className="ga-chip">Exportiert am {generatedAt}</span>
+              <span className="ga-chip ga-chip--info">Bäume: {trees.length}</span>
+              <span className="ga-chip">Kontrolliert: {inspectedCount}</span>
+              <span className={overdueCount > 0 ? 'ga-chip ga-chip--danger' : 'ga-chip ga-chip--success'}>
+                Überfällig: {overdueCount}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="ga-card">
+          <div className="ga-section-title">Karte der Bäume</div>
+          <AllTreesMap trees={trees} />
+        </div>
+
+        {trees.map((entry) => (
+          <TreeInspectionCard key={entry.tree.id} entry={entry} />
+        ))}
+      </div>
     </div>
   );
 };

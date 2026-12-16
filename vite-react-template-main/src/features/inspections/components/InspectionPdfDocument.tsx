@@ -11,6 +11,9 @@ import {
 } from '@/features/inspections/forms/inspectionFormConfig';
 import type { Tree } from '@/features/trees/types';
 import { hasValidCoordinates } from '@/shared/maps/leafletUtils';
+import { normalizeVitality } from '@/entities/inspection';
+import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 
 export type InspectionDetail = Inspection & {
   crownInspection?: Partial<CrownInspectionState> | null;
@@ -19,44 +22,69 @@ export type InspectionDetail = Inspection & {
 };
 
 const styles = StyleSheet.create({
-  page: { padding: 32, fontSize: 10, fontFamily: 'Helvetica', color: '#111' },
-  header: { marginBottom: 14 },
-  label: { fontSize: 9, color: '#6c757d', marginBottom: 2 },
-  title: { fontSize: 18, marginBottom: 6 },
-  badge: {
-    paddingTop: 4,
-    paddingBottom: 4,
-    paddingLeft: 8,
-    paddingRight: 8,
-    borderRadius: 4,
-    alignSelf: 'flex-start',
-    marginTop: 2,
+  page: { padding: 22, fontSize: 9.5, fontFamily: 'Helvetica', color: '#172033', backgroundColor: '#f3f6fa' },
+  header: {
+    backgroundColor: '#ffffff',
     borderWidth: 1,
+    borderColor: '#d7e0ea',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
   },
-  badgeSafe: { backgroundColor: '#e7f5ed', borderColor: '#2f9e44' },
-  badgeDanger: { backgroundColor: '#fdebec', borderColor: '#c92a2a' },
-  badgeText: { fontSize: 10 },
-  section: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 6, padding: 12, marginBottom: 12 },
-  sectionTitle: { fontSize: 12, marginBottom: 8 },
-  infoGrid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 },
-  infoItem: { width: '50%', paddingRight: 8, marginBottom: 8 },
-  infoLabel: { fontSize: 9, color: '#6c757d', marginBottom: 2 },
-  infoValue: { fontSize: 11, lineHeight: 14 },
-  paragraph: { fontSize: 10, lineHeight: 14, marginBottom: 8 },
-  mapImage: { width: '100%', height: 220, marginTop: 8, borderRadius: 4 },
-  subSection: { marginBottom: 10 },
-  subSectionTitle: { fontSize: 11, marginBottom: 4 },
-  bulletList: { marginLeft: 8, marginTop: 2 },
-  bullet: { fontSize: 10, lineHeight: 14 },
-  muted: { fontSize: 9, color: '#6c757d', marginTop: 4 },
+  kicker: { fontSize: 8, color: '#0b6bcb', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 },
+  title: { fontSize: 17, fontWeight: 700, marginBottom: 4 },
+  meta: { fontSize: 8.5, color: '#61718a' },
+  section: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d7e0ea',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+  },
+  sectionTitle: { fontSize: 10, color: '#61718a', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700, marginBottom: 6 },
+  row: { flexDirection: 'row' },
+  cellHeader: {
+    backgroundColor: '#f7f9fc',
+    borderWidth: 1,
+    borderColor: '#d7e0ea',
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    fontSize: 8,
+    fontWeight: 700,
+    color: '#61718a',
+  },
+  cell: {
+    borderWidth: 1,
+    borderColor: '#d7e0ea',
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    fontSize: 8.8,
+    color: '#172033',
+  },
+  labelCol: { width: '26%' },
+  valueCol: { width: '24%' },
+  wideValueCol: { width: '74%' },
+  notesLabel: { width: '18%' },
+  notesText: { width: '37%' },
+  notesMarkings: { width: '45%' },
+  mapImage: { width: '100%', height: 200, borderRadius: 10 },
+  smallText: { fontSize: 8.5, color: '#61718a', marginTop: 6 },
 });
 
-const toDateLabel = (value: string) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) {
-    return value;
+const toDateLabel = (value: string) => formatDateDisplay(value, value, 'de');
+
+const formatNumber = (value?: number | null, fallback = '-') =>
+  typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;
+
+const formatVitality = (value?: string | number | null) => {
+  if (typeof value === 'string') {
+    return value.trim() || '-';
   }
-  return date.toLocaleString();
+  if (typeof value === 'number' && !Number.isNaN(value)) {
+    return normalizeVitality(value);
+  }
+  return '-';
 };
 
 const getActiveMarkings = <T extends Record<string, unknown>>(
@@ -70,17 +98,18 @@ const getActiveMarkings = <T extends Record<string, unknown>>(
       const rawDescription = (data as any)?.[descriptionKey];
       const description =
         typeof rawDescription === 'string' && rawDescription.trim().length > 0 ? rawDescription.trim() : null;
-      return { label, description };
+      return description ? `${label} (${description})` : label;
     });
 
-const formatNumber = (value?: number | null, fallback = '-') =>
-  typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;
-
-const formatRating = (value?: number | null) =>
-  typeof value === 'number' && !Number.isNaN(value) ? `${value}/5` : '-';
-
-const formatCoordinate = (value?: number | null) =>
-  typeof value === 'number' && !Number.isNaN(value) ? value.toFixed(5) : 'n/v';
+const TableRow: React.FC<{ columns: Array<{ text: string; style: any }>; header?: boolean }> = ({ columns, header = false }) => (
+  <View style={styles.row}>
+    {columns.map((column, index) => (
+      <Text key={`${index}-${column.text}`} style={[header ? styles.cellHeader : styles.cell, column.style]}>
+        {column.text}
+      </Text>
+    ))}
+  </View>
+);
 
 type InspectionPdfDocumentProps = {
   inspection: InspectionDetail;
@@ -97,146 +126,158 @@ const InspectionPdfDocument: React.FC<InspectionPdfDocumentProps> = ({
   measures = [],
   title,
 }) => {
-  const inspectionFields: Array<[string, string]> = [
-    ['Datum', toDateLabel(inspection.performedAt)],
-    ['Verkehrssicherheit', inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'],
-    ['Intervall (Tage)', formatNumber(inspection.newInspectionIntervall)],
-    ['Entwicklungsstadium', inspection.developmentalStage || '-'],
-    ['Vitalitaet', formatRating(inspection.vitality)],
-  ];
-
   const coordinateLabel = tree
     ? hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false })
-      ? `${formatCoordinate(tree.latitude)}, ${formatCoordinate(tree.longitude)}`
+      ? `${formatCoordinateDisplay(tree.latitude)}, ${formatCoordinateDisplay(tree.longitude)}`
       : 'Keine Koordinaten'
     : null;
 
-  const treeFields: Array<[string, string]> = tree
-    ? [
-        ['Baum-ID', String(tree.id)],
-        ['Baumnummer', formatNumber(tree.number)],
-        ['Art', tree.species || 'Unbekannte Art'],
-        ['Koordinaten', coordinateLabel ?? 'Keine Angabe'],
-        ['Baumhoehe (m)', formatNumber(tree.treeSizeMeters)],
-        ['Kronendurchmesser (m)', formatNumber(tree.crownDiameterMeters)],
-        ['Anzahl Staemme', formatNumber(tree.numberOfTrunks)],
-        ['Stammdurchmesser 1', formatNumber(tree.trunkDiameter1)],
-        ['Stammdurchmesser 2', formatNumber(tree.trunkDiameter2)],
-        ['Stammdurchmesser 3', formatNumber(tree.trunkDiameter3)],
-      ]
-    : [];
+  const measureList = measures.filter((measure) => (inspection.arboriculturalMeasureIds ?? []).includes(measure.id));
 
-  const measureList = measures.filter((m) => (inspection.arboriculturalMeasureIds ?? []).includes(m.id));
-
-  const sections: Array<{
-    title: string;
-    notes?: string | null;
-    markings: { label: string; description: string | null }[];
-  }> = [
-    {
-      title: 'Krone',
-      notes: inspection.crownInspection?.notes,
-      markings: getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection),
-    },
-    {
-      title: 'Stamm',
-      notes: inspection.trunkInspection?.notes,
-      markings: getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection),
-    },
-    {
-      title: 'Stammfuss & Wurzelbereich',
-      notes: inspection.stemBaseInspection?.notes,
-      markings: getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection),
-    },
+  const noteRows: Array<[string, string | null | undefined, string]> = [
+    ['Krone', inspection.crownInspection?.notes, getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+    ['Stamm', inspection.trunkInspection?.notes, getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+    ['Stammfuss und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
   ];
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.label}>Kontrolle #{inspection.id}</Text>
+          <Text style={styles.kicker}>Kontrollexport</Text>
           <Text style={styles.title}>{title}</Text>
-          <View style={[styles.badge, inspection.isSafeForTraffic ? styles.badgeSafe : styles.badgeDanger]}>
-            <Text style={styles.badgeText}>
-              {inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'}
-            </Text>
-          </View>
+          <Text style={styles.meta}>
+            {inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'} | {toDateLabel(inspection.performedAt)}
+          </Text>
         </View>
 
         {tree ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Baum</Text>
-            <View style={styles.infoGrid}>
-              {treeFields.map(([label, value]) => (
-                <View key={label} style={styles.infoItem}>
-                  <Text style={styles.infoLabel}>{label}</Text>
-                  <Text style={styles.infoValue}>{value}</Text>
-                </View>
-              ))}
-            </View>
+            <TableRow
+              columns={[
+                { text: 'Baumnummer', style: styles.labelCol },
+                { text: formatNumber(tree.number), style: styles.valueCol },
+                { text: 'Art', style: styles.labelCol },
+                { text: tree.species || 'Unbekannte Art', style: styles.valueCol },
+              ]}
+            />
+            <TableRow
+              columns={[
+                { text: 'Koordinaten', style: styles.labelCol },
+                { text: coordinateLabel ?? 'Keine Angabe', style: styles.valueCol },
+                { text: 'Anzahl Stämme', style: styles.labelCol },
+                { text: formatNumber(tree.numberOfTrunks), style: styles.valueCol },
+              ]}
+            />
+            <TableRow
+              columns={[
+                { text: 'Baumhöhe', style: styles.labelCol },
+                { text: `${formatNumber(tree.treeSizeMeters)} m`, style: styles.valueCol },
+                { text: 'Kronendurchmesser', style: styles.labelCol },
+                { text: `${formatNumber(tree.crownDiameterMeters)} m`, style: styles.valueCol },
+              ]}
+            />
+            <TableRow
+              columns={[
+                { text: 'Stammdurchmesser 1', style: styles.labelCol },
+                { text: formatNumber(tree.trunkDiameter1), style: styles.valueCol },
+                { text: 'Stammdurchmesser 2', style: styles.labelCol },
+                { text: formatNumber(tree.trunkDiameter2), style: styles.valueCol },
+              ]}
+            />
+            <TableRow
+              columns={[
+                { text: 'Stammdurchmesser 3', style: styles.labelCol },
+                { text: formatNumber(tree.trunkDiameter3), style: styles.valueCol },
+              ]}
+            />
           </View>
         ) : null}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Kontrolle</Text>
-          <View style={styles.infoGrid}>
-            {inspectionFields.map(([label, value]) => (
-              <View key={label} style={styles.infoItem}>
-                <Text style={styles.infoLabel}>{label}</Text>
-                <Text style={styles.infoValue}>{value}</Text>
-              </View>
+          <TableRow
+            columns={[
+              { text: 'Datum', style: styles.labelCol },
+              { text: toDateLabel(inspection.performedAt), style: styles.valueCol },
+              { text: 'Verkehrssicherheit', style: styles.labelCol },
+              { text: inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher', style: styles.valueCol },
+            ]}
+          />
+          <TableRow
+            columns={[
+              { text: 'Intervall', style: styles.labelCol },
+              { text: `${formatNumber(inspection.newInspectionIntervall)} Tage`, style: styles.valueCol },
+              { text: 'Entwicklungsstadium', style: styles.labelCol },
+              { text: inspection.developmentalStage || '-', style: styles.valueCol },
+            ]}
+          />
+          <TableRow
+            columns={[
+              { text: 'Vitalität', style: styles.labelCol },
+              { text: formatVitality(inspection.vitality), style: styles.valueCol },
+            ]}
+          />
+          <TableRow
+            columns={[
+              { text: 'Beschreibung', style: styles.labelCol },
+              { text: inspection.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.', style: styles.wideValueCol },
+            ]}
+          />
+        </View>
+
+        {measureList.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Pflegemassnahmen</Text>
+            <TableRow
+              header
+              columns={[
+                { text: 'Maßnahme', style: styles.labelCol },
+                { text: 'Beschreibung', style: styles.wideValueCol },
+              ]}
+            />
+            {measureList.map((measure) => (
+              <TableRow
+                key={measure.id}
+                columns={[
+                  { text: measure.measureName, style: styles.labelCol },
+                  { text: measure.description?.trim() ? measure.description : 'Keine Beschreibung vorhanden.', style: styles.wideValueCol },
+                ]}
+              />
             ))}
           </View>
-          <Text style={styles.infoLabel}>Beschreibung / Massnahmen</Text>
-          <Text style={styles.paragraph}>
-            {inspection.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.'}
-          </Text>
+        ) : null}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Befundübersicht</Text>
+          <TableRow
+            header
+            columns={[
+              { text: 'Bereich', style: styles.notesLabel },
+              { text: 'Notizen', style: styles.notesText },
+              { text: 'Markierungen', style: styles.notesMarkings },
+            ]}
+          />
+          {noteRows.map(([area, notes, markings]) => (
+            <TableRow
+              key={area}
+              columns={[
+                { text: area, style: styles.notesLabel },
+                { text: notes?.trim() ? notes : 'Keine Notizen erfasst.', style: styles.notesText },
+                { text: markings, style: styles.notesMarkings },
+              ]}
+            />
+          ))}
         </View>
 
         {mapImage ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Karte</Text>
             <Image src={mapImage} style={styles.mapImage} />
-            {coordinateLabel ? <Text style={styles.muted}>Koordinaten: {coordinateLabel}</Text> : null}
+            {coordinateLabel ? <Text style={styles.smallText}>Koordinaten: {coordinateLabel}</Text> : null}
           </View>
         ) : null}
-
-        {measureList.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Verknuepfte Massnahmen</Text>
-            {measureList.map((measure) => (
-              <View key={measure.id} style={{ marginBottom: 4 }}>
-                <Text style={styles.infoValue}>{measure.measureName}</Text>
-                {measure.description ? <Text style={styles.muted}>{measure.description}</Text> : null}
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.section}>
-          {sections.map((section) => (
-            <View key={section.title} style={styles.subSection}>
-              <Text style={styles.subSectionTitle}>{section.title}</Text>
-              <Text style={styles.infoLabel}>Notizen</Text>
-              <Text style={styles.paragraph}>
-                {section.notes?.trim() ? section.notes : 'Keine Notizen erfasst.'}
-              </Text>
-              <Text style={styles.infoLabel}>Markierungen</Text>
-              {section.markings.length > 0 ? (
-                <View style={styles.bulletList}>
-                  {section.markings.map(({ label, description }) => (
-                    <Text key={label} style={styles.bullet}>
-                      - {label}
-                      {description ? ` (${description})` : ''}
-                    </Text>
-                  ))}
-                </View>
-              ) : (
-                <Text style={styles.paragraph}>Keine Auffaelligkeiten markiert.</Text>
-              )}
-            </View>
-          ))}
-        </View>
       </Page>
     </Document>
   );

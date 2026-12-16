@@ -1,267 +1,295 @@
 import React from 'react';
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
+import {
+  type CrownInspectionState,
+  type StemBaseInspectionState,
+  type TrunkInspectionState,
+  crownCheckboxes,
+  stemBaseCheckboxes,
+  trunkCheckboxes,
+} from '@/features/inspections/forms/inspectionFormConfig';
 import { hasValidCoordinates } from '@/shared/maps/leafletUtils';
+import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 import type { Tree } from '@/features/trees/types';
 import type { LastInspectionDetail, TreeInspectionExport } from './GreenAreaPdfDocument';
+import { normalizeVitality } from '@/entities/inspection';
 
 type GreenAreaDataPdfDocumentProps = {
   greenAreaId?: string;
   greenAreaName?: string;
   trees: TreeInspectionExport[];
   exportedAt?: Date;
-  centerLabel?: string;
 };
 
 const styles = StyleSheet.create({
-  page: { padding: 28, fontFamily: 'Helvetica', backgroundColor: '#f8fafc', color: '#0f172a' },
-  header: { backgroundColor: '#0f172a', color: '#fff', borderRadius: 12, padding: 16, marginBottom: 16 },
-  kicker: { fontSize: 10, letterSpacing: 1.2, textTransform: 'uppercase', color: '#cbd5e1' },
-  title: { fontSize: 18, marginBottom: 4, fontWeight: 700 },
-  meta: { fontSize: 10, color: '#e2e8f0' },
-  section: { marginBottom: 14 },
-  sectionTitle: { fontSize: 12, marginBottom: 8, fontWeight: 700, letterSpacing: 0.8, textTransform: 'uppercase' },
-  table: { borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, overflow: 'hidden' },
-  tableRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
-  tableHeaderRow: { backgroundColor: '#e2e8f0' },
-  cell: { paddingVertical: 6, paddingHorizontal: 8, fontSize: 9, flexShrink: 0 },
-  cellNumber: { width: '10%', fontWeight: 700 },
-  cellSpecies: { width: '24%' },
-  cellCoords: { width: '24%' },
-  cellSmall: { width: '14%' },
-  cellStatus: { width: '18%' },
-  card: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0', padding: 12, marginBottom: 10 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
-  cardTitle: { fontSize: 14, fontWeight: 700 },
-  pill: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 8, fontSize: 9, fontWeight: 700, color: '#0f172a' },
-  pillSuccess: { backgroundColor: '#e6f4ea', borderColor: '#16a34a', borderWidth: 1, color: '#166534' },
-  pillDanger: { backgroundColor: '#fef2f2', borderColor: '#b91c1c', borderWidth: 1, color: '#991b1b' },
-  pillNeutral: { backgroundColor: '#eef2ff', borderColor: '#4338ca', borderWidth: 1, color: '#312e81' },
-  metaGrid: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 },
-  metaItem: { width: '50%', paddingRight: 8, marginBottom: 6 },
-  metaLabel: { fontSize: 8, color: '#6b7280', textTransform: 'uppercase', letterSpacing: 0.6 },
-  metaValue: { fontSize: 11, color: '#0f172a', fontWeight: 500 },
-  paragraph: { fontSize: 10, lineHeight: 14, color: '#0f172a' },
-  divider: { height: 1, backgroundColor: '#e2e8f0', marginVertical: 8 },
-  smallLabel: { fontSize: 9, color: '#475569' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 },
-  chip: { paddingVertical: 3, paddingHorizontal: 6, borderRadius: 6, backgroundColor: '#eef2ff', marginRight: 4, marginBottom: 4, borderWidth: 1, borderColor: '#cbd5e1' },
-  chipText: { fontSize: 9, color: '#111827' },
+  page: { padding: 22, fontFamily: 'Helvetica', fontSize: 9.5, backgroundColor: '#f3f6fa', color: '#172033' },
+  header: {
+    backgroundColor: '#ffffff',
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+  },
+  kicker: { fontSize: 8, color: '#0b6bcb', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 },
+  title: { fontSize: 17, fontWeight: 700, marginBottom: 4 },
+  meta: { fontSize: 8.5, color: '#61718a', marginBottom: 2 },
+  section: {
+    backgroundColor: '#ffffff',
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+  },
+  sectionTitle: { fontSize: 10, color: '#61718a', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700, marginBottom: 6 },
+  treeTitle: { fontSize: 13, fontWeight: 700, marginBottom: 3 },
+  treeSubtitle: { fontSize: 8.5, color: '#61718a', marginBottom: 6 },
+  row: { flexDirection: 'row' },
+  cellHeader: {
+    backgroundColor: '#f7f9fc',
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+    color: '#61718a',
+  },
+  cell: {
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    fontSize: 8.8,
+    color: '#172033',
+  },
+  labelCell: {
+    fontFamily: 'Helvetica-Bold',
+    backgroundColor: '#f7f9fc',
+    color: '#3f4d63',
+  },
+  summaryColNumber: { width: '8%' },
+  summaryColSpecies: { width: '17%' },
+  summaryColLast: { width: '17%' },
+  summaryColNext: { width: '16%' },
+  summaryColStatus: { width: '12%' },
+  summaryColVitality: { width: '14%' },
+  summaryColCoords: { width: '16%' },
+  metaLabel: { width: '26%' },
+  metaValue: { width: '24%' },
+  notesLabel: { width: '18%' },
+  notesText: { width: '37%' },
+  notesMarkings: { width: '45%' },
+  paragraph: { fontSize: 8.8, lineHeight: 1.35 },
 });
 
 const formatNumber = (value?: number | null, fallback = '-') =>
   typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;
 
-const formatCoordinate = (value?: number | null) =>
-  typeof value === 'number' && !Number.isNaN(value) ? value.toFixed(5) : 'n/v';
+const formatVitality = (value?: string | number | null) => {
+  if (typeof value === 'string') {
+    return value.trim() || '-';
+  }
+  if (typeof value === 'number' && !Number.isNaN(value)) {
+    return normalizeVitality(value);
+  }
+  return '-';
+};
 
 const formatDateTime = (value?: string | null) => {
   if (!value) {
     return 'Keine Kontrolle';
   }
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.valueOf())) {
-    return value;
+  return formatDateDisplay(value, value, 'de');
+};
+
+const formatNextInspectionDate = (value?: string | null) => {
+  if (!value) {
+    return 'Keine nächste Kontrolle';
   }
-  return parsed.toLocaleString('de-DE');
+
+  return formatDateDisplay(value, 'Keine nächste Kontrolle', 'de');
 };
 
 const getCoordinatesLabel = (tree: Tree) =>
   hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false })
-    ? `${formatCoordinate(tree.latitude)}, ${formatCoordinate(tree.longitude)}`
+    ? `${formatCoordinateDisplay(tree.latitude)}, ${formatCoordinateDisplay(tree.longitude)}`
     : 'Keine Koordinaten';
 
-const buildMeasuresLabel = (inspection?: LastInspectionDetail | null) => {
+const buildMeasuresList = (inspection?: LastInspectionDetail | null) => {
   if (!inspection) {
-    return [];
+    return [] as string[];
   }
   if (inspection.arboriculturalMeasures && inspection.arboriculturalMeasures.length > 0) {
-    return inspection.arboriculturalMeasures.map((measure) =>
-      measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName,
-    );
+    return inspection.arboriculturalMeasures
+      .map((measure) => (measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName))
+      .filter(Boolean);
   }
   if (inspection.arboriculturalMeasureIds && inspection.arboriculturalMeasureIds.length > 0) {
-    return inspection.arboriculturalMeasureIds.map((id) => `Massnahme ID ${id}`);
+    return ['Maßnahmen hinterlegt'];
   }
-  return [];
+  return [] as string[];
 };
 
-const buildSafetyPillStyle = (inspection?: LastInspectionDetail | null) => {
-  if (!inspection) return styles.pillNeutral;
-  return inspection.isSafeForTraffic ? styles.pillSuccess : styles.pillDanger;
-};
+const getActiveMarkings = <T extends Record<string, unknown>>(
+  items: { key: keyof T; label: string }[],
+  data?: Partial<T> | null,
+) =>
+  items
+    .filter(({ key }) => Boolean(data?.[key]))
+    .map(({ key, label }) => {
+      const descriptionKey = `${String(key)}Description` as keyof T;
+      const rawDescription = (data as any)?.[descriptionKey];
+      const description =
+        typeof rawDescription === 'string' && rawDescription.trim().length > 0 ? rawDescription.trim() : null;
+      return description ? `${label} (${description})` : label;
+    });
 
-const buildSafetyLabel = (inspection?: LastInspectionDetail | null) => {
-  if (!inspection) return 'Keine Kontrolle';
-  return inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher';
-};
+const TableRow: React.FC<{ columns: Array<{ text: string; style: any; isLabel?: boolean }>; header?: boolean }> = ({ columns, header = false }) => (
+  <View style={styles.row}>
+    {columns.map((column, index) => (
+      <Text
+        key={`${index}-${column.text}`}
+        style={[
+          header ? styles.cellHeader : styles.cell,
+          !header && column.isLabel ? styles.labelCell : null,
+          column.style,
+        ]}
+      >
+        {column.text}
+      </Text>
+    ))}
+  </View>
+);
 
 const GreenAreaDataPdfDocument: React.FC<GreenAreaDataPdfDocumentProps> = ({
-  greenAreaId,
   greenAreaName,
   trees,
   exportedAt,
-  centerLabel,
 }) => {
   const generatedAt = exportedAt ? new Date(exportedAt) : new Date();
 
   return (
     <Document>
-      <Page size="A4" style={styles.page} wrap>
+      <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Text style={styles.kicker}>Baumdaten Export</Text>
-          <Text style={styles.title}>
-            Gruenflaeche {greenAreaName ?? 'Unbenannt'}
-            {greenAreaId ? ` | ${greenAreaId}` : ''}
-          </Text>
-          <Text style={styles.meta}>Erstellt am {generatedAt.toLocaleString('de-DE')} | Baeume: {trees.length}</Text>
-          {centerLabel ? <Text style={styles.meta}>Mittelpunkt: {centerLabel}</Text> : null}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Kurzuebersicht</Text>
-          <View style={styles.table}>
-            <View style={[styles.tableRow, styles.tableHeaderRow]}>
-              <Text style={[styles.cell, styles.cellNumber]}>Nr.</Text>
-              <Text style={[styles.cell, styles.cellSpecies]}>Art</Text>
-              <Text style={[styles.cell, styles.cellCoords]}>Koordinaten</Text>
-              <Text style={[styles.cell, styles.cellSmall]}>Hoehe m</Text>
-              <Text style={[styles.cell, styles.cellSmall]}>Krone m</Text>
-              <Text style={[styles.cell, styles.cellStatus]}>Status</Text>
-            </View>
-            {trees.map((entry) => {
-              const inspection = entry.inspection;
-              const nextStatus = getNextInspectionStatus(entry.tree.nextInspection);
-              const safetyLabel = inspection ? (inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher') : 'Keine Kontrolle';
-              return (
-                <View key={entry.tree.id} style={styles.tableRow}>
-                  <Text style={[styles.cell, styles.cellNumber]}>{formatNumber(entry.tree.number ?? entry.tree.id)}</Text>
-                  <Text style={[styles.cell, styles.cellSpecies]}>{entry.tree.species || 'Unbekannte Art'}</Text>
-                  <Text style={[styles.cell, styles.cellCoords]}>{getCoordinatesLabel(entry.tree)}</Text>
-                  <Text style={[styles.cell, styles.cellSmall]}>{formatNumber(entry.tree.treeSizeMeters)}</Text>
-                  <Text style={[styles.cell, styles.cellSmall]}>{formatNumber(entry.tree.crownDiameterMeters)}</Text>
-                  <Text style={[styles.cell, styles.cellStatus]}>
-                    {safetyLabel}
-                    {nextStatus.hasValue ? ` | ${nextStatus.label}` : ''}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Baumdetails</Text>
+          <Text style={styles.title}>{greenAreaName ?? 'Unbenannt'}</Text>
+          <Text style={styles.meta}>Exportiert am {formatDateDisplay(generatedAt, undefined, 'de')}</Text>
         </View>
 
         {trees.map((entry) => {
           const inspection = entry.inspection;
-          const nextStatus = getNextInspectionStatus(entry.tree.nextInspection);
-          const measures = buildMeasuresLabel(inspection);
+          const measures = buildMeasuresList(inspection);
+          const noteRows: Array<[string, string, string]> = inspection
+            ? [
+                ['Krone', inspection.crownInspection?.notes ?? '', getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+                ['Stamm', inspection.trunkInspection?.notes ?? '', getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+                ['Stammfuß und Wurzelbereich', inspection.stemBaseInspection?.notes ?? '', getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+              ]
+            : [];
 
           return (
-            <View key={entry.tree.id} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View>
-                  <Text style={styles.cardTitle}>
-                    Baum {formatNumber(entry.tree.number ?? entry.tree.id)} | {entry.tree.species || 'Unbekannte Art'}
-                  </Text>
-                  <Text style={styles.smallLabel}>ID {entry.tree.id}</Text>
-                </View>
-                <View>
-                  <Text style={[styles.pill, buildSafetyPillStyle(inspection)]}>{buildSafetyLabel(inspection)}</Text>
-                  <Text style={[styles.pill, styles.pillNeutral]}>
-                    {nextStatus.hasValue ? nextStatus.label : 'Keine naechste Kontrolle'}
-                  </Text>
-                </View>
-              </View>
+            <View key={entry.tree.id} style={styles.section} wrap={false}>
+              <Text style={styles.treeTitle}>Baum {formatNumber(entry.tree.number)} | {entry.tree.species || 'Unbekannte Art'}</Text>
+              <Text style={styles.treeSubtitle}>Kompakte Detailansicht</Text>
 
-              <View style={styles.metaGrid}>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Koordinaten</Text>
-                  <Text style={styles.metaValue}>{getCoordinatesLabel(entry.tree)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Hoehe (m)</Text>
-                  <Text style={styles.metaValue}>{formatNumber(entry.tree.treeSizeMeters)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Kronendurchmesser (m)</Text>
-                  <Text style={styles.metaValue}>{formatNumber(entry.tree.crownDiameterMeters)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Stammanzahl</Text>
-                  <Text style={styles.metaValue}>{formatNumber(entry.tree.numberOfTrunks)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Stammdurchmesser 1</Text>
-                  <Text style={styles.metaValue}>{formatNumber(entry.tree.trunkDiameter1)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Stammdurchmesser 2</Text>
-                  <Text style={styles.metaValue}>{formatNumber(entry.tree.trunkDiameter2)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Stammdurchmesser 3</Text>
-                  <Text style={styles.metaValue}>{formatNumber(entry.tree.trunkDiameter3)}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Letzte Kontrolle ID</Text>
-                  <Text style={styles.metaValue}>{entry.tree.lastInspectionId ?? '-'}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>Naechste Kontrolle (Rohwert)</Text>
-                  <Text style={styles.metaValue}>{entry.tree.nextInspection ?? 'Keine geplant'}</Text>
-                </View>
-              </View>
+              <TableRow
+                columns={[
+                  { text: 'Baumnummer', style: styles.metaLabel, isLabel: true },
+                  { text: formatNumber(entry.tree.number), style: styles.metaValue },
+                  { text: 'Koordinaten', style: styles.metaLabel, isLabel: true },
+                  { text: getCoordinatesLabel(entry.tree), style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Letzte Kontrolle', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? formatDateTime(inspection.performedAt) : 'Keine Kontrolle', style: styles.metaValue },
+                  { text: 'Nächste Kontrolle', style: styles.metaLabel, isLabel: true },
+                  { text: formatNextInspectionDate(entry.tree.nextInspection), style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Verkehrssicherheit', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? (inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher') : 'Keine Kontrolle', style: styles.metaValue },
+                  { text: 'Vitalität', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? formatVitality(inspection.vitality) : '-', style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Entwicklungsstadium', style: styles.metaLabel, isLabel: true },
+                  { text: inspection?.developmentalStage || '-', style: styles.metaValue },
+                  { text: 'Intervall', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? `${formatNumber(inspection.newInspectionIntervall)} Monate` : '-', style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Sicherheitserwartung', style: styles.metaLabel, isLabel: true },
+                  { text: entry.tree.trafficSafetyExpectation || '-', style: { width: '74%' } },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Beschreibung', style: styles.metaLabel, isLabel: true },
+                  { text: inspection?.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.', style: { width: '74%' } },
+                ]}
+              />
 
-              <View style={styles.divider} />
-
-              {inspection ? (
-                <>
-                  <View style={styles.metaGrid}>
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaLabel}>Kontrollzeitpunkt</Text>
-                      <Text style={styles.metaValue}>{formatDateTime(inspection.performedAt)}</Text>
-                    </View>
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaLabel}>Intervall (Monate)</Text>
-                      <Text style={styles.metaValue}>{formatNumber(inspection.newInspectionIntervall)}</Text>
-                    </View>
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaLabel}>Entwicklungsstadium</Text>
-                      <Text style={styles.metaValue}>{inspection.developmentalStage || '-'}</Text>
-                    </View>
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaLabel}>Vitalitaet</Text>
-                      <Text style={styles.metaValue}>{formatNumber(inspection.vitality)}</Text>
-                    </View>
-                  </View>
-                  <View style={{ marginBottom: 6 }}>
-                    <Text style={styles.metaLabel}>Beschreibung</Text>
-                    <Text style={styles.paragraph}>
-                      {inspection.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.'}
-                    </Text>
-                  </View>
-                  <View style={{ marginBottom: 6 }}>
-                    <Text style={styles.metaLabel}>Massnahmen</Text>
-                    {measures.length ? (
-                      <View style={styles.chipRow}>
-                        {measures.map((measure) => (
-                          <View key={measure} style={styles.chip}>
-                            <Text style={styles.chipText}>{measure}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    ) : (
-                      <Text style={styles.paragraph}>Keine Massnahmen hinterlegt.</Text>
-                    )}
-                  </View>
-                </>
+              <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Pflegemassnahmen</Text>
+              {measures.length > 0 ? (
+                measures.map((measure, index) => (
+                  <TableRow
+                    key={`${index}-${measure}`}
+                    columns={[
+                      { text: String(index + 1), style: { width: '12%' }, isLabel: true },
+                      { text: measure, style: { width: '88%' } },
+                    ]}
+                  />
+                ))
               ) : (
-                <Text style={styles.smallLabel}>Keine Kontrolle vorhanden.</Text>
+                <TableRow
+                  columns={[
+                    { text: '1', style: { width: '12%' }, isLabel: true },
+                    { text: 'Keine Pflegemassnahmen erfasst.', style: { width: '88%' } },
+                  ]}
+                />
               )}
 
+              <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Befundübersicht</Text>
+              <TableRow
+                header
+                columns={[
+                  { text: 'Bereich', style: styles.notesLabel },
+                  { text: 'Markierungen', style: styles.notesMarkings },
+                  { text: 'Notizen', style: styles.notesText },
+                ]}
+              />
+              {noteRows.length > 0 ? (
+                noteRows.map(([area, notes, markings]) => (
+                  <TableRow
+                    key={area}
+                    columns={[
+                      { text: area, style: styles.notesLabel, isLabel: true },
+                      { text: markings, style: styles.notesMarkings },
+                      { text: notes && String(notes).trim() ? String(notes) : 'Keine Notizen erfasst.', style: styles.notesText },
+                    ]}
+                  />
+                ))
+              ) : (
+                <TableRow
+                  columns={[
+                    { text: 'Kontrolle', style: styles.notesLabel, isLabel: true },
+                    { text: '-', style: styles.notesMarkings },
+                    { text: 'Keine Kontrolle vorhanden.', style: styles.notesText },
+                  ]}
+                />
+              )}
             </View>
           );
         })}

@@ -3,6 +3,8 @@ import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import './styles/apple-theme.css';
+import '@/shared/settings/settingsStore';
 import App from '@/app/App';
 
 createRoot(document.getElementById('root')!).render(

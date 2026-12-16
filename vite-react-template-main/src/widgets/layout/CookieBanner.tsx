@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useT } from '@/shared/i18n';
 
 const STORAGE_KEY = 'bms-cookie-consent';
 
 const CookieBanner: React.FC = () => {
+  const t = useT();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -23,25 +26,30 @@ const CookieBanner: React.FC = () => {
 
   return (
     <div
-      className="position-fixed bottom-0 start-0 end-0 p-3"
+      className="position-fixed bottom-0 start-0 end-0 p-3 cookie-banner"
       style={{ zIndex: 1080, pointerEvents: 'none' }}
     >
       <div
-        className="toast show bg-dark text-white shadow-lg border-0"
+        className="toast show app-cookie-card border-0"
         role="status"
         style={{ pointerEvents: 'auto' }}
       >
         <div className="toast-body d-flex flex-column flex-md-row align-items-md-center gap-3">
           <div>
-            <div className="fw-semibold">Cookies</div>
-            <div className="small text-light">
-              Wir verwenden nur essentielle Cookies, um die Anwendung funktionsfaehig zu halten.
-              Mit Klick auf &quot;Akzeptieren&quot; stimmen Sie dem zu.
+            <div className="fw-semibold">{t('Speicherhinweis')}</div>
+            <div className="small text-muted">
+              {t(
+                'Diese Anwendung verwendet nur technisch erforderliche Browser-Speicherungen für Anmeldestatus, Einstellungen und Hinweisbestätigung. Details finden Sie in der',
+              )}{' '}
+              <Link to="/privacy" className="cookie-banner-link">
+                {t('Datenschutzerklärung')}
+              </Link>
+              .
             </div>
           </div>
           <div className="ms-md-auto d-flex gap-2">
-            <button type="button" className="btn btn-light btn-sm" onClick={accept}>
-              Akzeptieren
+            <button type="button" className="btn btn-success btn-sm" onClick={accept}>
+              {t('Verstanden')}
             </button>
           </div>
         </div>

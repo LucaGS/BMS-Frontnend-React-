@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
+import { storeToken } from '@/shared/lib/auth';
+import { translate as t } from '@/shared/i18n';
+import { openTutorialWelcome } from '@/features/tutorial/tutorialStore';
 
 interface SignupFormData {
   username: string;
@@ -7,7 +11,13 @@ interface SignupFormData {
   password: string;
 }
 
+type AuthLocationState = {
+  from?: string;
+};
+
 const SignupPage: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState<SignupFormData>({
     username: '',
     email: '',
@@ -16,6 +26,7 @@ const SignupPage: React.FC = () => {
   const [correctPasswordCheck, setCorrectPasswordCheck] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const redirectTarget = (location.state as AuthLocationState | undefined)?.from || '/green-areas';
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -30,12 +41,12 @@ const SignupPage: React.FC = () => {
     setSuccess('');
 
     if (!formData.username || !formData.email || !formData.password) {
-      setError('Bitte alle Felder ausfuellen.');
+      setError(t('Bitte alle Felder ausfüllen.'));
       return;
     }
 
     if (formData.password !== correctPasswordCheck) {
-      setError('Die Passwoerter stimmen nicht ueberein.');
+      setError(t('Die Passwörter stimmen nicht überein.'));
       return;
     }
 
@@ -49,16 +60,20 @@ const SignupPage: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Registrierung fehlgeschlagen.');
+        throw new Error(t('Registrierung fehlgeschlagen.'));
       }
 
       const data = await response.json();
 
       if (data.token) {
-        localStorage.setItem('token', data.token);
+        storeToken(data.token);
+        // Neue Konten starten mit der Einführungstour; sie beginnt selbst auf der Startseite.
+        openTutorialWelcome();
+        navigate(redirectTarget, { replace: true });
+        return;
       }
 
-      setSuccess('Registrierung erfolgreich!');
+      setSuccess(t('Registrierung erfolgreich!'));
       setFormData({ username: '', email: '', password: '' });
       setCorrectPasswordCheck('');
     } catch (submitError) {
@@ -66,22 +81,23 @@ const SignupPage: React.FC = () => {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : 'Unbekannter Fehler bei der Registrierung.' + `${API_BASE_URL}/api/Auth/register`,
+          : t('Unbekannter Fehler bei der Registrierung.'),
       );
     }
   };
 
   return (
-    <div className="container py-5">
+    <div className="container py-5 auth-shell">
       <div className="row justify-content-center">
         <div className="col-md-7 col-lg-5">
-          <div className="card shadow-sm border-0">
+          <div className="card border-0 auth-card">
             <div className="card-body p-4 p-lg-5">
-              <h2 className="h3 text-center mb-4">Registrieren</h2>
+              <div className="auth-kicker text-center mb-2">{t('Neues Konto')}</div>
+              <h2 className="h3 text-center mb-4">{t('Registrieren')}</h2>
               <form onSubmit={handleSubmit} noValidate>
                 <div className="mb-3">
                   <label htmlFor="signupUsername" className="form-label">
-                    Benutzername
+                    {t('Benutzername')}
                   </label>
                   <input
                     type="text"
@@ -95,7 +111,7 @@ const SignupPage: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="signupEmail" className="form-label">
-                    E-Mail-Adresse
+                    {t('E-Mail-Adresse')}
                   </label>
                   <input
                     type="email"
@@ -109,7 +125,7 @@ const SignupPage: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label htmlFor="signupPassword" className="form-label">
-                    Passwort
+                    {t('Passwort')}
                   </label>
                   <input
                     type="password"
@@ -123,7 +139,7 @@ const SignupPage: React.FC = () => {
                 </div>
                 <div className="mb-4">
                   <label htmlFor="signupPasswordConfirm" className="form-label">
-                    Passwort bestaetigen
+                    {t('Passwort bestätigen')}
                   </label>
                   <input
                     type="password"
@@ -135,8 +151,8 @@ const SignupPage: React.FC = () => {
                     required
                   />
                 </div>
-                <button type="submit" className="btn btn-success w-100">
-                  Konto erstellen
+                <button type="submit" className="btn btn-success w-100 btn-lg">
+                  {t('Konto erstellen')}
                 </button>
               </form>
               {error && (

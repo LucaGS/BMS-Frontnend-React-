@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderWithRouter, screen, waitFor } from '@/test/test-utils';
+import { act, renderWithRouter, screen, waitFor } from '@/test/test-utils';
 import type { Tree } from '@/features/trees/types';
 
 const inspectionFormSpy = vi.fn();
@@ -39,19 +39,30 @@ const tree: Tree = {
   trunkDiameter3: 0,
 };
 
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const mockApi = (inspectionsResponse: () => Response) =>
+  fetchMock.mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.includes('/api/GreenAreas/GetAll')) {
+      return jsonResponse([{ id: 7, name: 'Stadtpark', latitude: 0, longitude: 0 }]);
+    }
+    return inspectionsResponse();
+  });
+
 describe('TreeDetails', () => {
   beforeEach(() => {
     fetchMock.mockReset();
+    inspectionFormSpy.mockReset();
   });
 
   it('renders placeholder when no tree is selected', () => {
     renderWithRouter(<TreeDetails tree={null} />);
-    expect(
-      screen.getByText(/kein baum ausgewaehlt/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/kein baum ausgewählt/i)).toBeInTheDocument();
   });
 
-  it('loads inspections and renders details for a tree', async () => {
+  it('shows species, number, area and the last inspection in the header area', async () => {
     const inspections = [
       {
         id: 1,
@@ -61,7 +72,7 @@ describe('TreeDetails', () => {
         newInspectionIntervall: 12,
         developmentalStage: 'Jungbaum',
         vitality: 4,
-        description: 'Keine Maengel sichtbar.',
+        description: 'Keine Mängel sichtbar.',
       },
       {
         id: 2,
@@ -71,53 +82,51 @@ describe('TreeDetails', () => {
         newInspectionIntervall: 24,
         developmentalStage: 'Altbaum',
         vitality: 2,
-        description: 'Rueckschnitt empfohlen.',
+        description: 'Rückschnitt empfohlen.',
       },
     ];
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(inspections), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
-    );
+    mockApi(() => jsonResponse(inspections));
 
     renderWithRouter(<TreeDetails tree={tree} />);
 
-    expect(await screen.findByText(/baum verwalten/i)).toBeInTheDocument();
-    expect(screen.getByText(tree.species!)).toBeInTheDocument();
-    expect(await screen.findAllByText(/verkehrssicher/i)).not.toHaveLength(0);
-    expect(screen.getByText(/jungbaum/i)).toBeInTheDocument();
-    expect(screen.getByText(/intervall: 12 tage/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/vitalitaet: 4\/5/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/vitalitaet: 2\/5/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/stammdurchmesser 1/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Eiche' })).toBeInTheDocument();
+    expect(await screen.findByText(/baum nr\. 42 · stadtpark/i)).toBeInTheDocument();
+    expect(screen.getByText(/erstkontrolle offen/i)).toBeInTheDocument();
+    // Letzte Kontrolle zeigt Datum statt interner ID, und zwar die neueste.
+    expect(await screen.findByText(/01\.02\.2024 · nicht verkehrssicher/i)).toBeInTheDocument();
+    expect(screen.getByText('Stammdurchmesser')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /kontrollen \(2\)/i })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: /kontrollen/i }));
+    expect(screen.getByText(/intervall: 24 monate/i)).toBeInTheDocument();
+    expect(screen.getByText(/rückschnitt empfohlen/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: /bilder/i }));
     expect(imageUploaderSpy).toHaveBeenCalledWith(expect.objectContaining({ treeId: tree.id }));
   });
 
   it('shows an error alert when inspections fail to load', async () => {
-    fetchMock.mockResolvedValueOnce(new Response('error', { status: 500 }));
+    mockApi(() => new Response('error', { status: 500 }));
 
-    renderWithRouter(<TreeDetails tree={tree} />);
+    renderWithRouter(<TreeDetails tree={tree} initialView="inspections" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/kontrollen konnten nicht geladen werden/i);
   });
 
-  it('toggles the inspection form visibility', async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } })
-    );
+  it('opens the inspection form from the primary action and updates the due date after saving', async () => {
+    mockApi(() => jsonResponse([]));
 
     renderWithRouter(<TreeDetails tree={tree} />);
 
-    const toggleButton = await screen.findByRole('button', { name: /kontrolle hinzufuegen/i });
     expect(screen.queryByTestId('inspection-form-mock')).not.toBeInTheDocument();
-
-    await userEvent.click(toggleButton);
+    await userEvent.click(screen.getByRole('button', { name: /^kontrolle starten$/i }));
     expect(await screen.findByTestId('inspection-form-mock')).toBeInTheDocument();
 
-    await userEvent.click(toggleButton);
-    await waitFor(() =>
-      expect(screen.queryByTestId('inspection-form-mock')).not.toBeInTheDocument()
-    );
+    const { onInspectionCreated } = inspectionFormSpy.mock.calls[inspectionFormSpy.mock.calls.length - 1][0];
+    act(() => onInspectionCreated({ performedAt: '2024-05-01T12:00', newInspectionIntervall: 12 }));
+
+    await waitFor(() => expect(screen.queryByTestId('inspection-form-mock')).not.toBeInTheDocument());
+    expect(screen.getByText(/kontrolle gespeichert/i)).toBeInTheDocument();
+    expect(screen.getByText(/fällig in 36[45] tagen/i)).toBeInTheDocument();
   });
 });
