@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@/test/test-utils';
+import { render, renderWithRouter, screen } from '@/test/test-utils';
 import HomePage from '../HomePage';
 import AboutPage from '../AboutPage';
 
 describe('HomePage', () => {
   it('renders welcome content', () => {
-    render(<HomePage />);
+    renderWithRouter(<HomePage />);
     expect(
       screen.getByRole('heading', { name: /willkommen im bms-portal/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/verwalten sie baeume und gruenflaechen/i)).toBeInTheDocument();
+    expect(screen.getByText(/verwalten sie bäume und grünflächen/i)).toBeInTheDocument();
   });
 });
 

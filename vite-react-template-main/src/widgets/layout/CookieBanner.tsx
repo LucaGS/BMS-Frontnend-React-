@@ -23,24 +23,24 @@ const CookieBanner: React.FC = () => {
 
   return (
     <div
-      className="position-fixed bottom-0 start-0 end-0 p-3"
+      className="app-cookie position-fixed bottom-0 start-0 end-0 p-3"
       style={{ zIndex: 1080, pointerEvents: 'none' }}
     >
       <div
-        className="toast show bg-dark text-white shadow-lg border-0"
+        className="app-cookie-card"
         role="status"
         style={{ pointerEvents: 'auto' }}
       >
-        <div className="toast-body d-flex flex-column flex-md-row align-items-md-center gap-3">
+        <div className="p-3 d-flex flex-column flex-md-row align-items-md-center gap-3">
           <div>
             <div className="fw-semibold">Cookies</div>
-            <div className="small text-light">
-              Wir verwenden nur essentielle Cookies, um die Anwendung funktionsfaehig zu halten.
+            <div className="small text-muted">
+              Wir verwenden nur essentielle Cookies, um die Anwendung funktionsfähig zu halten.
               Mit Klick auf &quot;Akzeptieren&quot; stimmen Sie dem zu.
             </div>
           </div>
           <div className="ms-md-auto d-flex gap-2">
-            <button type="button" className="btn btn-light btn-sm" onClick={accept}>
+            <button type="button" className="btn btn-success btn-sm" onClick={accept}>
               Akzeptieren
             </button>
           </div>

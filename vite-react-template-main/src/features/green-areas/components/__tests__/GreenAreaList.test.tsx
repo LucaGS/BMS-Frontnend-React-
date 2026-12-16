@@ -32,7 +32,7 @@ describe('GreenAreaList', () => {
 
     renderWithRouter(<GreenAreaList />, { route: '/green-areas', path: '/green-areas' });
 
-    const toggleButton = await screen.findByRole('button', { name: /gruenflaeche hinzufuegen/i });
+    const toggleButton = await screen.findByRole('button', { name: /grünfläche hinzufügen/i });
     await userEvent.click(toggleButton);
 
     expect(screen.getByText(/name der gruenflaeche/i)).toBeInTheDocument();

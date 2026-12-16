@@ -43,11 +43,11 @@ export const getNextInspectionStatus = (value?: string | null): NextInspectionSt
   let relativeLabel: string | null = null;
   const absDays = Math.abs(daysDifference);
   if (absDays === 0) {
-    relativeLabel = isOverdue ? 'Faellig seit heute' : 'Faellig heute';
+    relativeLabel = isOverdue ? 'Fällig seit heute' : 'Fällig heute';
   } else {
     relativeLabel = isOverdue
-      ? `Faellig seit ${absDays} Tag${absDays === 1 ? '' : 'en'}`
-      : `Faellig in ${absDays} Tag${absDays === 1 ? '' : 'en'}`;
+      ? `Fällig seit ${absDays} Tag${absDays === 1 ? '' : 'en'}`
+      : `Fällig in ${absDays} Tag${absDays === 1 ? '' : 'en'}`;
   }
 
   return {

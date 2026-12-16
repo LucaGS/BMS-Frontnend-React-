@@ -1,25 +1,34 @@
 import React from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import {
+  AreaIcon,
+  ChecklistIcon,
+  EllipsisIcon,
+  HomeIcon,
+  TreeIcon,
+  TreeRingsIcon,
+} from '@/shared/ui/icons';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `nav-link${isActive ? ' active fw-semibold' : ''}`;
+  `app-nav-link${isActive ? ' active' : ''}`;
+
+const tabClass = ({ isActive }: { isActive: boolean }) => `app-tab${isActive ? ' active' : ''}`;
+
+const sections = [
+  { to: '/', label: 'Startseite', tabLabel: 'Start', Icon: HomeIcon, end: true },
+  { to: '/trees', label: 'Bäume', tabLabel: 'Bäume', Icon: TreeIcon, end: false },
+  { to: '/green-areas', label: 'Grünflächen', tabLabel: 'Flächen', Icon: AreaIcon, end: false },
+  { to: '/inspections', label: 'Kontrollen', tabLabel: 'Kontrollen', Icon: ChecklistIcon, end: false },
+];
 
 const AppHeader: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const collapseRef = React.useRef<HTMLDivElement | null>(null);
-  const togglerRef = React.useRef<HTMLButtonElement | null>(null);
   const readHasToken = React.useCallback(
     () => typeof window !== 'undefined' && Boolean(localStorage.getItem('token')),
     []
   );
   const [hasToken, setHasToken] = React.useState<boolean>(() => readHasToken());
-
-  const closeNavbar = React.useCallback(() => {
-    if (collapseRef.current?.classList.contains('show')) {
-      togglerRef.current?.click();
-    }
-  }, []);
 
   const handleLogout = React.useCallback(() => {
     if (typeof window === 'undefined') {
@@ -28,8 +37,7 @@ const AppHeader: React.FC = () => {
     localStorage.removeItem('token');
     setHasToken(readHasToken());
     navigate('/');
-    closeNavbar();
-  }, [closeNavbar, navigate, readHasToken]);
+  }, [navigate, readHasToken]);
 
   React.useEffect(() => {
     if (typeof window === 'undefined') {
@@ -45,101 +53,91 @@ const AppHeader: React.FC = () => {
   }, [location, readHasToken]);
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-success shadow-sm">
-      <div className="container">
-        <Link className="navbar-brand fw-bold" to="/">
-          BMS
-        </Link>
-        <button
-          ref={togglerRef}
-          className="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#mainNavbar"
-          aria-controls="mainNavbar"
-          aria-expanded="false"
-          aria-label="Navigation umschalten"
-        >
-          <span className="navbar-toggler-icon" />
-        </button>
-        <div ref={collapseRef} className="collapse navbar-collapse" id="mainNavbar">
-          <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
-            <li className="nav-item">
-              <NavLink to="/" end className={navLinkClass} onClick={closeNavbar}>
-                Startseite
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/trees" className={navLinkClass} onClick={closeNavbar}>
-                Baeume
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/green-areas" className={navLinkClass} onClick={closeNavbar}>
-                Gruenflaechen
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/inspections" className={navLinkClass} onClick={closeNavbar}>
-                Kontrollen
-              </NavLink>
-            </li>
-            <li className="nav-item dropdown">
-              <button
-                className="nav-link dropdown-toggle btn btn-link text-white px-0"
-                id="infoDropdown"
-                data-bs-toggle="dropdown"
-                aria-expanded="false"
-                type="button"
-              >
-                Info
-              </button>
-              <ul className="dropdown-menu" aria-labelledby="infoDropdown">
-                <li>
-                  <NavLink to="/about" className="dropdown-item" onClick={closeNavbar}>
-                    Ueber uns
+    <>
+      <header className="app-navbar">
+        <div className="container d-flex align-items-center gap-3">
+          <Link className="app-brand" to="/">
+            <span className="app-brand-mark">
+              <TreeRingsIcon width={18} height={18} strokeWidth={2} />
+            </span>
+            BMS
+          </Link>
+
+          <nav aria-label="Hauptnavigation" className="d-none d-lg-block mx-auto">
+            <ul className="app-nav">
+              {sections.map(({ to, label, end }) => (
+                <li key={to}>
+                  <NavLink to={to} end={end} className={navLinkClass}>
+                    {label}
                   </NavLink>
                 </li>
-                <li>
-                  <NavLink to="/imprint" className="dropdown-item" onClick={closeNavbar}>
-                    Impressum
-                  </NavLink>
-                </li>
-              </ul>
-            </li>
+              ))}
+            </ul>
+          </nav>
+
+          <ul className="app-nav ms-auto ms-lg-0">
             {hasToken ? (
               <>
-                <li className="nav-item">
-                  <span className="navbar-text text-white-50 small">Eingeloggt</span>
+                <li className="d-none d-lg-block">
+                  <span className="app-account-status">Eingeloggt</span>
                 </li>
-                <li className="nav-item">
-                  <button
-                    type="button"
-                    className="nav-link btn btn-link px-0"
-                    onClick={handleLogout}
-                  >
+                <li>
+                  <button type="button" className="app-nav-link" onClick={handleLogout}>
                     Logout
                   </button>
                 </li>
               </>
             ) : (
               <>
-                <li className="nav-item">
-                  <NavLink to="/login" className={navLinkClass} onClick={closeNavbar}>
+                <li>
+                  <NavLink to="/login" className={navLinkClass}>
                     Login
                   </NavLink>
                 </li>
-                <li className="nav-item">
-                  <NavLink to="/signup" className={navLinkClass} onClick={closeNavbar}>
+                <li>
+                  <NavLink to="/signup" className="app-nav-link app-nav-link-cta">
                     Registrieren
                   </NavLink>
                 </li>
               </>
             )}
+            <li className="dropdown">
+              <button
+                className="app-nav-link app-more-btn px-0"
+                id="infoDropdown"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                aria-label="Info"
+                type="button"
+              >
+                <EllipsisIcon width={22} height={22} />
+              </button>
+              <ul className="dropdown-menu dropdown-menu-end" aria-labelledby="infoDropdown">
+                <li>
+                  <NavLink to="/about" className="dropdown-item">
+                    Über uns
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to="/imprint" className="dropdown-item">
+                    Impressum
+                  </NavLink>
+                </li>
+              </ul>
+            </li>
           </ul>
         </div>
-      </div>
-    </nav>
+      </header>
+
+      <nav className="app-tabbar" aria-label="Bereiche">
+        {sections.map(({ to, tabLabel, Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className={tabClass}>
+            <Icon />
+            <span>{tabLabel}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </>
   );
 };
 

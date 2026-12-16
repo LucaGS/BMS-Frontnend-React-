@@ -44,7 +44,7 @@ const TreeList: React.FC = () => {
         setGreenAreas(Array.isArray(greenAreasData) ? greenAreasData : []);
       } catch (fetchError) {
         console.error('Error fetching trees:', fetchError);
-        setError('Baeume konnten nicht geladen werden.');
+        setError('Bäume konnten nicht geladen werden. Bitte Verbindung prüfen und Seite neu laden.');
       } finally {
         setIsLoading(false);
       }
@@ -70,7 +70,7 @@ const TreeList: React.FC = () => {
 
   const renderContent = () => {
     if (isLoading) {
-      return <p className="text-muted mb-0">Baeume werden geladen...</p>;
+      return <p className="text-muted mb-0">Bäume werden geladen …</p>;
     }
 
     if (error) {
@@ -82,20 +82,20 @@ const TreeList: React.FC = () => {
     }
 
     if (trees.length === 0) {
-      return <p className="text-muted mb-0">Noch keine Baeume vorhanden.</p>;
+      return <div className="card"><div className="card-body p-5 text-center text-muted">Noch keine Bäume vorhanden. Legen Sie Bäume in einer Grünfläche an.</div></div>;
     }
 
     if (filteredTrees.length === 0) {
-      return <p className="text-muted mb-0">Keine Treffer fuer die aktuelle Suche/Filter.</p>;
+      return <p className="text-muted mb-0">Keine Treffer für diese Suche.</p>;
     }
 
     return (
-      <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+      <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
         {filteredTrees.map((tree) => {
           const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
           const nextInspectionLabel = nextInspectionStatus.hasValue
             ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
-            : 'Keine naechste Kontrolle';
+            : 'Keine Kontrolle geplant';
 
           return (
             <div className="col" key={tree.id}>
@@ -104,26 +104,26 @@ const TreeList: React.FC = () => {
                 className="click-card w-100 text-start"
                 onClick={() => handleOpenTree(tree)}
               >
-                <div
-                  className={`card h-100 shadow-sm border-0 ${
-                    nextInspectionStatus.isOverdue ? 'border border-danger' : ''
-                  }`}
-                >
-                  <div className="card-body">
-                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                      <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
+                <div className="card h-100">
+                  <div className="card-body p-3 p-md-4">
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <span className="text-muted small fw-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>
                         Nr. {tree.number ?? tree.id}
                       </span>
                       <span
-                        className={`badge ${
-                          nextInspectionStatus.isOverdue ? 'bg-danger text-white' : 'text-bg-light border'
+                        className={`app-status${
+                          nextInspectionStatus.isOverdue
+                            ? ' app-status--overdue'
+                            : nextInspectionStatus.hasValue
+                              ? ''
+                              : ' app-status--none'
                         }`}
                         title={nextInspectionStatus.label}
                       >
                         {nextInspectionLabel}
                       </span>
                     </div>
-                    <h2 className="h6 fw-semibold mb-1">{tree.species || 'Unbekannte Art'}</h2>
+                    <h2 className="h6 mb-1">{tree.species || 'Unbekannte Art'}</h2>
                     <p className="text-muted small mb-0">
                       {tree.crownDiameterMeters
                         ? `Kronendurchmesser ${tree.crownDiameterMeters} m`
@@ -141,48 +141,45 @@ const TreeList: React.FC = () => {
 
   return (
     <section>
-      <div className="card shadow-sm border-0">
-        <div className="card-body p-4">
-          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-            <div>
-              <div className="text-uppercase text-muted small fw-semibold">Baeume</div>
-              <h1 className="h4 mb-0">Baumliste</h1>
-              <p className="text-muted mb-0">Waehlen Sie einen Baum, um Details und Kontrollen zu oeffnen.</p>
-            </div>
-            <div className="badge text-bg-light">
-              {filteredTrees.length}/{trees.length} {trees.length === 1 ? 'Baum' : 'Baeume'}
-            </div>
-          </div>
+      <header className="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+        <div>
+          <h1 className="app-page-title mb-1">Bäume</h1>
+          <p className="text-muted mb-0">Wählen Sie einen Baum, um Details und Kontrollen zu öffnen.</p>
+        </div>
+        <span className="text-muted small fw-semibold" style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {filteredTrees.length} von {trees.length} {trees.length === 1 ? 'Baum' : 'Bäumen'}
+        </span>
+      </header>
 
-          <div className="row g-2 mb-3">
-            <div className="col-12 col-md-4">
-              <input
-                type="search"
-                className="form-control"
-                placeholder="Suche nach Nummer oder Art"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </div>
-            <div className="col-12 col-md-4">
-              <select
-                className="form-select"
-                value={selectedGreenAreaId}
-                onChange={(event) => setSelectedGreenAreaId(event.target.value)}
-              >
-                <option value="all">Alle Gruenflaechen</option>
-                {greenAreas.map((area) => (
-                  <option key={area.id} value={area.id}>
-                    {area.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {renderContent()}
+      <div className="row g-2 mb-4">
+        <div className="col-12 col-md-6 col-lg-5">
+          <input
+            type="search"
+            className="form-control"
+            placeholder="Suche nach Nummer oder Art"
+            aria-label="Bäume durchsuchen"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+          />
+        </div>
+        <div className="col-12 col-md-6 col-lg-4">
+          <select
+            className="form-select"
+            aria-label="Nach Grünfläche filtern"
+            value={selectedGreenAreaId}
+            onChange={(event) => setSelectedGreenAreaId(event.target.value)}
+          >
+            <option value="all">Alle Grünflächen</option>
+            {greenAreas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
+
+      {renderContent()}
     </section>
   );
 };

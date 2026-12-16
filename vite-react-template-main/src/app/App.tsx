@@ -114,9 +114,9 @@ const RoutedTreeDetails: React.FC = () => {
 
 const App: React.FC = () => (
   <BrowserRouter>
-    <div className="d-flex flex-column min-vh-100 bg-light">
+    <div className="app-shell d-flex flex-column min-vh-100">
       <AppHeader />
-      <main className="flex-grow-1 py-4">
+      <main className="app-main flex-grow-1 pt-4">
         <div className="container">
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -133,8 +133,8 @@ const App: React.FC = () => (
           </Routes>
         </div>
       </main>
-      <footer className="bg-dark text-white text-center py-3 mt-auto">
-        <small>&copy; {new Date().getFullYear()} BMS</small>
+      <footer className="app-footer text-center py-4 mt-auto">
+        <small>&copy; {new Date().getFullYear()} BMS · Baummanagement</small>
       </footer>
       <CookieBanner />
     </div>
