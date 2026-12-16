@@ -27,6 +27,10 @@ export const getNextInspectionStatus = (value?: string | null, language?: Langua
   }
 
   const parsed = new Date(value);
+  // Das Backend liefert fuer noch nie kontrollierte Baeume das Default-Datum 0001-01-01.
+  if (!Number.isNaN(parsed.valueOf()) && parsed.getFullYear() < 1900) {
+    return getNextInspectionStatus(null, language);
+  }
   if (Number.isNaN(parsed.valueOf())) {
     return {
       label: value,

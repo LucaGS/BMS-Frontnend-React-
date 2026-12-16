@@ -322,7 +322,7 @@ const InspectionDetails: React.FC = () => {
               </div>
 
               <div className="mb-4">
-                <div className="text-muted small mb-1">{t('Beschreibung / Massnahmen')}</div>
+                <div className="text-muted small mb-1">{t('Beschreibung / Maßnahmen')}</div>
                 <div className="border rounded-3 p-3 bg-white shadow-sm">
                   {inspection.description?.trim() ? (
                     <p className="mb-0">{inspection.description}</p>

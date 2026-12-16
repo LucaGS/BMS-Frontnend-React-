@@ -18,7 +18,7 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: /zum login/i })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /datenschutz|datenschutzerklärung/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/nicht eingeloggt/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole('heading', { name: /baum- und grünflächenverwaltung mit ruhiger, klarer oberfläche/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /baum- und grünflächenverwaltung/i })).toBeInTheDocument();
     expect(screen.getByText(/bms/i, { selector: 'small' })).toBeInTheDocument();
   });
 

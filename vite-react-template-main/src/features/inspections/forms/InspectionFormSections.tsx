@@ -83,7 +83,6 @@ type InspectionSectionProps<T extends { notes: string }> = {
 export function InspectionSection<T extends { notes: string }>({
   sectionKey,
   title,
-  badge,
   description,
   notesId,
   notesLabel,
@@ -95,6 +94,7 @@ export function InspectionSection<T extends { notes: string }>({
   onToggle,
   isSubmitting,
 }: InspectionSectionProps<T>) {
+  const checkedCount = items.filter(({ key }) => Boolean(state[key])).length;
   return (
     <div className="col-12">
       <div className="border rounded-3 p-3 bg-light">
@@ -104,7 +104,11 @@ export function InspectionSection<T extends { notes: string }>({
             <small className="text-muted">{description}</small>
           </div>
           <div className="d-flex align-items-center gap-2">
-            <span className="badge text-bg-secondary text-uppercase">{badge}</span>
+            {checkedCount > 0 && (
+              <span className="badge rounded-pill text-bg-warning" aria-label={t('{count} Befunde markiert', { count: checkedCount })}>
+                {t('{count} markiert', { count: checkedCount })}
+              </span>
+            )}
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary"

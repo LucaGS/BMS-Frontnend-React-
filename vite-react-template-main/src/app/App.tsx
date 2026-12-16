@@ -21,6 +21,7 @@ const TreeDetails = React.lazy(() => import('@/features/trees/components/TreeDet
 const InspectionDetails = React.lazy(() => import('@/features/inspections/components/InspectionDetails'));
 const InspectionListPage = React.lazy(() => import('@/features/inspections/pages/InspectionListPage'));
 const GreenAreaList = React.lazy(() => import('@/features/green-areas/components/GreenAreaList'));
+const DashboardPage = React.lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const GreenAreaDetails = React.lazy(() => import('@/features/green-areas/components/GreenAreaDetails'));
 
 type LocationState = {
@@ -264,11 +265,25 @@ const AppShell: React.FC = () => {
         <div className="container app-container">
           {/* key: beim Sprachwechsel alle Seiten neu aufbauen, damit jeder Text sofort umschaltet. */}
           <Routes key={language}>
-            <Route path="/" element={<HomePage />} />
+            <Route
+              path="/"
+              element={
+                authStatus === 'authenticated' ? (
+                  <Suspense fallback={<RouteFallback />}>
+                    <DashboardPage />
+                  </Suspense>
+                ) : (
+                  <HomePage />
+                )
+              }
+            />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/imprint" element={<ImprintPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route
+              path="/settings"
+              element={<SettingsPage isAuthenticated={authStatus === 'authenticated'} onLogout={handleLogout} />}
+            />
             <Route
               path="/trees"
               element={
