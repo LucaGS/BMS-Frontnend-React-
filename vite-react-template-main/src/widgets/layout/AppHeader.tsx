@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { TreeRingsIcon } from '@/shared/ui/icons';
 
 type AppHeaderProps = {
   authStatus?: 'checking' | 'authenticated' | 'unauthenticated';
@@ -49,6 +50,9 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
     <nav className="navbar navbar-expand-lg site-header">
       <div className="container">
         <Link className="navbar-brand fw-semibold" to="/">
+          <span className="app-brand-mark">
+            <TreeRingsIcon width={18} height={18} strokeWidth={2} />
+          </span>
           BMS
         </Link>
         <button

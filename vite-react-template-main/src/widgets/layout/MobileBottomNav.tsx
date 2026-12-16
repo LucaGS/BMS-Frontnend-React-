@@ -1,12 +1,13 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { AreaIcon, ChecklistIcon, EllipsisIcon, HomeIcon, TreeIcon } from '@/shared/ui/icons';
 
 const navItems = [
-  { to: '/', label: 'Start', end: true },
-  { to: '/trees', label: 'Bäume' },
-  { to: '/green-areas', label: 'Flächen' },
-  { to: '/inspections', label: 'Kontrollen' },
-  { to: '/about', label: 'Mehr' },
+  { to: '/', label: 'Start', end: true, Icon: HomeIcon },
+  { to: '/trees', label: 'Bäume', Icon: TreeIcon },
+  { to: '/green-areas', label: 'Flächen', Icon: AreaIcon },
+  { to: '/inspections', label: 'Kontrollen', Icon: ChecklistIcon },
+  { to: '/about', label: 'Mehr', Icon: EllipsisIcon },
 ];
 
 const createNavClass = ({ isActive }: { isActive: boolean }) =>
@@ -18,7 +19,8 @@ const MobileBottomNav: React.FC = () => (
       {navItems.map((item) => (
         <li key={item.to} className="mobile-bottom-nav__item">
           <NavLink to={item.to} end={item.end} className={createNavClass}>
-            {item.label}
+            <item.Icon />
+            <span>{item.label}</span>
           </NavLink>
         </li>
       ))}

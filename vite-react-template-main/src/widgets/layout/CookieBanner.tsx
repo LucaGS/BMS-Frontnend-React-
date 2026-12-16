@@ -28,14 +28,14 @@ const CookieBanner: React.FC = () => {
       style={{ zIndex: 1080, pointerEvents: 'none' }}
     >
       <div
-        className="toast show bg-dark text-white shadow-lg border-0"
+        className="toast show app-cookie-card border-0"
         role="status"
         style={{ pointerEvents: 'auto' }}
       >
         <div className="toast-body d-flex flex-column flex-md-row align-items-md-center gap-3">
           <div>
             <div className="fw-semibold">Speicherhinweis</div>
-            <div className="small text-light">
+            <div className="small text-muted">
               Diese Anwendung verwendet nur technisch erforderliche Browser-Speicherungen für Anmeldestatus und
               Hinweisbestätigung. Details finden Sie in der{' '}
               <Link to="/privacy" className="cookie-banner-link">
@@ -45,7 +45,7 @@ const CookieBanner: React.FC = () => {
             </div>
           </div>
           <div className="ms-md-auto d-flex gap-2">
-            <button type="button" className="btn btn-light btn-sm" onClick={accept}>
+            <button type="button" className="btn btn-success btn-sm" onClick={accept}>
               Verstanden
             </button>
           </div>
