@@ -11,6 +11,10 @@ import {
   stemBaseCheckboxes,
   trunkCheckboxes,
 } from '@/features/inspections/forms/inspectionFormConfig';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
+import { authFetch } from '@/shared/lib/auth';
+import { mapMeasuresFromApi, type ArboriculturalMeasure } from '@/entities/arboriculturalMeasure';
+import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 
 type InspectionDetail = Inspection & {
   crownInspection?: Partial<CrownInspectionState>;
@@ -21,11 +25,7 @@ type InspectionDetail = Inspection & {
 type LocationState = { inspection?: Inspection; tree?: Tree | null };
 
 const toDateLabel = (value: string) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) {
-    return value;
-  }
-  return date.toLocaleString();
+  return formatDateDisplay(value, value);
 };
 
 const InspectionDetails: React.FC = () => {
@@ -38,6 +38,7 @@ const InspectionDetails: React.FC = () => {
   const [inspection, setInspection] = useState<InspectionDetail | null>(initialInspection);
   const [isLoading, setIsLoading] = useState(!initialInspection);
   const [error, setError] = useState<string | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const tree = state?.tree;
 
@@ -63,11 +64,7 @@ const InspectionDetails: React.FC = () => {
       setError(null);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/api/Inspections/${inspectionId}`, {
-          headers: {
-            Authorization: `bearer ${localStorage.getItem('token') || ''}`,
-          },
-        });
+        const response = await authFetch(`${API_BASE_URL}/api/Inspections/${inspectionId}`);
 
         if (!response.ok) {
           throw new Error('Failed to load inspection.');
@@ -115,6 +112,63 @@ const InspectionDetails: React.FC = () => {
       : dateLabel;
   }, [inspection]);
 
+  const exportFileName = useMemo(() => {
+    const parts = [
+      'kontrolle',
+      tree?.number ? `baum-${tree.number}` : undefined,
+      inspection ? toDateLabel(inspection.performedAt) : undefined,
+    ].filter(Boolean).join('-');
+
+    return `${createExportFileSlug(parts, 'kontrolle')}-${createExportDateStamp()}.pdf`;
+  }, [inspection, tree?.number]);
+
+  const handleDownloadPdf = async () => {
+    if (!inspection) {
+      return;
+    }
+
+    setIsExportingPdf(true);
+    setError(null);
+
+    try {
+      const [{ pdf }, { default: InspectionPdfDocument }] = await Promise.all([
+        import('@react-pdf/renderer'),
+        import('./InspectionPdfDocument'),
+      ]);
+
+      let measures: ArboriculturalMeasure[] = [];
+      if ((inspection.arboriculturalMeasureIds ?? []).length > 0) {
+        const response = await authFetch(`${API_BASE_URL}/api/ArboriculturalMeasures/GetAll`);
+        if (!response.ok) {
+          throw new Error('Maßnahmen konnten nicht geladen werden.');
+        }
+        const data = await response.json();
+        measures = mapMeasuresFromApi(data);
+      }
+
+      const blob = await pdf(
+        <InspectionPdfDocument
+          inspection={inspection}
+          title={inspectionTitle}
+          tree={tree}
+          measures={measures}
+        />,
+      ).toBlob();
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = exportFileName;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    } catch (exportError) {
+      console.error('Error exporting inspection PDF:', exportError);
+      setError('PDF-Export der Kontrolle fehlgeschlagen.');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   const renderBadgeList = <T extends Record<string, any>>(
     title: string,
     items: { key: keyof T; label: string }[],
@@ -133,7 +187,7 @@ const InspectionDetails: React.FC = () => {
             ))}
           </div>
         ) : (
-          <span className="text-muted small">Keine Auffaelligkeiten markiert.</span>
+          <span className="text-muted small">Keine Auffälligkeiten markiert.</span>
         )}
       </div>
     );
@@ -165,7 +219,7 @@ const InspectionDetails: React.FC = () => {
   if (!inspectionId) {
     return (
       <section>
-        <div className="alert alert-warning">Keine Kontrolle ausgewaehlt.</div>
+        <div className="alert alert-warning">Keine Kontrolle ausgewählt.</div>
       </section>
     );
   }
@@ -223,6 +277,16 @@ const InspectionDetails: React.FC = () => {
               </div>
             </div>
             <div className="d-flex align-items-center gap-2">
+              {inspection && (
+                <button
+                  type="button"
+                  className="btn btn-outline-primary btn-sm"
+                  onClick={handleDownloadPdf}
+                  disabled={isExportingPdf}
+                >
+                  {isExportingPdf ? 'Erzeuge PDF...' : 'Kontrolle als PDF'}
+                </button>
+              )}
               {inspection?.treeId && (
                 <Link
                   to={`/trees/${inspection.treeId}`}
@@ -233,7 +297,7 @@ const InspectionDetails: React.FC = () => {
                 </Link>
               )}
               <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => navigate(-1)}>
-                Zurueck
+                Zurück
               </button>
             </div>
           </div>
@@ -245,7 +309,7 @@ const InspectionDetails: React.FC = () => {
                   { label: 'Datum', value: toDateLabel(inspection.performedAt) },
                   { label: 'Intervall Monate', value: inspection.newInspectionIntervall },
                   { label: 'Entwicklungsstadium', value: inspection.developmentalStage || '-' },
-                  { label: 'Vitalitaet', value: `${inspection.vitality}/5` },
+                  { label: 'Vitalität', value: inspection.vitality || '-' },
                 ].map(({ label, value }) => (
                   <div className="col-12 col-sm-6 col-lg-4" key={label}>
                     <div className="border rounded-3 px-3 py-2 h-100 bg-light">

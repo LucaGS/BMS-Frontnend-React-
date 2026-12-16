@@ -1,18 +1,25 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
+import { storeToken } from '@/shared/lib/auth';
+
+type AuthLocationState = {
+  from?: string;
+};
 
 const LoginPage: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const redirectTarget = (location.state as AuthLocationState | undefined)?.from || '/green-areas';
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
       setError('');
-      setSuccess(false);
       const response = await fetch(`${API_BASE_URL}/api/Auth/Login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -20,30 +27,30 @@ const LoginPage: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Login fehlgeschlagen. Bitte Zugangsdaten pruefen.');
+        throw new Error('Login fehlgeschlagen. Bitte Zugangsdaten prüfen.');
       }
 
       const data = await response.json();
 
       if (data.token) {
-        localStorage.setItem('token', data.token);
-        setSuccess(true);
+        storeToken(data.token);
+        navigate(redirectTarget, { replace: true });
       } else {
-        throw new Error('Login erfolgreich, aber Rueckmeldung fehlt.');
+        throw new Error('Login erfolgreich, aber Rückmeldung fehlt.');
       }
     } catch (submitError) {
       console.error('Error during login:', submitError);
-      setSuccess(false);
       setError(submitError instanceof Error ? submitError.message : 'Unbekannter Fehler');
     }
   };
 
   return (
-    <div className="container py-5">
+    <div className="container py-5 auth-shell">
       <div className="row justify-content-center">
         <div className="col-md-6 col-lg-5">
-          <div className="card shadow-sm border-0">
+          <div className="card border-0 auth-card">
             <div className="card-body p-4 p-lg-5">
+              <div className="auth-kicker text-center mb-2">Sicher anmelden</div>
               <h2 className="h3 mb-4 text-center">Login</h2>
               <form onSubmit={handleSubmit}>
                 <div className="mb-3">
@@ -87,18 +94,13 @@ const LoginPage: React.FC = () => {
                     required
                   />
                 </div>
-                <button type="submit" className="btn btn-success w-100">
+                <button type="submit" className="btn btn-success w-100 btn-lg">
                   Einloggen
                 </button>
               </form>
               {error && (
                 <div className="alert alert-danger mt-4 mb-0" role="alert">
                   {error}
-                </div>
-              )}
-              {success && (
-                <div className="alert alert-success mt-4 mb-0" role="alert">
-                  Erfolgreich eingeloggt.
                 </div>
               )}
             </div>

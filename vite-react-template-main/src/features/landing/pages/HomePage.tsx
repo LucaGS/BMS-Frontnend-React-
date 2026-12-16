@@ -3,52 +3,76 @@ import { Link } from 'react-router-dom';
 
 const steps = [
   {
-    title: 'Anmelden',
-    text: 'Konto anlegen oder mit Ihren Zugangsdaten einloggen.',
-    action: 'Zum Login',
-    to: '/login',
+    title: '1. Anmelden',
+    text: 'Über Login registrieren oder anmelden.',
+    action: 'Login',
   },
   {
-    title: 'Bäume & Grünflächen sichten',
-    text: 'Listen öffnen, Details ansehen und Fotos zu jedem Baum hochladen.',
-    action: 'Bäume öffnen',
-    to: '/trees',
+    title: '2. Bäume & Grünflächen sichten',
+    text: 'Listen öffnen, Details anzeigen, Bilder hochladen.',
+    action: 'Bäume',
   },
   {
-    title: 'Kontrolle erfassen',
-    text: 'Im Baum-Detail eine Kontrolle hinzufügen: Datum, Intervall, Verkehrssicherheit, Vitalität und Schadensbewertung erfassen.',
-    action: 'Zu den Kontrollen',
-    to: '/inspections',
+    title: '3. Kontrolle erfassen',
+    text: 'Im Baum-Detail “Kontrolle hinzufügen”: Datum, Intervall, Verkehrssicherheit, Vitalität, Slider (Schädigungsgrad, Standfestigkeit, Bruchsicherheit) ausfüllen und speichern.',
+    action: 'Neue Kontrolle',
   },
 ];
 
 const HomePage: React.FC = () => (
-  <section>
-    <header className="app-hero">
-      <div className="app-eyebrow mb-2">Baumkontrolle</div>
-      <h1 className="app-hero-title mb-3">Willkommen im BMS-Portal</h1>
-      <p className="app-hero-lead mb-0">Verwalten Sie Bäume und Grünflächen – vom Standort bis zur nächsten Kontrolle.</p>
-    </header>
-
-    <h2 className="h6 text-muted mb-3">So geht&apos;s</h2>
-    <ol className="row g-3 list-unstyled mb-5">
-      {steps.map((step, index) => (
-        <li key={step.title} className="col-md-4">
-          <div className="card h-100">
-            <div className="card-body p-4 d-flex flex-column">
-              <span className="app-step-number mb-3" aria-hidden="true">
-                {index + 1}
-              </span>
-              <h3 className="h6 mb-2">{step.title}</h3>
-              <p className="text-muted small flex-grow-1 mb-3">{step.text}</p>
-              <Link to={step.to} className="fw-semibold text-decoration-none small">
-                {step.action} ›
+  <section className="apple-home py-4 py-lg-5">
+    <div className="apple-hero card border-0 mb-4 mb-lg-5 overflow-hidden">
+      <div className="card-body p-4 p-lg-5">
+        <div className="row align-items-center g-4">
+          <div className="col-lg-7 text-start">
+            <div className="apple-kicker mb-3">BMS </div>
+            <h1 className="display-4 fw-semibold mb-3">Baum- und Grünflächenverwaltung </h1>
+            <p className="lead text-muted mb-4">
+              Verwalten Sie Bäume, Kontrollen und Grünflächen in einer Oberfläche.
+            </p>
+            <div className="d-flex flex-wrap gap-3">
+              <Link to="/trees" className="btn btn-success btn-lg px-4">
+                Zu den Bäumen
+              </Link>
+              <Link to="/green-areas" className="btn btn-outline-secondary btn-lg px-4">
+                Grünflächen öffnen
               </Link>
             </div>
           </div>
-        </li>
+          <div className="col-lg-5">
+            <div className="apple-hero-panel p-3 p-lg-4">
+              <div className="apple-hero-panel__title mb-3">Schneller Arbeitsfluss</div>
+              <div className="apple-stat-row">
+                <span>Erfassen</span>
+                <strong>Kontrollen mit Befunden</strong>
+              </div>
+              <div className="apple-stat-row">
+                <span>Dokumentieren</span>
+                <strong>Bilder, Maße, Standorte</strong>
+              </div>
+              <div className="apple-stat-row">
+                <span>Exportieren</span>
+                <strong>PDFs für Außendienst und Archiv</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div className="row g-4">
+      {steps.map((step) => (
+        <div key={step.title} className="col-md-4">
+          <div className="card h-100 border-0 apple-step-card">
+            <div className="card-body d-flex flex-column">
+              <div className="apple-step-index mb-3">{step.title}</div>
+              <p className="text-muted flex-grow-1">{step.text}</p>
+              <span className="badge bg-success align-self-start px-3 py-2">{step.action}</span>
+            </div>
+          </div>
+        </div>
       ))}
-    </ol>
+    </div>
   </section>
 );
 

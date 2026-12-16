@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter, screen, waitFor } from '@/test/test-utils';
 import type { Tree } from '@/features/trees/types';
+import { normalizeVitality } from '@/entities/inspection';
 
 const inspectionFormSpy = vi.fn();
 const imageUploaderSpy = vi.fn();
@@ -47,11 +48,13 @@ describe('TreeDetails', () => {
   it('renders placeholder when no tree is selected', () => {
     renderWithRouter(<TreeDetails tree={null} />);
     expect(
-      screen.getByText(/kein baum ausgewaehlt/i)
+      screen.getByText(/kein baum ausgewählt/i)
     ).toBeInTheDocument();
   });
 
   it('loads inspections and renders details for a tree', async () => {
+    const vitalityLabelStrong = normalizeVitality(4);
+    const vitalityLabelWeak = normalizeVitality(2);
     const inspections = [
       {
         id: 1,
@@ -61,7 +64,7 @@ describe('TreeDetails', () => {
         newInspectionIntervall: 12,
         developmentalStage: 'Jungbaum',
         vitality: 4,
-        description: 'Keine Maengel sichtbar.',
+        description: 'Keine Mängel sichtbar.',
       },
       {
         id: 2,
@@ -71,7 +74,7 @@ describe('TreeDetails', () => {
         newInspectionIntervall: 24,
         developmentalStage: 'Altbaum',
         vitality: 2,
-        description: 'Rueckschnitt empfohlen.',
+        description: 'Rückschnitt empfohlen.',
       },
     ];
     fetchMock.mockResolvedValueOnce(
@@ -88,8 +91,8 @@ describe('TreeDetails', () => {
     expect(await screen.findAllByText(/verkehrssicher/i)).not.toHaveLength(0);
     expect(screen.getByText(/jungbaum/i)).toBeInTheDocument();
     expect(screen.getByText(/intervall: 12 tage/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/vitalitaet: 4\/5/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/vitalitaet: 2\/5/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(new RegExp(`Vitalität: ${vitalityLabelStrong}`, 'i')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(new RegExp(`Vitalität: ${vitalityLabelWeak}`, 'i')).length).toBeGreaterThan(0);
     expect(screen.getByText(/stammdurchmesser 1/i)).toBeInTheDocument();
     expect(imageUploaderSpy).toHaveBeenCalledWith(expect.objectContaining({ treeId: tree.id }));
   });
@@ -109,7 +112,7 @@ describe('TreeDetails', () => {
 
     renderWithRouter(<TreeDetails tree={tree} />);
 
-    const toggleButton = await screen.findByRole('button', { name: /kontrolle hinzufuegen/i });
+    const toggleButton = await screen.findByRole('button', { name: /kontrolle hinzufügen/i });
     expect(screen.queryByTestId('inspection-form-mock')).not.toBeInTheDocument();
 
     await userEvent.click(toggleButton);

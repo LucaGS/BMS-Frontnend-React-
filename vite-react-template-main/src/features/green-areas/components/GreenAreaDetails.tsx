@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { pdf } from '@react-pdf/renderer';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { mapInspectionFromApi } from '@/features/inspections';
 import { mapTreesFromApi, type Tree } from '@/features/trees/types';
@@ -8,14 +7,15 @@ import TreeForm from '@/features/trees/forms/TreeForm';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import GreenAreaMap from '../maps/GreenAreaMap';
 import type { GreenArea } from '@/features/green-areas/types';
-import {
-  GreenAreaMapPrint,
-  type LastInspectionDetail,
-  type TreeInspectionExport,
-} from './GreenAreaPdfDocument';
-import GreenAreaDataPdfDocument from './GreenAreaDataPdfDocument';
+import type { LastInspectionDetail, TreeInspectionExport } from './GreenAreaPdfDocument';
 import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
 import { mapMeasuresFromApi, type ArboriculturalMeasure } from '@/entities/arboriculturalMeasure';
+import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
+import { formatDateDisplay } from '../../../shared/lib/dateFormatting';
+import AppModal from '@/shared/components/AppModal';
+import AppBottomSheet from '@/shared/components/AppBottomSheet';
+import { authFetch } from '@/shared/lib/auth';
+import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 
 type GreenAreaRouteParams = {
   greenAreaId: string;
@@ -29,6 +29,11 @@ type GreenAreaLocationState = {
 
 const DEFAULT_GREEN_AREA_CENTER: [number, number] = [49.659, 9.9962];
 
+const LazyGreenAreaMapPrint = React.lazy(async () => {
+  const module = await import('./GreenAreaPdfDocument');
+  return { default: module.GreenAreaMapPrint };
+});
+
 const deriveCenterFromState = (state?: GreenAreaLocationState): [number, number] | null => {
   if (typeof state?.latitude === 'number' && typeof state?.longitude === 'number') {
     return [state.latitude, state.longitude];
@@ -36,10 +41,8 @@ const deriveCenterFromState = (state?: GreenAreaLocationState): [number, number]
   return null;
 };
 
-const formatCoordinate = (value?: number | null) =>
-  typeof value === 'number' && !Number.isNaN(value) ? value.toFixed(5) : 'n/v';
-
 const GreenAreaDetails: React.FC = () => {
+  const TOAST_AUTO_DISMISS_MS = 2800;
   const navigate = useNavigate();
   const location = useLocation();
   const locationState = location.state as GreenAreaLocationState | undefined;
@@ -48,10 +51,12 @@ const GreenAreaDetails: React.FC = () => {
   const [trees, setTrees] = useState<Tree[]>([]);
   const [inspectionLookup, setInspectionLookup] = useState<Record<number, LastInspectionDetail | null>>({});
   const [showTreeForm, setShowTreeForm] = useState(false);
-  const [showMap, setShowMap] = useState(false);
+  const [activeView, setActiveView] = useState<'trees' | 'map'>('trees');
+  const [showActionSheet, setShowActionSheet] = useState(false);
   const [isGeneratingMapPrint, setIsGeneratingMapPrint] = useState(false);
   const [isGeneratingDataPdf, setIsGeneratingDataPdf] = useState(false);
   const [showMapPrint, setShowMapPrint] = useState(false);
+  const [toast, setToast] = useState<{ id: number; kind: 'success' | 'error'; text: string } | null>(null);
   const [mapPrintData, setMapPrintData] = useState<{
     entries: TreeInspectionExport[];
     centerLabel: string;
@@ -63,12 +68,21 @@ const GreenAreaDetails: React.FC = () => {
   const [editAreaMode, setEditAreaMode] = useState(false);
   const [editAreaSaving, setEditAreaSaving] = useState(false);
   const [editAreaError, setEditAreaError] = useState<string | null>(null);
+  const [showDeleteAreaConfirm, setShowDeleteAreaConfirm] = useState(false);
   const [showAreaLocationPicker, setShowAreaLocationPicker] = useState(false);
+  const previousDocumentTitleRef = useRef<string | null>(null);
   const [areaDraft, setAreaDraft] = useState<{ name: string; latitude: string; longitude: string }>({
     name: greenAreaName ?? '',
     latitude: '',
     longitude: '',
   });
+  const exportSlug = useMemo(
+    () => createExportFileSlug(currentGreenArea?.name ?? greenAreaName, 'gruenflaeche'),
+    [currentGreenArea?.name, greenAreaName],
+  );
+  const exportDateStamp = useMemo(() => createExportDateStamp(), []);
+  const reportFileName = `baumbericht-${exportSlug}-${exportDateStamp}.pdf`;
+  const mapPrintTitle = `kartenuebersicht-${exportSlug}-${exportDateStamp}`;
 
   const fetchLatestInspections = useCallback(
     async (currentTrees: Tree[]): Promise<Record<number, LastInspectionDetail | null>> => {
@@ -76,7 +90,6 @@ const GreenAreaDetails: React.FC = () => {
         return {};
       }
 
-      const token = localStorage.getItem('token') || '';
       const results = await Promise.all(
         currentTrees.map(async (tree) => {
           if (!tree.lastInspectionId) {
@@ -84,11 +97,7 @@ const GreenAreaDetails: React.FC = () => {
           }
 
           try {
-            const response = await fetch(`${API_BASE_URL}/api/Inspections/${tree.lastInspectionId}`, {
-              headers: {
-                Authorization: `bearer ${token}`,
-              },
-            });
+            const response = await authFetch(`${API_BASE_URL}/api/Inspections/${tree.lastInspectionId}`);
 
             if (!response.ok) {
               throw new Error('Failed to load last inspection.');
@@ -122,11 +131,7 @@ const GreenAreaDetails: React.FC = () => {
   );
 
   const fetchMeasuresLookup = useCallback(async (): Promise<Record<number, ArboriculturalMeasure>> => {
-    const response = await fetch(`${API_BASE_URL}/api/ArboriculturalMeasures/GetAll`, {
-      headers: {
-        Authorization: `bearer ${localStorage.getItem('token') || ''}`,
-      },
-    });
+    const response = await authFetch(`${API_BASE_URL}/api/ArboriculturalMeasures/GetAll`);
     if (!response.ok) {
       throw new Error('Failed to load measures for export.');
     }
@@ -140,15 +145,11 @@ const GreenAreaDetails: React.FC = () => {
 
   const fetchTrees = useCallback(async () => {
     if (!greenAreaId) {
-      setError('Keine Gruenflaeche ausgewaehlt.');
+      setError('Keine Grünfläche ausgewählt.');
       return;
     }
     try {
-      const response = await fetch(`${API_BASE_URL}/api/Trees/GetByGreenAreaId/${greenAreaId}`, {
-        headers: {
-          Authorization: `bearer ${localStorage.getItem('token') || ''}`,
-        },
-      });
+      const response = await authFetch(`${API_BASE_URL}/api/Trees/GetByGreenAreaId/${greenAreaId}`);
       if (!response.ok) {
         throw new Error('Failed to load trees for the selected green area.');
       }
@@ -157,13 +158,25 @@ const GreenAreaDetails: React.FC = () => {
       setError(null);
     } catch (fetchError) {
       console.error('Error fetching trees:', fetchError);
-      setError(fetchError instanceof Error ? fetchError.message : 'Unbekannter Fehler beim Laden der Baeume.');
+      setError(fetchError instanceof Error ? fetchError.message : 'Unbekannter Fehler beim Laden der Bäume.');
     }
   }, [greenAreaId]);
 
   useEffect(() => {
     fetchTrees();
   }, [fetchTrees]);
+
+  useEffect(() => {
+    if (!toast) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setToast((current) => (current?.id === toast.id ? null : current));
+    }, TOAST_AUTO_DISMISS_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [TOAST_AUTO_DISMISS_MS, toast]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -197,6 +210,29 @@ const GreenAreaDetails: React.FC = () => {
   }, [locationState]);
 
   useEffect(() => {
+    if (!showMapPrint) {
+      if (previousDocumentTitleRef.current !== null) {
+        document.title = previousDocumentTitleRef.current;
+        previousDocumentTitleRef.current = null;
+      }
+      return;
+    }
+
+    if (previousDocumentTitleRef.current === null) {
+      previousDocumentTitleRef.current = document.title;
+    }
+
+    document.title = mapPrintTitle;
+
+    return () => {
+      if (previousDocumentTitleRef.current !== null) {
+        document.title = previousDocumentTitleRef.current;
+        previousDocumentTitleRef.current = null;
+      }
+    };
+  }, [mapPrintTitle, showMapPrint]);
+
+  useEffect(() => {
     if (editAreaMode && currentGreenArea) {
       setAreaDraft({
         name: currentGreenArea.name ?? greenAreaName ?? '',
@@ -221,11 +257,7 @@ const GreenAreaDetails: React.FC = () => {
 
     const fetchGreenAreaCenter = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/GreenAreas/GetAll`, {
-          headers: {
-            Authorization: `bearer ${localStorage.getItem('token') || ''}`,
-          },
-        });
+        const response = await authFetch(`${API_BASE_URL}/api/GreenAreas/GetAll`);
 
         if (!response.ok) {
           throw new Error('Failed to load green areas.');
@@ -259,7 +291,7 @@ const GreenAreaDetails: React.FC = () => {
         console.error('Error fetching green area coordinates:', centerError);
         setError(
           (existing) =>
-            existing ?? 'Koordinaten der ausgewaehlten Gruenflaeche konnten nicht geladen werden.',
+            existing ?? 'Koordinaten der ausgewählten Grünfläche konnten nicht geladen werden.',
         );
       }
     };
@@ -275,14 +307,27 @@ const GreenAreaDetails: React.FC = () => {
     if (createdTree) {
       setTrees((prev) => [...prev, createdTree]);
       setError(null);
+      setShowTreeForm(false);
+      setToast({ id: Date.now(), kind: 'success', text: 'Baum erfolgreich hinzugefügt.' });
       return;
     }
 
     fetchTrees();
+    setShowTreeForm(false);
   };
 
   const handleOpenTree = (tree: Tree) => {
     navigate(`/trees/${tree.id}`, { state: { tree } });
+  };
+
+  const handleInspectTreeNow = (tree: Tree) => {
+    navigate(`/trees/${tree.id}`, {
+      state: {
+        tree,
+        treeView: 'inspections',
+        openInspectionForm: true,
+      },
+    });
   };
 
   const buildExportEntries = useCallback(async (): Promise<TreeInspectionExport[]> => {
@@ -312,7 +357,7 @@ const GreenAreaDetails: React.FC = () => {
           ? baseInspection.arboriculturalMeasures
           : baseInspection.arboriculturalMeasureIds && baseInspection.arboriculturalMeasureIds.length > 0
             ? baseInspection.arboriculturalMeasureIds
-                .map((id) => resolvedMeasuresLookup[id])
+              .map((id: number) => resolvedMeasuresLookup[id])
                 .filter(Boolean) as ArboriculturalMeasure[]
             : null;
 
@@ -326,11 +371,11 @@ const GreenAreaDetails: React.FC = () => {
 
   const handleOpenMapPrint = useCallback(async () => {
     if (!greenAreaId) {
-      setError('Keine Gruenflaeche ausgewaehlt.');
+      setError('Keine Grünfläche ausgewählt.');
       return;
     }
     if (trees.length === 0) {
-      setError('Keine Baeume zum Export vorhanden.');
+      setError('Keine Bäume zum Export vorhanden.');
       return;
     }
 
@@ -339,7 +384,7 @@ const GreenAreaDetails: React.FC = () => {
       const entries = await buildExportEntries();
       setMapPrintData({
         entries,
-        centerLabel: `${formatCoordinate(mapCenter[0])}, ${formatCoordinate(mapCenter[1])}`,
+        centerLabel: `${formatCoordinateDisplay(mapCenter[0])}, ${formatCoordinateDisplay(mapCenter[1])}`,
       });
       setShowMapPrint(true);
     } catch (exportError) {
@@ -352,18 +397,21 @@ const GreenAreaDetails: React.FC = () => {
 
   const handleDownloadDataPdf = useCallback(async () => {
     if (!greenAreaId) {
-      setError('Keine Gruenflaeche ausgewaehlt.');
+      setError('Keine Grünfläche ausgewählt.');
       return;
     }
     if (trees.length === 0) {
-      setError('Keine Baeume zum Export vorhanden.');
+      setError('Keine Bäume zum Export vorhanden.');
       return;
     }
 
     setIsGeneratingDataPdf(true);
     try {
       const entries = await buildExportEntries();
-      const centerLabel = `${formatCoordinate(mapCenter[0])}, ${formatCoordinate(mapCenter[1])}`;
+      const [{ pdf }, { default: GreenAreaDataPdfDocument }] = await Promise.all([
+        import('@react-pdf/renderer'),
+        import('./GreenAreaDataPdfDocument'),
+      ]);
 
       const blob = await pdf(
         <GreenAreaDataPdfDocument
@@ -371,15 +419,13 @@ const GreenAreaDetails: React.FC = () => {
           greenAreaName={greenAreaName}
           trees={entries}
           exportedAt={new Date()}
-          centerLabel={centerLabel}
         />,
       ).toBlob();
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const safeName = (greenAreaName ?? 'GreenArea').replace(/[^a-z0-9_-]+/gi, '_') || 'GreenArea';
       link.href = url;
-      link.download = `GreenArea_${greenAreaId}_${safeName}_trees.pdf`;
+      link.download = reportFileName;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 500);
     } catch (exportError) {
@@ -388,7 +434,7 @@ const GreenAreaDetails: React.FC = () => {
     } finally {
       setIsGeneratingDataPdf(false);
     }
-  }, [buildExportEntries, greenAreaId, greenAreaName, mapCenter, trees]);
+  }, [buildExportEntries, greenAreaId, greenAreaName, mapCenter, reportFileName, trees]);
 
   const parseNumber = (value: string) => {
     const parsed = Number.parseFloat(value);
@@ -406,10 +452,9 @@ const GreenAreaDetails: React.FC = () => {
         longitude: parseNumber(areaDraft.longitude),
         latitude: parseNumber(areaDraft.latitude),
       };
-      const response = await fetch(`${API_BASE_URL}/api/GreenAreas/${greenAreaId}`, {
+      const response = await authFetch(`${API_BASE_URL}/api/GreenAreas/${greenAreaId}`, {
         method: 'PUT',
         headers: {
-          Authorization: `bearer ${localStorage.getItem('token') || ''}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),
@@ -430,7 +475,7 @@ const GreenAreaDetails: React.FC = () => {
       setEditAreaMode(false);
     } catch (updateError) {
       console.error('Error updating green area:', updateError);
-      setEditAreaError('Gruenflaeche konnte nicht aktualisiert werden.');
+      setEditAreaError('Grünfläche konnte nicht aktualisiert werden.');
     } finally {
       setEditAreaSaving(false);
     }
@@ -438,14 +483,9 @@ const GreenAreaDetails: React.FC = () => {
 
   const handleDeleteGreenArea = async () => {
     if (!greenAreaId) return;
-    const confirmed = window.confirm('Diese Gruenflaeche wirklich loeschen? Alle zugehoerigen Baeume koennten betroffen sein.');
-    if (!confirmed) return;
     try {
-      const response = await fetch(`${API_BASE_URL}/api/GreenAreas/${greenAreaId}`, {
+      const response = await authFetch(`${API_BASE_URL}/api/GreenAreas/${greenAreaId}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: `bearer ${localStorage.getItem('token') || ''}`,
-        },
       });
       if (!response.ok) {
         throw new Error('Delete failed');
@@ -453,33 +493,47 @@ const GreenAreaDetails: React.FC = () => {
       navigate('/green-areas');
     } catch (deleteError) {
       console.error('Error deleting green area:', deleteError);
-      setEditAreaError('Gruenflaeche konnte nicht geloescht werden.');
+      setEditAreaError('Grünfläche konnte nicht gelöscht werden.');
     }
   };
 
   return (
     <div className="card shadow-sm border-0">
       <div className="card-body p-4">
-        <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-          <h1 className="h4 mb-0">
-            {greenAreaId} | {currentGreenArea?.name ?? greenAreaName}
-          </h1>
-          <div className="d-flex gap-2 flex-wrap">
-            <button
-              type="button"
-              className="btn btn-outline-primary btn-sm"
-              onClick={() => setEditAreaMode((prev) => !prev)}
-            >
-              {editAreaMode ? 'Abbrechen' : 'Gruenflaeche bearbeiten'}
+        {toast && (
+          <div
+            className={`app-toast app-toast--${toast.kind}`}
+            role="status"
+            aria-live="polite"
+            style={{ ['--toast-duration' as string]: `${TOAST_AUTO_DISMISS_MS}ms` } as React.CSSProperties}
+          >
+            <div className="app-toast__content">
+              <div className="app-toast__title">Hinweis</div>
+              <div className="app-toast__message">{toast.text}</div>
+            </div>
+            <button type="button" className="app-toast__close" onClick={() => setToast(null)} aria-label="Hinweis schließen">
+              ×
             </button>
-            <button type="button" className="btn btn-outline-danger btn-sm" onClick={handleDeleteGreenArea}>
-              Loeschen
-            </button>
+            <div className="app-toast__progress" aria-hidden="true" />
           </div>
+        )}
+
+        <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+          <div>
+            <div className="text-uppercase text-muted small fw-semibold mb-1">Grünfläche</div>
+            <h1 className="h4 mb-0">
+              {greenAreaId} | {currentGreenArea?.name ?? greenAreaName}
+            </h1>
+          </div>
+          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setShowActionSheet(true)}>
+            Mehr Aktionen
+          </button>
         </div>
 
+     
         {editAreaMode && (
-          <div className="border rounded-3 p-3 bg-light mb-4">
+          <AppModal title="Grünfläche bearbeiten" onClose={() => setEditAreaMode(false)}>
+            <div className="border rounded-3 p-3 bg-light">
             <form className="row g-3" onSubmit={handleUpdateGreenArea}>
               <div className="col-12 col-md-4">
                 <label className="form-label small">Name</label>
@@ -501,7 +555,7 @@ const GreenAreaDetails: React.FC = () => {
                 />
               </div>
               <div className="col-12 col-md-4">
-                <label className="form-label small">Laengengrad</label>
+                <label className="form-label small">Längengrad</label>
                 <input
                   className="form-control form-control-sm"
                   type="number"
@@ -513,9 +567,9 @@ const GreenAreaDetails: React.FC = () => {
               <div className="col-12">
                 <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-2">
                   <div>
-                    <span className="form-label d-block mb-1 small fw-semibold">Koordinaten ueber Karte waehlen</span>
+                    <span className="form-label d-block mb-1 small fw-semibold">Koordinaten über Karte wählen</span>
                     <small className="text-muted">
-                      Optional: Marker verschieben oder auf die Karte klicken, um Breitengrad und Laengengrad zu setzen.
+                      Optional: Marker verschieben oder auf die Karte klicken, um Breitengrad und Längengrad zu setzen.
                     </small>
                   </div>
                   <button
@@ -571,61 +625,70 @@ const GreenAreaDetails: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
+            </div>
+          </AppModal>
         )}
 
-        <div className="mt-4 d-flex flex-wrap align-items-center gap-2">
+        <div className="quick-actions mt-4 mb-3 d-flex flex-wrap align-items-center gap-2">
           <button
             type="button"
-            className="btn btn-success"
+            className={`btn btn-add${showTreeForm ? ' btn-add--open' : ''}`}
             onClick={() => setShowTreeForm((prev) => !prev)}
+            aria-label={showTreeForm ? 'Formular verbergen' : 'Baum hinzufügen'}
+            title={showTreeForm ? 'Formular verbergen' : 'Baum hinzufügen'}
           >
-            {showTreeForm ? 'Formular verbergen' : 'Baum hinzufuegen'}
+            {showTreeForm ? '×' : '+'}
           </button>
+          <div className="view-toggle" role="tablist" aria-label="Ansicht umschalten">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'trees'}
+              className={`view-toggle__button${activeView === 'trees' ? ' view-toggle__button--active' : ''}`}
+              onClick={() => setActiveView('trees')}
+            >
+              Bäume
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === 'map'}
+              className={`view-toggle__button${activeView === 'map' ? ' view-toggle__button--active' : ''}`}
+              onClick={() => setActiveView('map')}
+            >
+              Karte
+            </button>
+          </div>
           <button
             type="button"
-            className="btn btn-outline-success"
-            onClick={() => navigate('/green-areas')}
+            className="btn btn-secondary"
+            onClick={() => setShowActionSheet(true)}
+            aria-label="Weitere Optionen"
+            title="Weitere Optionen"
+            style={{ minWidth: '2.5rem', letterSpacing: '0.05em', fontWeight: 700 }}
           >
-            Zurueck zur Uebersicht
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleOpenMapPrint}
-            disabled={isGeneratingMapPrint || trees.length === 0}
-          >
-            {isGeneratingMapPrint ? 'Bereite Karte vor...' : 'Druckansicht (Karte)'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline-primary"
-            onClick={handleDownloadDataPdf}
-            disabled={isGeneratingDataPdf || trees.length === 0}
-          >
-            {isGeneratingDataPdf ? 'Exportiere PDF...' : 'PDF Export (Baumdaten)'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline-primary"
-            onClick={() => setShowMap((prev) => !prev)}
-          >
-            {showMap ? 'Karte verbergen' : 'Karte anzeigen'}
+            &#8943;
           </button>
         </div>
 
         {showTreeForm && (
-          <div className="bg-light border rounded p-3 my-4">
+          <AppModal title="Baum hinzufügen" onClose={() => setShowTreeForm(false)} size="wide">
+            <div className="bg-light border rounded p-3">
             <TreeForm
               greenAreaId={Number.parseInt(greenAreaId ?? '0', 10)}
               defaultCenter={mapCenter}
               onTreeCreated={handleTreeCreated}
             />
-          </div>
+            </div>
+          </AppModal>
         )}
 
-        {showMap && (
+        {activeView === 'map' && (
           <div className="bg-light border rounded p-3 my-4">
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h2 className="h6 mb-0">Kartenansicht</h2>
+              <span className="badge text-bg-light border">Grünfläche</span>
+            </div>
             <GreenAreaMap
               trees={trees}
               onError={setError}
@@ -641,28 +704,28 @@ const GreenAreaDetails: React.FC = () => {
           </div>
         )}
 
-        {trees.length === 0 && !error && <p className="text-muted mb-0">Noch keine Baeume in dieser Gruenflaeche.</p>}
+        {activeView === 'trees' && trees.length === 0 && !error && <p className="text-muted mb-0">Noch keine Bäume in dieser Grünfläche.</p>}
 
-        {trees.length > 0 && (
+        {activeView === 'trees' && trees.length > 0 && (
           <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mt-3">
             {trees.map((tree) => {
               const inspection = inspectionLookup[tree.id];
               const lastInspectionLabel = inspection
-                ? `${new Date(inspection.performedAt).toLocaleDateString()} (${inspection.isSafeForTraffic ? 'OK' : 'Nicht OK'})`
+                ? `${formatDateDisplay(inspection.performedAt, inspection.performedAt)} (${inspection.isSafeForTraffic ? 'OK' : 'Nicht OK'})`
                 : 'Keine Kontrolle';
               const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
               const nextInspectionLabel = nextInspectionStatus.hasValue
                 ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
-                : 'Keine naechste Kontrolle';
+                : 'Keine nächste Kontrolle';
               return (
                 <div className="col" key={tree.id}>
-                  <button
-                    type="button"
-                    className="click-card w-100 text-start"
-                    onClick={() => handleOpenTree(tree)}
-                  >
-                    <div className="card h-100 shadow-sm border-0">
-                      <div className="card-body">
+                  <div className="card h-100 shadow-sm border-0">
+                    <button
+                      type="button"
+                      className="click-card w-100 text-start"
+                      onClick={() => handleOpenTree(tree)}
+                    >
+                      <div className="card-body pb-2">
                         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                           <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
                             Nr. {tree.number ?? tree.id}
@@ -682,38 +745,142 @@ const GreenAreaDetails: React.FC = () => {
                           {tree.crownDiameterMeters ? `Kronendurchmesser ${tree.crownDiameterMeters} m` : 'Keine Angaben'}
                         </p>
                       </div>
+                    </button>
+                    <div className="card-footer bg-transparent border-0 pt-0 pb-3">
+                      <button
+                        type="button"
+                        className="btn btn-outline-primary btn-sm rounded-pill"
+                        onClick={() => handleInspectTreeNow(tree)}
+                      >
+                        Jetzt kontrollieren
+                      </button>
                     </div>
-                  </button>
+                  </div>
                 </div>
               );
             })}
           </div>
         )}
 
+        {showActionSheet && (
+          <AppBottomSheet title="Grünfläche Aktionen" onClose={() => setShowActionSheet(false)}>
+            <div className="d-grid gap-2">
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  setEditAreaMode(true);
+                }}
+              >
+                Grünfläche bearbeiten
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  setActiveView('map');
+                }}
+              >
+                Karte anzeigen
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  void handleOpenMapPrint();
+                }}
+                disabled={isGeneratingMapPrint || trees.length === 0}
+              >
+                {isGeneratingMapPrint ? 'Bereite Karte vor...' : 'Druckansicht (Karte)'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  void handleDownloadDataPdf();
+                }}
+                disabled={isGeneratingDataPdf || trees.length === 0}
+              >
+                {isGeneratingDataPdf ? 'Exportiere PDF...' : 'PDF Export (Baumdaten)'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  setShowDeleteAreaConfirm(true);
+                }}
+              >
+                Grünfläche löschen
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  navigate('/green-areas');
+                }}
+              >
+                Zur Grünflächenliste
+              </button>
+            </div>
+          </AppBottomSheet>
+        )}
+
+        {showDeleteAreaConfirm && (
+          <AppModal title="Grünfläche löschen" onClose={() => setShowDeleteAreaConfirm(false)}>
+            <p className="mb-3">Diese Grünfläche wirklich löschen? Alle zugehörigen Bäume könnten betroffen sein.</p>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => {
+                  setShowDeleteAreaConfirm(false);
+                  void handleDeleteGreenArea();
+                }}
+              >
+                Ja, löschen
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm"
+                onClick={() => setShowDeleteAreaConfirm(false)}
+              >
+                Abbrechen
+              </button>
+            </div>
+          </AppModal>
+        )}
+
         {showMapPrint && mapPrintData && (
           <div className="mt-4">
             <div className="alert alert-info">
-              <div className="fw-semibold">Druckansicht (Karte)</div>
+              <div className="fw-semibold">Karten-Druckansicht</div>
               <div className="small mb-2">
-                Nur die Gruenflaeche mit allen Baeumen in einem kleineren Zoom-Level. Browser-Druck (z.B. STRG+P) nutzen
-                und als PDF speichern.
+                Diese Ansicht ist nur für Karte und Ausdruck gedacht. Der separate Button "Baumdaten als PDF laden" erzeugt den eigentlichen Baumdaten-Bericht.
               </div>
               <div className="d-flex gap-2">
                 <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
-                  Drucken / als PDF speichern
+                  Drucken oder als PDF sichern
                 </button>
                 <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setShowMapPrint(false)}>
-                  Vorschau schliessen
+                  Vorschau schließen
                 </button>
               </div>
             </div>
             <div className="border rounded p-3 bg-white">
-              <GreenAreaMapPrint
-                greenAreaId={greenAreaId}
-                greenAreaName={greenAreaName}
-                trees={mapPrintData.entries}
-                mapCenterLabel={mapPrintData.centerLabel}
-              />
+              <Suspense fallback={<div className="text-muted small">Druckansicht wird geladen...</div>}>
+                <LazyGreenAreaMapPrint
+                  greenAreaId={greenAreaId}
+                  greenAreaName={greenAreaName}
+                  trees={mapPrintData.entries}
+                  mapCenterLabel={mapPrintData.centerLabel}
+                />
+              </Suspense>
             </div>
           </div>
         )}

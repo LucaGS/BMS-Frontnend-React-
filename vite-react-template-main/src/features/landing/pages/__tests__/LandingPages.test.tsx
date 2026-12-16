@@ -5,18 +5,21 @@ import AboutPage from '../AboutPage';
 
 describe('HomePage', () => {
   it('renders welcome content', () => {
-    renderWithRouter(<HomePage />);
+    renderWithRouter(<HomePage />, { route: '/', path: '/' });
     expect(
-      screen.getByRole('heading', { name: /willkommen im bms-portal/i })
+      screen.getByRole('heading', {
+        name: /baum- und grünflächenverwaltung mit ruhiger, klarer oberfläche/i,
+      })
     ).toBeInTheDocument();
-    expect(screen.getByText(/verwalten sie bäume und grünflächen/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /zu den bäumen/i })).toBeInTheDocument();
+    expect(screen.getByText(/schneller arbeitsfluss/i)).toBeInTheDocument();
   });
 });
 
 describe('AboutPage', () => {
   it('shows information text', () => {
     render(<AboutPage />);
-    expect(screen.getByRole('heading', { name: /ueber diese anwendung/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /über diese anwendung/i })).toBeInTheDocument();
     expect(screen.getByText(/pflege und verwaltung/i)).toBeInTheDocument();
   });
 });
