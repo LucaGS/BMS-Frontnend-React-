@@ -1,0 +1,351 @@
+/*
+ * Mobile-first Feinschliff fürs Handy (bis 767 px).
+ *
+ * Grundidee wie in iOS-Apps: Die Seite selbst ist keine Karte mehr, sondern liegt direkt auf dem
+ * grauen Hintergrund. Nur Listen und Gruppen bekommen eine weiße Fläche. So bleiben auf einem
+ * 375-px-Handy 343 px für Inhalte statt vorher 271 px, und lange Baumarten brechen kaum noch um.
+ * Kopfzeile und Fußzeile werden schlank, damit oben mehr Liste sichtbar ist; alles Wichtige liegt
+ * unten in Daumenreichweite (Tab Bar und Hauptknopf).
+ */
+
+@media (max-width: 767.98px) {
+  /* ---------- Rahmen ---------- */
+  .app-main {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-top: 0.75rem !important;
+  }
+
+  .app-main > .app-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* Kopfzeile: nur noch eine schmale Leiste, scrollt mit weg. */
+  .app-shell--with-mobile-nav .site-header {
+    position: relative;
+    padding-top: max(0.25rem, env(safe-area-inset-top));
+  }
+
+  .app-shell--with-mobile-nav .site-header .container {
+    padding: 0.35rem 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .app-shell--with-mobile-nav .site-header .navbar-brand {
+    font-size: 1rem;
+    padding: 0;
+  }
+
+  /* Impressum & Datenschutz stehen in den Einstellungen; unten ist Platz für die Tab Bar. */
+  .app-shell--with-mobile-nav .app-footer {
+    display: none !important;
+  }
+
+  /* ---------- Seiten-Karte auflösen ---------- */
+  .app-container > section > .card,
+  .app-container > .card,
+  .dashboard > .card {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .app-container > section > .card > .card-body,
+  .app-container > .card > .card-body,
+  .dashboard > .card > .card-body {
+    padding: 0 !important;
+  }
+
+  /* Ladehinweise behalten ihre Karte. */
+  .app-container > section > .card > .card-body.p-5 {
+    padding: 2rem 1rem !important;
+    background: var(--app-surface);
+    border-radius: var(--app-radius-lg);
+  }
+
+  .dashboard > .card {
+    margin-bottom: 1.5rem !important;
+  }
+
+  /* Große Titel wie in iOS */
+  .app-container > section > .card h1,
+  .app-container > .card h1,
+  .dashboard h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .tree-detail h1 {
+    font-size: 1.5rem;
+  }
+
+  /* ---------- Listen ---------- */
+  .recent-inspections {
+    background: var(--app-surface);
+    border-radius: var(--app-radius);
+    box-shadow: var(--app-shadow);
+    padding: 0 1rem;
+  }
+
+  .recent-inspections__item {
+    min-height: 56px;
+  }
+
+  .recent-inspections__item .badge {
+    flex: none;
+  }
+
+  /* Status-Badges dürfen umbrechen statt aus der Karte zu laufen. */
+  .card .badge,
+  .tree-row .badge {
+    white-space: normal;
+    text-align: left;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .tree-row__main {
+    padding-left: 0.9rem;
+  }
+
+  .tree-row__action {
+    min-height: 40px;
+    min-width: 44px;
+  }
+
+  /* Gruppierte Fakten im Baumdetail: kein grauer Kasten um die weiße Liste. */
+  .tree-detail .bg-light.border.rounded-3 {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
+  .tree-detail .row.g-4 {
+    --bs-gutter-x: 0;
+    --bs-gutter-y: 1.25rem;
+  }
+
+  .tree-detail .row.g-4 > * {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* ---------- Filter ---------- */
+  .filter-chip {
+    min-height: 36px;
+    flex: none;
+  }
+
+  /* ---------- Grünfläche: Werkzeugleiste in einer Zeile ---------- */
+  .quick-actions {
+    flex-wrap: nowrap !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin-top: 1rem !important;
+  }
+
+  .quick-actions .view-toggle {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .quick-actions .btn,
+  .quick-actions .btn-add {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  /* ---------- Kontrolle (Detail) ---------- */
+  .inspection-detail__actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .inspection-detail__actions .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---------- Formulare ---------- */
+  .form-control,
+  .form-select {
+    font-size: 16px; /* verhindert das automatische Hineinzoomen in iOS Safari */
+  }
+
+  .form-switch {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-left: 0;
+  }
+
+  .form-switch .form-check-input {
+    float: none;
+    margin: 0;
+    width: 3rem;
+    height: 1.75rem;
+    flex: none;
+  }
+
+  /* Modale Dialoge: grauen Innenkasten auflösen, damit Felder die volle Breite haben. */
+  .app-modal .bg-light.border.rounded,
+  .app-modal .bg-light.border.rounded-3 {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* ---------- Hauptknopf unten ---------- */
+  .app-sticky-primary-bar {
+    padding: 0.5rem;
+    border-radius: 18px;
+  }
+
+  .app-sticky-primary-bar .btn {
+    min-height: 50px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  /* ---------- Tab Bar ---------- */
+  .mobile-bottom-nav__link {
+    font-size: 0.625rem;
+    white-space: nowrap;
+  }
+}
+
+/* Karte im Baumdetail: auf dem Handy niedriger, damit man nicht endlos scrollt. */
+.tree-location-map__frame {
+  height: 420px;
+  overflow: hidden;
+}
+
+@media (max-width: 767.98px) {
+  .tree-location-map__frame {
+    height: 260px;
+  }
+
+  /* Baumdaten als iOS-Zeilen: Bezeichnung links, Wert rechts */
+  .tree-facts-table {
+    background: var(--app-surface);
+    border-radius: var(--app-radius);
+    overflow: hidden;
+  }
+
+  .tree-facts-table th,
+  .tree-facts-table td {
+    display: table-cell;
+    width: auto;
+    padding: 0.7rem 1rem !important;
+    vertical-align: middle;
+    border-bottom: 0.5px solid var(--app-separator);
+  }
+
+  .tree-facts-table th {
+    font-weight: 400;
+    color: var(--app-label-2);
+  }
+
+  .tree-facts-table td {
+    text-align: right;
+    padding-left: 0 !important;
+  }
+
+  .tree-facts-table tr:last-child th,
+  .tree-facts-table tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+/* Sehr schmale Geräte (z. B. 360 px Android, iPhone SE 1. Gen.) */
+@media (max-width: 380px) {
+  .app-main > .app-container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .dashboard-stats {
+    gap: 0.5rem;
+  }
+
+  .dashboard-stat {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .dashboard-actions .btn,
+  .tree-detail__actions .btn {
+    font-size: 0.95rem;
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+}
+
+/* ---------- Baumbilder ---------- */
+.tree-image-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.tree-image-picker .btn {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .tree-image-picker {
+    display: flex;
+  }
+}
+
+/* Bootstrap .ratio > * spannt jedes Kind über das ganze Bild; die Leiste gehört nur nach unten. */
+.ratio > .tree-gallery__overlay {
+  top: auto;
+  height: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.65) 100%);
+}
+
+.tree-gallery__overlay > div:first-child {
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tree-gallery__overlay .btn {
+  min-height: 40px !important;
+  min-width: 40px;
+  font-size: 1rem;
+  padding: 0.25rem 0.75rem;
+}
+
+/* Baumkarten in der Grünfläche: Titel im Dunkelmodus lesbar halten. */
+.click-card,
+.click-card h2 {
+  color: var(--app-label);
+}

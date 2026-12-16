@@ -135,11 +135,27 @@ export class TutorialDirector {
   async reveal(element: Element) {
     this.check();
     const rect = element.getBoundingClientRect();
-    const margin = 96;
-    const outOfView = rect.top < margin || rect.bottom > window.innerHeight - margin;
-    if (outOfView) {
-      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: this.reducedMotion ? 'auto' : 'smooth' });
-      await this.sleep(this.reducedMotion ? 60 : 420);
+    const behavior: ScrollBehavior = this.reducedMotion ? 'auto' : 'smooth';
+    if (window.innerWidth < 640) {
+      // Handy: Das Hinweisfenster liegt unten im Daumenbereich. Ziele daher in die obere Bildschirmhälfte holen,
+      // damit Finger, Spotlight und Ziel nicht unter dem Hinweis verschwinden.
+      const topMargin = 72;
+      const lowerLimit = window.innerHeight * 0.55;
+      const outOfView = rect.top < topMargin - 8 || (rect.bottom > lowerLimit && rect.top > topMargin + 8);
+      if (outOfView && element instanceof HTMLElement) {
+        const previous = element.style.scrollMarginTop;
+        element.style.scrollMarginTop = `${topMargin}px`;
+        element.scrollIntoView({ block: 'start', inline: 'nearest', behavior });
+        await this.sleep(this.reducedMotion ? 60 : 420);
+        element.style.scrollMarginTop = previous;
+      }
+    } else {
+      const margin = 96;
+      const outOfView = rect.top < margin || rect.bottom > window.innerHeight - margin;
+      if (outOfView) {
+        element.scrollIntoView({ block: 'center', inline: 'nearest', behavior });
+        await this.sleep(this.reducedMotion ? 60 : 420);
+      }
     }
     // Nie seitlich verschieben: Auf schmalen Displays würde sonst die ganze Seite samt Tour verrutschen.
     if (window.scrollX !== 0) {
@@ -242,7 +258,11 @@ export class TutorialDirector {
 
   async attachFile(query: ElementQuery, file: File, label?: string) {
     const element = (await this.waitFor(query, { label })) as HTMLInputElement;
-    await this.movePointerTo(element);
+    // Versteckte Dateifelder werden über ein sichtbares Label (Knopf) bedient: dorthin zeigen.
+    const visibleLabel = Array.from(element.labels ?? []).find(
+      (candidate) => isVisible(candidate) && candidate.getBoundingClientRect().width > 8,
+    );
+    await this.movePointerTo(visibleLabel ?? element);
     this.callbacks.onPress();
     const transfer = new DataTransfer();
     transfer.items.add(file);

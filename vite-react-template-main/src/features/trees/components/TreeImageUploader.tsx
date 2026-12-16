@@ -188,6 +188,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
   const [imagePendingDelete, setImagePendingDelete] = useState<TreeImage | null>(null);
   const [message, setMessage] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const revokePreview = () => {
     if (previewUrl) {
@@ -290,6 +291,9 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
     setPreviewUrl(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = '';
     }
   };
 
@@ -451,15 +455,25 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
         {t('Laden Sie aussagekraeftige Bilder hoch, um den Zustand des Baumes zu dokumentieren.')}
       </p>
       <div className="border rounded-3 p-3 bg-light mb-4" data-tour="image-upload">
-        <label htmlFor="tree-image-upload" className="form-label">
-          {t('Neues Bild hochladen')}
-        </label>
+        <div className="form-label" id="tree-image-upload-label">{t('Neues Bild hochladen')}</div>
+        {/* Native Dateiauswahl versteckt; bedient wird über die großen Knöpfe (Labels) darunter. */}
         <input
           ref={fileInputRef}
           type="file"
-          className="form-control"
+          className="visually-hidden"
           id="tree-image-upload"
+          aria-labelledby="tree-image-upload-label"
           accept="image/*"
+          onChange={handleFileChange}
+          disabled={isUploading}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          className="visually-hidden"
+          id="tree-image-camera"
+          accept="image/*"
+          capture="environment"
           onChange={handleFileChange}
           disabled={isUploading}
         />
@@ -498,14 +512,14 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
           </div>
         )}
         {!previewUrl && (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm mt-3"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading}
-          >
-            {t('Bild aus Dateien wählen')}
-          </button>
+          <div className="tree-image-picker">
+            <label htmlFor="tree-image-camera" className={`btn btn-success d-md-none${isUploading ? ' disabled' : ''}`}>
+              {t('Foto aufnehmen')}
+            </label>
+            <label htmlFor="tree-image-upload" className={`btn btn-outline-secondary${isUploading ? ' disabled' : ''}`}>
+              {t('Bild aus Dateien wählen')}
+            </label>
+          </div>
         )}
         {message && (
           <div
@@ -534,8 +548,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
               )}
               {activeImage && (
                 <div
-                  className="position-absolute bottom-0 start-0 end-0 p-3 d-flex justify-content-between align-items-center"
-                  style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.65) 100%)' }}
+                  className="tree-gallery__overlay"
                 >
                   <div className="text-white small fw-semibold">
                     {t('Bild {current} von {total}', { current: activeIndex + 1, total: uploadedImages.length })}
@@ -546,16 +559,18 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                       className="btn btn-light btn-sm"
                       onClick={() => setSelectedImageId(canGoPrev ? uploadedImages[activeIndex - 1].id : activeImage.id)}
                       disabled={!canGoPrev}
+                      aria-label={t('Zurück')}
                     >
-                      {t('Zurück')}
+                      ‹
                     </button>
                     <button
                       type="button"
                       className="btn btn-light btn-sm"
                       onClick={() => setSelectedImageId(canGoNext ? uploadedImages[activeIndex + 1].id : activeImage.id)}
                       disabled={!canGoNext}
+                      aria-label={t('Weiter')}
                     >
-                      {t('Weiter')}
+                      ›
                     </button>
                     <button
                       type="button"

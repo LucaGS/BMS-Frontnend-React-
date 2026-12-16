@@ -135,9 +135,9 @@ const TreeLocationMap: React.FC<TreeLocationMapProps> = ({ latitude, longitude, 
               : t('Keine Koordinaten')}
           </span>
         </div>
-        <small className="text-muted">{t('OpenStreetMap Vorschau')}</small>
+        <small className="text-muted d-none d-sm-inline">{t('OpenStreetMap Vorschau')}</small>
       </div>
-      <div className="position-relative border rounded" style={{ height: '420px', overflow: 'hidden' }}>
+      <div className="position-relative border rounded tree-location-map__frame">
         <div ref={containerRef} style={{ height: '100%', width: '100%' }} />
         {!isMapReady && (
           <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-light bg-opacity-75">

@@ -249,7 +249,10 @@ const InspectionDetails: React.FC = () => {
     <section>
       <div className="card shadow-sm border-0">
         <div className="card-body p-4">
-          <nav aria-label={t('breadcrumb')} className="mb-3">
+          <button type="button" className="btn btn-link px-0 mb-2 d-md-none tree-detail__back" onClick={() => navigate(-1)}>
+            ‹ {t('Zurück')}
+          </button>
+          <nav aria-label={t('breadcrumb')} className="mb-3 d-none d-md-block">
             <ol className="breadcrumb mb-0">
               <li className="breadcrumb-item">
                 <Link to="/">{t('Start')}</Link>
@@ -277,7 +280,7 @@ const InspectionDetails: React.FC = () => {
                 {inspection?.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
               </div>
             </div>
-            <div className="d-flex flex-wrap align-items-center gap-2">
+            <div className="d-flex flex-wrap align-items-center gap-2 inspection-detail__actions">
               {inspection && (
                 <button
                   type="button"
@@ -299,7 +302,7 @@ const InspectionDetails: React.FC = () => {
                   {t('Zum Baum')}
                 </Link>
               )}
-              <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => navigate(-1)}>
+              <button type="button" className="btn btn-outline-primary btn-sm d-none d-md-inline-block" onClick={() => navigate(-1)}>
                 {t('Zurück')}
               </button>
             </div>
@@ -313,8 +316,8 @@ const InspectionDetails: React.FC = () => {
                   { label: t('Intervall Monate'), value: inspection.newInspectionIntervall },
                   { label: t('Entwicklungsstadium'), value: inspection.developmentalStage ? t(inspection.developmentalStage) : '-' },
                   { label: t('Vitalität'), value: inspection.vitality ? t(inspection.vitality) : '-' },
-                ].map(({ label, value }) => (
-                  <div className="col-12 col-sm-6 col-lg-4" key={label}>
+                ].map(({ label, value }, index) => (
+                  <div className={index < 2 ? 'col-6 col-lg-4' : 'col-12 col-sm-6 col-lg-4'} key={label}>
                     <div className="border rounded-3 px-3 py-2 h-100 bg-light">
                       <div className="text-muted small">{label}</div>
                       <div className="fw-semibold">{value}</div>
