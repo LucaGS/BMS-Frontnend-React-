@@ -5,6 +5,7 @@ import { useSettings } from '@/shared/settings/useSettings';
 import { DEFAULT_SETTINGS, type Language, type ThemePreference } from '@/shared/settings/settingsStore';
 import { clearTreeImageCache } from '@/features/trees/utils/treeImageCache';
 import { openTutorialWelcome } from '@/features/tutorial/tutorialStore';
+import { openHelpChat } from '@/features/help/helpStore';
 import { useTutorialState } from '@/features/tutorial/useTutorial';
 
 type Option<T extends string> = { value: T; label: string; hint?: string };
@@ -186,6 +187,24 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ isAuthenticated = false, on
               disabled={!isAuthenticated || tutorialBusy}
             >
               {t('Starten')}
+            </button>
+          </div>
+          <div className="settings-row">
+            <div>
+              <div className="settings-row__label">{t('Hilfe-Chat')}</div>
+              <div className="settings-row__hint">
+                {isAuthenticated
+                  ? t('Häufige Fragen, Schritt-für-Schritt-Anleitungen und direkter Kontakt per E-Mail.')
+                  : t('Nach dem Anmelden verfügbar.')}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm"
+              onClick={openHelpChat}
+              disabled={!isAuthenticated || tutorialBusy}
+            >
+              {t('Öffnen')}
             </button>
           </div>
         </div>

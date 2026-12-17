@@ -1,3 +1,5 @@
+import { isWorkflowId, type WorkflowId } from './workflowIds';
+
 /**
  * Zustand der Einführungstour.
  *
@@ -37,11 +39,13 @@ export type TutorialState = {
   created: TutorialCreated;
   /** true, wenn die Tour vollständig durchlaufen wurde (für die Abschlussmeldung). */
   completed: boolean;
+  /** Gesetzt, wenn nur ein einzelner Ablauf aus dem Hilfe-Chat läuft statt der ganzen Tour. */
+  workflow: WorkflowId | null;
 };
 
 export const TUTORIAL_STORAGE_KEY = 'bms-tutorial';
 
-const INITIAL_STATE: TutorialState = { phase: 'idle', stepIndex: 0, created: {}, completed: false };
+const INITIAL_STATE: TutorialState = { phase: 'idle', stepIndex: 0, created: {}, completed: false, workflow: null };
 
 const readStoredState = (): TutorialState => {
   try {
@@ -57,6 +61,7 @@ const readStoredState = (): TutorialState => {
       stepIndex: typeof parsed.stepIndex === 'number' ? parsed.stepIndex : 0,
       created: parsed.created ?? {},
       completed: Boolean(parsed.completed),
+      workflow: isWorkflowId(parsed.workflow) ? parsed.workflow : null,
     };
   } catch {
     return INITIAL_STATE;
@@ -96,10 +101,14 @@ export const subscribeTutorial = (listener: () => void) => {
 /** Begrüßung zeigen. Wird nach der Registrierung und aus den Einstellungen aufgerufen. */
 export const openTutorialWelcome = () => {
   // Reste einer abgebrochenen Tour behalten, damit sie beim Abschluss mit gelöscht werden.
-  setState({ phase: 'welcome', stepIndex: 0, completed: false });
+  setState({ phase: 'welcome', stepIndex: 0, completed: false, workflow: null });
 };
 
-export const beginTutorial = () => setState({ phase: 'running', stepIndex: 0, completed: false });
+export const beginTutorial = () => setState({ phase: 'running', stepIndex: 0, completed: false, workflow: null });
+
+/** Einzelnen Ablauf aus dem Hilfe-Chat vorführen. Startet ohne Begrüßung direkt mit dem ersten Schritt. */
+export const beginWorkflow = (workflow: WorkflowId) =>
+  setState({ phase: 'running', stepIndex: 0, completed: false, workflow });
 
 export const resumeTutorial = (stepIndex: number) => setState({ phase: 'running', stepIndex });
 

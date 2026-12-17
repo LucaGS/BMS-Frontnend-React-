@@ -12,7 +12,8 @@ import {
   type ElementQuery,
   type Point,
 } from '../director';
-import { CHAPTERS, createStepContext, syncStepMemory, TUTORIAL_STEPS } from '../tutorialSteps';
+import { CHAPTERS, createStepContext, syncStepMemory } from '../tutorialSteps';
+import { getStepsFor, type WorkflowId } from '../workflows';
 import {
   finishTutorial,
   getTutorialState,
@@ -107,11 +108,12 @@ const computeCardPosition = (rect: Rect | null, cardHeight: number): CardPositio
   return { top: vh - cardHeight - 16, left: vw - width - 16, width, docked: 'float' };
 };
 
-const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
+const TutorialRunner: React.FC<{ stepIndex: number; workflow?: WorkflowId | null }> = ({ stepIndex, workflow = null }) => {
   const t = useT();
   const navigate = useNavigate();
   const [{ language }] = useSettings();
-  const step = TUTORIAL_STEPS[stepIndex];
+  const steps = getStepsFor(workflow);
+  const step = steps[stepIndex];
   // Der Modus gehört immer zu einem bestimmten Schritt. Direkt nach "Weiter" ist der neue Schritt
   // sonst für einen Render schon "bereit", und ein schneller Doppeltipp würde ihn überspringen.
   const [modeState, setModeState] = useState<{ step: number; mode: Mode }>({ step: stepIndex, mode: 'working' });
@@ -129,7 +131,7 @@ const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
   const primaryButtonRef = useRef<HTMLButtonElement | null>(null);
   const reducedMotion = useMemo(() => prefersReducedMotion(), []);
 
-  const isLast = stepIndex === TUTORIAL_STEPS.length - 1;
+  const isLast = stepIndex === steps.length - 1;
 
   // Schritt ausführen: Der Regisseur bedient die echte Oberfläche.
   useEffect(() => {
@@ -290,12 +292,14 @@ const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
     return null;
   }
 
-  const chapterIndex = CHAPTERS.findIndex((chapter) => chapter.id === step.chapter);
-  const chapter = CHAPTERS[chapterIndex];
+  // Ein einzelner Ablauf zeigt nur die Kapitel, die er tatsächlich berührt.
+  const chapters = CHAPTERS.filter((entry) => steps.some((candidate) => candidate.chapter === entry.id));
+  const chapterIndex = chapters.findIndex((chapter) => chapter.id === step.chapter);
+  const chapter = chapters[chapterIndex];
   const vars = step.vars?.(getExampleData(language));
 
-  const chapterProgress = CHAPTERS.map((entry) => {
-    const indices = TUTORIAL_STEPS.map((candidate, index) => (candidate.chapter === entry.id ? index : -1)).filter(
+  const chapterProgress = chapters.map((entry) => {
+    const indices = steps.map((candidate, index) => (candidate.chapter === entry.id ? index : -1)).filter(
       (index) => index >= 0,
     );
     const done = indices.filter((index) => index < stepIndex || (index === stepIndex && mode === 'ready')).length;
@@ -345,10 +349,12 @@ const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
         <div className="tutorial-card__chapter">
           <ChapterIcon chapter={step.chapter} />
           <span>
-            {t('Kapitel {current} von {total}', { current: chapterIndex + 1, total: CHAPTERS.length })} · {t(chapter.label)}
+            {workflow
+              ? t(chapter.label)
+              : `${t('Kapitel {current} von {total}', { current: chapterIndex + 1, total: chapters.length })} · ${t(chapter.label)}`}
           </span>
           <span className="tutorial-card__count">
-            {stepIndex + 1}/{TUTORIAL_STEPS.length}
+            {stepIndex + 1}/{steps.length}
           </span>
         </div>
 
@@ -382,13 +388,17 @@ const TutorialRunner: React.FC<{ stepIndex: number }> = ({ stepIndex }) => {
 
         {confirmExit ? (
           <div className="tutorial-card__confirm">
-            <p className="mb-2">{t('Tour wirklich beenden? Die bisher angelegten Beispieldaten werden dabei wieder gelöscht.')}</p>
+            <p className="mb-2">
+              {workflow
+                ? t('Anleitung wirklich beenden? Die Beispieldaten werden dabei wieder gelöscht.')
+                : t('Tour wirklich beenden? Die bisher angelegten Beispieldaten werden dabei wieder gelöscht.')}
+            </p>
             <div className="tutorial-card__actions">
               <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setConfirmExit(false)}>
                 {t('Weiter ansehen')}
               </button>
               <button type="button" className="btn btn-danger btn-sm" onClick={exitTour}>
-                {t('Tour beenden')}
+                {workflow ? t('Anleitung beenden') : t('Tour beenden')}
               </button>
             </div>
           </div>
