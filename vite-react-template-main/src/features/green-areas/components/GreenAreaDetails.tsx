@@ -1,7 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
-import { mapInspectionFromApi } from '@/features/inspections';
 import { mapTreesFromApi, type Tree } from '@/features/trees/types';
 import TreeForm from '@/features/trees/forms/TreeForm';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
@@ -15,6 +14,7 @@ import { formatDateDisplay } from '../../../shared/lib/dateFormatting';
 import AppModal from '@/shared/components/AppModal';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { authFetch } from '@/shared/lib/auth';
+import { fetchLatestInspectionsForArea, type LatestInspectionsResult } from '../api/latestInspections';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 import { translate as t } from '@/shared/i18n';
 
@@ -27,6 +27,19 @@ type GreenAreaLocationState = {
   longitude?: number;
   latitude?: number;
 };
+
+class ExportDataError extends Error {
+  constructor(public readonly failedCount: number) {
+    super(`Missing inspections for ${failedCount} trees`);
+  }
+}
+
+const describeExportError = (error: unknown, fallback: string) =>
+  error instanceof ExportDataError
+    ? t('Für {count} Bäume konnte die letzte Kontrolle nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.', {
+        count: error.failedCount,
+      })
+    : fallback;
 
 const DEFAULT_GREEN_AREA_CENTER: [number, number] = [49.659, 9.9962];
 
@@ -86,49 +99,9 @@ const GreenAreaDetails: React.FC = () => {
   const mapPrintTitle = `kartenuebersicht-${exportSlug}-${exportDateStamp}`;
 
   const fetchLatestInspections = useCallback(
-    async (currentTrees: Tree[]): Promise<Record<number, LastInspectionDetail | null>> => {
-      if (!currentTrees.length) {
-        return {};
-      }
-
-      const results = await Promise.all(
-        currentTrees.map(async (tree) => {
-          if (!tree.lastInspectionId) {
-            return { treeId: tree.id, inspection: null };
-          }
-
-          try {
-            const response = await authFetch(`${API_BASE_URL}/api/Inspections/${tree.lastInspectionId}`);
-
-            if (!response.ok) {
-              throw new Error('Failed to load last inspection.');
-            }
-
-            const data = await response.json();
-            const base = mapInspectionFromApi(data);
-            const detailed: LastInspectionDetail = {
-              ...base,
-              crownInspection: data.crownInspection ?? data.crown ?? null,
-              trunkInspection: data.trunkInspection ?? data.trunk ?? null,
-              stemBaseInspection: data.stemBaseInspection ?? data.stemBase ?? data.root ?? null,
-              arboriculturalMeasures: Array.isArray((data as any).arboriculturalMeasures)
-                ? mapMeasuresFromApi((data as any).arboriculturalMeasures)
-                : null,
-            };
-            return { treeId: tree.id, inspection: detailed };
-          } catch (inspectionError) {
-            console.error(`Error fetching last inspection for tree ${tree.id}:`, inspectionError);
-            return { treeId: tree.id, inspection: null };
-          }
-        }),
-      );
-
-      return results.reduce<Record<number, LastInspectionDetail | null>>((acc, { treeId, inspection }) => {
-        acc[treeId] = inspection;
-        return acc;
-      }, {});
-    },
-    [],
+    (currentTrees: Tree[]): Promise<LatestInspectionsResult> =>
+      fetchLatestInspectionsForArea(greenAreaId, currentTrees),
+    [greenAreaId],
   );
 
   const fetchMeasuresLookup = useCallback(async (): Promise<Record<number, ArboriculturalMeasure>> => {
@@ -187,7 +160,7 @@ const GreenAreaDetails: React.FC = () => {
     }
 
     fetchLatestInspections(trees)
-      .then((lookup) => {
+      .then(({ lookup }) => {
         if (!isCancelled) {
           setInspectionLookup(lookup);
         }
@@ -332,13 +305,17 @@ const GreenAreaDetails: React.FC = () => {
   };
 
   const buildExportEntries = useCallback(async (): Promise<TreeInspectionExport[]> => {
-    const [latestInspections, measuresLookup] = await Promise.all([
+    const [{ lookup: latestInspections, failedTreeIds }, measuresLookup] = await Promise.all([
       fetchLatestInspections(trees),
       fetchMeasuresLookup().catch((measureError) => {
         console.error('Error fetching measures for export:', measureError);
         return {} as Record<number, ArboriculturalMeasure>;
       }),
     ]);
+    if (failedTreeIds.length > 0) {
+      // Lieber abbrechen als ein PDF mit fälschlich "Keine Kontrolle" erzeugen.
+      throw new ExportDataError(failedTreeIds.length);
+    }
     setInspectionLookup(latestInspections);
 
     const resolvedMeasuresLookup: Record<number, ArboriculturalMeasure> = measuresLookup ?? {};
@@ -390,7 +367,7 @@ const GreenAreaDetails: React.FC = () => {
       setShowMapPrint(true);
     } catch (exportError) {
       console.error('Error preparing map print:', exportError);
-      setError(t('Druckansicht konnte nicht vorbereitet werden.'));
+      setError(describeExportError(exportError, t('Druckansicht konnte nicht vorbereitet werden.')));
     } finally {
       setIsGeneratingMapPrint(false);
     }
@@ -431,7 +408,7 @@ const GreenAreaDetails: React.FC = () => {
       setTimeout(() => URL.revokeObjectURL(url), 500);
     } catch (exportError) {
       console.error('Error exporting green area PDF:', exportError);
-      setError(t('PDF-Export fehlgeschlagen. Bitte erneut versuchen.'));
+      setError(describeExportError(exportError, t('PDF-Export fehlgeschlagen. Bitte erneut versuchen.')));
     } finally {
       setIsGeneratingDataPdf(false);
     }

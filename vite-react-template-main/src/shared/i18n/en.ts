@@ -358,6 +358,7 @@ export const en: Record<string, string> = {
   "PDF Export (Baumdaten)": "PDF export (tree data)",
   "PDF-Export der Kontrolle fehlgeschlagen.": "PDF export of the inspection failed.",
   "PDF-Export fehlgeschlagen. Bitte erneut versuchen.": "PDF export failed. Please try again.",
+  "Für {count} Bäume konnte die letzte Kontrolle nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.": "The latest inspection could not be loaded for {count} trees. Please check your connection and try again.",
   "PDFs für Außendienst und Archiv": "PDFs for field work and archive",
   "Passwort": "Password",
   "Passwort bestätigen": "Confirm password",

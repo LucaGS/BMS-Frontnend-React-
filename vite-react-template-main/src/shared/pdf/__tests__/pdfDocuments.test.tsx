@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { renderToBuffer } from "@react-pdf/renderer";
 import { describe, expect, it } from "vitest";
 import GreenAreaDataPdfDocument from "@/features/green-areas/components/GreenAreaDataPdfDocument";
