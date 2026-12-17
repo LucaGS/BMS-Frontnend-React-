@@ -25,6 +25,7 @@ const InspectionListPage = React.lazy(() => import('@/features/inspections/pages
 const GreenAreaList = React.lazy(() => import('@/features/green-areas/components/GreenAreaList'));
 const DashboardPage = React.lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const GreenAreaDetails = React.lazy(() => import('@/features/green-areas/components/GreenAreaDetails'));
+const PublicSharePage = React.lazy(() => import('@/features/share-links/pages/PublicSharePage'));
 
 type LocationState = {
   tree?: Tree;
@@ -370,7 +371,18 @@ const AppShell: React.FC = () => {
 
 const App: React.FC = () => (
   <BrowserRouter>
-    <AppShell />
+    <Routes>
+      {/* Kundenansicht per Link: eigenständige Seite ohne App-Kopfzeile, Navigation und Login. */}
+      <Route
+        path="/freigabe/:token"
+        element={
+          <Suspense fallback={null}>
+            <PublicSharePage />
+          </Suspense>
+        }
+      />
+      <Route path="*" element={<AppShell />} />
+    </Routes>
   </BrowserRouter>
 );
 
