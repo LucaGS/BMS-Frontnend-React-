@@ -21,6 +21,7 @@ import {
   type CustomerStatusDetail,
 } from '../customerStatus';
 import { describeVitality, getFindingLabel, SECTION_LABELS } from '../findingLabels';
+import { getMappableTrees } from '../mapPoints';
 import '../share.css';
 
 const PublicTreeMap = React.lazy(() => import('../components/PublicTreeMap'));
@@ -147,7 +148,7 @@ const TreeEntry: React.FC<{
   return (
     <li className={`share-tree share-tree--${detail.status}${expanded ? ' is-open' : ''}`} id={`tree-${tree.id}`}>
       <button type="button" className="share-tree__head" aria-expanded={expanded} aria-controls={panelId} onClick={onToggle}>
-        <span className="share-tree__number" aria-hidden="true">
+        <span className={`share-tag share-tag--${detail.status}`} aria-hidden="true">
           {tree.number}
         </span>
         <span className="share-tree__title">
@@ -345,7 +346,13 @@ const PublicSharePage: React.FC = () => {
     return true;
   });
 
-  const hasMap = Boolean(area?.trees.some((tree) => hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false })));
+  const areaCenter = useMemo<[number, number] | null>(
+    () => (area && hasValidCoordinates(area.latitude, area.longitude, { allowZero: false }) ? [area.latitude, area.longitude] : null),
+    [area],
+  );
+  const mappableTrees = useMemo(() => (area ? getMappableTrees(area.trees, areaCenter) : []), [area, areaCenter]);
+  const mappableIds = useMemo(() => new Set(mappableTrees.map((tree) => tree.id)), [mappableTrees]);
+  const hasMap = mappableTrees.length > 0;
 
   const openTree = useCallback((treeId: number) => {
     setFilter('all');
@@ -407,6 +414,8 @@ const PublicSharePage: React.FC = () => {
   }
 
   const verdict = buildVerdict(t, summary.counts, summary.total);
+  // Gleich breite Plaketten-Spalte, damit die Namen untereinander stehen, auch bei langen Nummern.
+  const tagDigits = Math.max(1, ...area.trees.map((tree) => String(tree.number).length));
   const todoCount = summary.counts.action + summary.counts.attention;
 
   return (
@@ -416,7 +425,7 @@ const PublicSharePage: React.FC = () => {
         {languageToggle}
       </header>
 
-      <main className="share-main">
+      <main className="share-main share-layout">
         <section className="share-hero" aria-labelledby="share-area-name">
           <h1 id="share-area-name" className="share-hero__area">
             {area.name}
@@ -435,18 +444,39 @@ const PublicSharePage: React.FC = () => {
         </section>
 
         {byNumber.length > 0 && (
-          <section className="share-grove" aria-labelledby="share-grove-title">
+          <section className="share-stock" aria-labelledby="share-grove-title">
             <h2 id="share-grove-title" className="share-section-title">
               {t('Alle Bäume auf einen Blick')}
             </h2>
-            <ul className="share-grove__grid" aria-labelledby="share-grove-title">
+            <div className="share-stock__bar" aria-hidden="true">
+              {(['action', 'attention', 'pending', 'ok'] as const)
+                .filter((status) => summary.counts[status] > 0)
+                .map((status) => (
+                  <span
+                    key={status}
+                    className={`share-stock__segment share-stock__segment--${status}`}
+                    style={{ flexGrow: summary.counts[status] }}
+                  />
+                ))}
+            </div>
+            <ul className="share-legend">
+              {(['action', 'attention', 'pending', 'ok'] as const)
+                .filter((status) => summary.counts[status] > 0)
+                .map((status) => (
+                  <li key={status} className={`share-legend__item share-legend__item--${status}`}>
+                    <span className="share-legend__count">{summary.counts[status]}</span>
+                    {t(STATUS_LABEL[status])}
+                  </li>
+                ))}
+            </ul>
+            <ul className="share-tags" aria-labelledby="share-grove-title">
               {byNumber.map((tree) => {
                 const status = statusById.get(tree.id)!.status;
                 return (
                   <li key={tree.id}>
                     <button
                       type="button"
-                      className={`share-grove__tree share-grove__tree--${status}`}
+                      className={`share-tag share-tag--${status}`}
                       onClick={() => openTree(tree.id)}
                       aria-label={`${t('Baum')} ${tree.number}, ${tree.species || ''}: ${t(STATUS_LABEL[status])}`}
                     >
@@ -455,17 +485,6 @@ const PublicSharePage: React.FC = () => {
                   </li>
                 );
               })}
-            </ul>
-            <ul className="share-legend">
-              {(['action', 'attention', 'pending', 'ok'] as const)
-                .filter((status) => summary.counts[status] > 0)
-                .map((status) => (
-                  <li key={status} className={`share-legend__item share-legend__item--${status}`}>
-                    <span className="share-legend__dot" aria-hidden="true" />
-                    {t(STATUS_LABEL[status])}
-                    <span className="share-legend__count">{summary.counts[status]}</span>
-                  </li>
-                ))}
             </ul>
           </section>
         )}
@@ -496,7 +515,11 @@ const PublicSharePage: React.FC = () => {
                 {filter === 'todo' ? t('Zurzeit gibt es nichts zu tun.') : t('Keine Bäume in dieser Auswahl.')}
               </p>
             ) : (
-              <ul className="share-trees" aria-labelledby="share-list-title">
+              <ul
+                className="share-trees"
+                aria-labelledby="share-list-title"
+                style={{ '--tag-digits': Math.min(tagDigits, 10) } as React.CSSProperties}
+              >
                 {visibleTrees.map((tree) => (
                   <TreeEntry
                     key={tree.id}
@@ -505,11 +528,7 @@ const PublicSharePage: React.FC = () => {
                     detail={statusById.get(tree.id)!}
                     expanded={expandedId === tree.id}
                     onToggle={() => setExpandedId((current) => (current === tree.id ? null : tree.id))}
-                    onShowOnMap={
-                      hasMap && hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false })
-                        ? () => showOnMap(tree.id)
-                        : null
-                    }
+                    onShowOnMap={mappableIds.has(tree.id) ? () => showOnMap(tree.id) : null}
                     language={language}
                   />
                 ))}
@@ -525,9 +544,9 @@ const PublicSharePage: React.FC = () => {
             </h2>
             <React.Suspense fallback={<div className="share-map__canvas" />}>
               <PublicTreeMap
-                trees={area.trees}
+                trees={mappableTrees}
                 statusOf={(tree) => statusById.get(tree.id)!.status}
-                center={hasValidCoordinates(area.latitude, area.longitude, { allowZero: false }) ? [area.latitude, area.longitude] : null}
+                center={areaCenter}
                 focusTreeId={mapFocusId}
                 onSelectTree={openTree}
               />
