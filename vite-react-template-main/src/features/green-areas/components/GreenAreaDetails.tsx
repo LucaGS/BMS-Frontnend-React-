@@ -19,6 +19,7 @@ import { buildTreeMarkers, loadTreePhotos, renderAreaMapImage } from '../api/exp
 import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 import { translate as t } from '@/shared/i18n';
+import ReminderMailDialog from './ReminderMailDialog';
 
 type GreenAreaRouteParams = {
   greenAreaId: string;
@@ -59,6 +60,22 @@ const isDueForInspection = (tree: Tree) => {
   }
   return status.isOverdue || (status.daysDifference !== null && status.daysDifference <= DUE_SOON_DAYS);
 };
+
+type AreaDraft = {
+  name: string;
+  latitude: string;
+  longitude: string;
+  contactName: string;
+  contactEmail: string;
+};
+
+const toAreaDraft = (area: GreenArea, fallbackName?: string): AreaDraft => ({
+  name: area.name ?? fallbackName ?? '',
+  latitude: area.latitude != null ? String(area.latitude) : '',
+  longitude: area.longitude != null ? String(area.longitude) : '',
+  contactName: area.contactName ?? '',
+  contactEmail: area.contactEmail ?? '',
+});
 
 const DEFAULT_GREEN_AREA_CENTER: [number, number] = [49.659, 9.9962];
 
@@ -108,11 +125,14 @@ const GreenAreaDetails: React.FC = () => {
   const [editAreaError, setEditAreaError] = useState<string | null>(null);
   const [showDeleteAreaConfirm, setShowDeleteAreaConfirm] = useState(false);
   const [showAreaLocationPicker, setShowAreaLocationPicker] = useState(false);
+  const [showReminderMail, setShowReminderMail] = useState(false);
   const previousDocumentTitleRef = useRef<string | null>(null);
-  const [areaDraft, setAreaDraft] = useState<{ name: string; latitude: string; longitude: string }>({
+  const [areaDraft, setAreaDraft] = useState<AreaDraft>({
     name: greenAreaName ?? '',
     latitude: '',
     longitude: '',
+    contactName: '',
+    contactEmail: '',
   });
   const exportSlug = useMemo(
     () => createExportFileSlug(currentGreenArea?.name ?? greenAreaName, 'gruenflaeche'),
@@ -232,17 +252,13 @@ const GreenAreaDetails: React.FC = () => {
 
   useEffect(() => {
     if (editAreaMode && currentGreenArea) {
-      setAreaDraft({
-        name: currentGreenArea.name ?? greenAreaName ?? '',
-        latitude: currentGreenArea.latitude != null ? String(currentGreenArea.latitude) : '',
-        longitude: currentGreenArea.longitude != null ? String(currentGreenArea.longitude) : '',
-      });
+      setAreaDraft(toAreaDraft(currentGreenArea, greenAreaName));
     }
   }, [editAreaMode, currentGreenArea, greenAreaName]);
 
   useEffect(() => {
     const centerFromState = deriveCenterFromState(locationState);
-    if (centerFromState || !greenAreaId) {
+    if (!greenAreaId) {
       return;
     }
 
@@ -268,22 +284,20 @@ const GreenAreaDetails: React.FC = () => {
 
         const currentGreenArea = data.find((area) => area.id === numericGreenAreaId);
 
+        if (isCancelled || !currentGreenArea) {
+          return;
+        }
+        setCurrentGreenArea(currentGreenArea);
+        setAreaDraft(toAreaDraft(currentGreenArea, greenAreaName));
         if (
-          !isCancelled &&
-          currentGreenArea &&
+          !centerFromState &&
           typeof currentGreenArea.latitude === 'number' &&
           typeof currentGreenArea.longitude === 'number'
         ) {
           setMapCenter([currentGreenArea.latitude, currentGreenArea.longitude]);
-          setCurrentGreenArea(currentGreenArea);
-          setAreaDraft({
-            name: currentGreenArea.name ?? greenAreaName ?? '',
-            latitude: String(currentGreenArea.latitude),
-            longitude: String(currentGreenArea.longitude),
-          });
         }
       } catch (centerError) {
-        if (isCancelled) {
+        if (isCancelled || centerFromState) {
           return;
         }
         console.error('Error fetching green area coordinates:', centerError);
@@ -488,6 +502,8 @@ const GreenAreaDetails: React.FC = () => {
         name: areaDraft.name.trim(),
         longitude: parseNumber(areaDraft.longitude),
         latitude: parseNumber(areaDraft.latitude),
+        contactName: areaDraft.contactName.trim() || null,
+        contactEmail: areaDraft.contactEmail.trim() || null,
       };
       const response = await authFetch(`${API_BASE_URL}/api/GreenAreas/${greenAreaId}`, {
         method: 'PUT',
@@ -501,11 +517,7 @@ const GreenAreaDetails: React.FC = () => {
       }
       const updated = (await response.json()) as GreenArea;
       setCurrentGreenArea(updated);
-      setAreaDraft({
-        name: updated.name,
-        latitude: String(updated.latitude ?? ''),
-        longitude: String(updated.longitude ?? ''),
-      });
+      setAreaDraft(toAreaDraft(updated, greenAreaName));
       if (typeof updated.latitude === 'number' && typeof updated.longitude === 'number') {
         setMapCenter([updated.latitude, updated.longitude]);
       }
@@ -563,6 +575,15 @@ const GreenAreaDetails: React.FC = () => {
           <div>
             <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünfläche')}</div>
             <h1 className="h4 mb-0">{currentGreenArea?.name ?? greenAreaName}</h1>
+            {(currentGreenArea?.contactName || currentGreenArea?.contactEmail) && (
+              <div className="text-muted small mt-1" data-testid="green-area-contact">
+                {t('Ansprechpartner')}: {currentGreenArea.contactName}
+                {currentGreenArea.contactName && currentGreenArea.contactEmail ? ' · ' : ''}
+                {currentGreenArea.contactEmail && (
+                  <a href={`mailto:${currentGreenArea.contactEmail}`}>{currentGreenArea.contactEmail}</a>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -598,6 +619,32 @@ const GreenAreaDetails: React.FC = () => {
                   step="any"
                   value={areaDraft.longitude}
                   onChange={(e) => setAreaDraft((prev) => ({ ...prev, longitude: e.target.value }))}
+                />
+              </div>
+              <div className="col-12 col-md-6">
+                <label className="form-label small" htmlFor="edit-area-contact-name">
+                  {t('Ansprechpartner (optional)')}
+                </label>
+                <input
+                  id="edit-area-contact-name"
+                  className="form-control form-control-sm"
+                  placeholder={t('Name des Ansprechpartners')}
+                  autoComplete="off"
+                  value={areaDraft.contactName}
+                  onChange={(e) => setAreaDraft((prev) => ({ ...prev, contactName: e.target.value }))}
+                />
+              </div>
+              <div className="col-12 col-md-6">
+                <label className="form-label small" htmlFor="edit-area-contact-email">
+                  {t('E-Mail des Ansprechpartners')}
+                </label>
+                <input
+                  id="edit-area-contact-email"
+                  className="form-control form-control-sm"
+                  type="email"
+                  autoComplete="off"
+                  value={areaDraft.contactEmail}
+                  onChange={(e) => setAreaDraft((prev) => ({ ...prev, contactEmail: e.target.value }))}
                 />
               </div>
               <div className="col-12">
@@ -862,6 +909,28 @@ const GreenAreaDetails: React.FC = () => {
               </button>
               <button
                 type="button"
+                className="btn btn-outline-primary"
+                data-tour="green-area-reminder"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  if (currentGreenArea?.contactEmail) {
+                    setShowReminderMail(true);
+                  } else {
+                    setEditAreaError(null);
+                    setEditAreaMode(true);
+                    setToast({
+                      id: Date.now(),
+                      kind: 'error',
+                      text: t('Bitte zuerst eine E-Mail-Adresse des Ansprechpartners hinterlegen.'),
+                    });
+                  }
+                }}
+                disabled={trees.length === 0}
+              >
+                {t('Erinnerungsmail an Ansprechpartner')}
+              </button>
+              <button
+                type="button"
                 className="btn btn-outline-danger"
                 onClick={() => {
                   setShowActionSheet(false);
@@ -882,6 +951,16 @@ const GreenAreaDetails: React.FC = () => {
               </button>
             </div>
           </AppBottomSheet>
+        )}
+
+        {showReminderMail && currentGreenArea?.contactEmail && (
+          <ReminderMailDialog
+            greenAreaName={currentGreenArea.name ?? greenAreaName ?? ''}
+            contactName={currentGreenArea.contactName}
+            contactEmail={currentGreenArea.contactEmail}
+            trees={trees}
+            onClose={() => setShowReminderMail(false)}
+          />
         )}
 
         {showDeleteAreaConfirm && (

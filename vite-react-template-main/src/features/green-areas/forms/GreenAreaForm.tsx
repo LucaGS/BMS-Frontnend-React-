@@ -10,6 +10,8 @@ interface GreenAreaDto {
   name: string;
   longitude?: number;
   latitude?: number;
+  contactName?: string | null;
+  contactEmail?: string | null;
 }
 
 interface GreenAreaFormProps {
@@ -22,6 +24,8 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
   const [name, setName] = useState('');
   const [latitude, setLatitude] = useState<number | ''>('');
   const [longitude, setLongitude] = useState<number | ''>('');
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
   const [error, setError] = useState('');
   const [showLocationPicker, setShowLocationPicker] = useState(false);
 
@@ -36,6 +40,8 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
       name: name.trim(),
       longitude: typeof longitude === 'number' ? longitude : undefined,
       latitude: typeof latitude === 'number' ? latitude : undefined,
+      contactName: contactName.trim() || null,
+      contactEmail: contactEmail.trim() || null,
     };
 
     try {
@@ -58,11 +64,15 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
         name: data.name,
         longitude: data.longitude,
         latitude: data.latitude,
+        contactName: data.contactName ?? null,
+        contactEmail: data.contactEmail ?? null,
       };
       onChange([...greenAreas, createdGreenArea]);
       setName('');
       setLatitude('');
       setLongitude('');
+      setContactName('');
+      setContactEmail('');
       setShowLocationPicker(false);
       onSubmitted?.();
     } catch (submitError) {
@@ -117,6 +127,29 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
             {showLocationPicker ? t('Karte ausblenden') : t('Karte anzeigen')}
           </button>
         </div>
+        <fieldset className="mt-3">
+          <legend className="form-label small fw-semibold mb-1">{t('Ansprechpartner (optional)')}</legend>
+          <input
+            id="newGreenAreaContactName"
+            type="text"
+            className="form-control"
+            placeholder={t('Name des Ansprechpartners')}
+            aria-label={t('Name des Ansprechpartners')}
+            autoComplete="off"
+            value={contactName}
+            onChange={(event) => setContactName(event.target.value)}
+          />
+          <input
+            id="newGreenAreaContactEmail"
+            type="email"
+            className="form-control mt-2"
+            placeholder={t('E-Mail des Ansprechpartners')}
+            aria-label={t('E-Mail des Ansprechpartners')}
+            autoComplete="off"
+            value={contactEmail}
+            onChange={(event) => setContactEmail(event.target.value)}
+          />
+        </fieldset>
         {showLocationPicker && (
           <div className="mt-2">
             <TreeLocationPicker
