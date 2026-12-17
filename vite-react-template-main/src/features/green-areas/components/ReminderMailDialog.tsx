@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AppModal from '@/shared/components/AppModal';
 import type { Tree } from '@/features/trees/types';
 import { useT } from '@/shared/i18n';
+import { getCurrentUserName } from '@/shared/lib/auth';
 import {
   buildMailtoUrl,
   buildReminderMail,
@@ -34,7 +35,7 @@ const ReminderMailDialog: React.FC<ReminderMailDialogProps> = ({
   const [windowDays, setWindowDays] = useState<ReminderWindow>(30);
   const dueTrees = useMemo(() => selectTreesForReminder(trees, windowDays), [trees, windowDays]);
   const generated = useMemo(
-    () => buildReminderMail({ greenAreaName, contactName, trees: dueTrees }),
+    () => buildReminderMail({ greenAreaName, contactName, trees: dueTrees, senderName: getCurrentUserName() }),
     [contactName, dueTrees, greenAreaName],
   );
   const [subject, setSubject] = useState(generated.subject);

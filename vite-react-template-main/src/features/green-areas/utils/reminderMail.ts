@@ -43,9 +43,11 @@ type ReminderMailInput = {
   greenAreaName: string;
   contactName?: string | null;
   trees: Tree[];
+  /** Name des angemeldeten Benutzers, steht unter dem Gruß. */
+  senderName?: string | null;
 };
 
-export const buildReminderMail = ({ greenAreaName, contactName, trees }: ReminderMailInput) => {
+export const buildReminderMail = ({ greenAreaName, contactName, trees, senderName }: ReminderMailInput) => {
   const name = contactName?.trim();
   const subject = `Anstehende Baumkontrollen – ${greenAreaName}`;
   const count = trees.length;
@@ -64,7 +66,7 @@ export const buildReminderMail = ({ greenAreaName, contactName, trees }: Reminde
     'Ich würde die Kontrollen gern zeitnah durchführen. Bitte geben Sie mir kurz Bescheid, wann ein Termin bei Ihnen passt und ob vor Ort etwas zu beachten ist (z. B. Zugang, Schlüssel, Absperrungen).',
     '',
     'Mit freundlichen Grüßen',
-    '',
+    senderName?.trim() ?? '',
   ].join('\n');
 
   return { subject, body };
