@@ -1,7 +1,7 @@
-import React from "react";
-import { Font, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { normalizeVitality } from "@/entities/inspection";
-import { formatDateDisplay } from "@/shared/lib/dateFormatting";
+import React from 'react';
+import { Font, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { normalizeVitality } from '@/entities/inspection';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 
 /**
  * Gemeinsame Bausteine fuer alle PDF-Exporte (react-pdf).
@@ -12,15 +12,15 @@ import { formatDateDisplay } from "@/shared/lib/dateFormatting";
 Font.registerHyphenationCallback((word) => [word]);
 
 export const pdfColors = {
-  text: "#172033",
-  muted: "#61718a",
-  border: "#c9d3df",
-  labelBg: "#f3f6fa",
-  accent: "#2f6f3e",
-  danger: "#b42318",
-  dangerBg: "#fdecea",
-  success: "#1e6b35",
-  warning: "#9a6700",
+  text: '#172033',
+  muted: '#61718a',
+  border: '#c9d3df',
+  labelBg: '#f3f6fa',
+  accent: '#2f6f3e',
+  danger: '#b42318',
+  dangerBg: '#fdecea',
+  success: '#1e6b35',
+  warning: '#9a6700',
 };
 
 const FOOTER_HEIGHT = 28;
@@ -30,10 +30,10 @@ export const pdfStyles = StyleSheet.create({
     paddingTop: 28,
     paddingHorizontal: 32,
     paddingBottom: 28 + FOOTER_HEIGHT,
-    fontFamily: "Helvetica",
+    fontFamily: 'Helvetica',
     fontSize: 9.5,
     color: pdfColors.text,
-    backgroundColor: "#ffffff",
+    backgroundColor: '#ffffff',
   },
   header: {
     borderBottomWidth: 2,
@@ -45,19 +45,19 @@ export const pdfStyles = StyleSheet.create({
     fontSize: 8,
     color: pdfColors.accent,
     letterSpacing: 1.2,
-    textTransform: "uppercase",
-    fontFamily: "Helvetica-Bold",
+    textTransform: 'uppercase',
+    fontFamily: 'Helvetica-Bold',
     marginBottom: 4,
   },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 4 },
+  title: { fontSize: 18, fontFamily: 'Helvetica-Bold', marginBottom: 4 },
   meta: { fontSize: 8.5, color: pdfColors.muted, marginBottom: 2 },
   section: { marginBottom: 14 },
   sectionTitle: {
     fontSize: 9,
     color: pdfColors.muted,
-    textTransform: "uppercase",
+    textTransform: 'uppercase',
     letterSpacing: 1,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: 'Helvetica-Bold',
     marginBottom: 5,
   },
   table: {
@@ -65,7 +65,7 @@ export const pdfStyles = StyleSheet.create({
     borderLeftWidth: 1,
     borderColor: pdfColors.border,
   },
-  row: { flexDirection: "row" },
+  row: { flexDirection: 'row' },
   cell: {
     borderRightWidth: 1,
     borderBottomWidth: 1,
@@ -77,18 +77,18 @@ export const pdfStyles = StyleSheet.create({
   },
   cellHeader: {
     fontSize: 8,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: 'Helvetica-Bold',
     color: pdfColors.muted,
     backgroundColor: pdfColors.labelBg,
   },
   cellLabel: {
-    fontFamily: "Helvetica-Bold",
+    fontFamily: 'Helvetica-Bold',
     backgroundColor: pdfColors.labelBg,
-    color: "#3f4d63",
+    color: '#3f4d63',
   },
-  danger: { color: pdfColors.danger, fontFamily: "Helvetica-Bold" },
+  danger: { color: pdfColors.danger, fontFamily: 'Helvetica-Bold' },
   success: { color: pdfColors.success },
-  stats: { flexDirection: "row", marginTop: 8 },
+  stats: { flexDirection: 'row', marginTop: 8 },
   stat: {
     flexGrow: 1,
     flexBasis: 0,
@@ -100,20 +100,20 @@ export const pdfStyles = StyleSheet.create({
     marginRight: 6,
   },
   statLast: { marginRight: 0 },
-  statValue: { fontSize: 15, fontFamily: "Helvetica-Bold" },
+  statValue: { fontSize: 15, fontFamily: 'Helvetica-Bold' },
   statLabel: {
     fontSize: 7.5,
     color: pdfColors.muted,
-    textTransform: "uppercase",
+    textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   footer: {
-    position: "absolute",
+    position: 'absolute',
     left: 32,
     right: 32,
     bottom: 18,
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     borderTopWidth: 1,
     borderTopColor: pdfColors.border,
     paddingTop: 5,
@@ -126,14 +126,11 @@ export type PdfCell = {
   text: string;
   width: string;
   label?: boolean;
-  tone?: "danger" | "success";
+  tone?: 'danger' | 'success';
 };
 
 /** Tabellenzeile ohne doppelte Linien. Muss in einem `PdfTable` stehen. */
-export const PdfRow: React.FC<{ cells: PdfCell[]; header?: boolean }> = ({
-  cells,
-  header = false,
-}) => (
+export const PdfRow: React.FC<{ cells: PdfCell[]; header?: boolean }> = ({ cells, header = false }) => (
   <View style={pdfStyles.row} wrap={false}>
     {cells.map((cell, index) => (
       <Text
@@ -143,8 +140,8 @@ export const PdfRow: React.FC<{ cells: PdfCell[]; header?: boolean }> = ({
           { width: cell.width },
           header ? pdfStyles.cellHeader : {},
           !header && cell.label ? pdfStyles.cellLabel : {},
-          cell.tone === "danger" ? pdfStyles.danger : {},
-          cell.tone === "success" ? pdfStyles.success : {},
+          cell.tone === 'danger' ? pdfStyles.danger : {},
+          cell.tone === 'success' ? pdfStyles.success : {},
         ]}
       >
         {cell.text}
@@ -163,11 +160,8 @@ export const PdfTable: React.FC<{
 );
 
 /** Zahl mit Einheit, oder "-" wenn kein Wert vorhanden ist. */
-export const formatPdfMeasure = (
-  value: number | null | undefined,
-  unit: string,
-) =>
-  typeof value === "number" && !Number.isNaN(value) ? `${value} ${unit}` : "-";
+export const formatPdfMeasure = (value: number | null | undefined, unit: string) =>
+  typeof value === 'number' && !Number.isNaN(value) ? `${value} ${unit}` : '-';
 
 /** Tabellen nur zusammenhalten, wenn sie sicher auf eine Seite passen. */
 export const fitsOnOnePage = (...texts: Array<string | null | undefined>) =>
@@ -177,11 +171,7 @@ export const fitsOnOnePage = (...texts: Array<string | null | undefined>) =>
 export const PdfFooter: React.FC<{ label: string }> = ({ label }) => (
   <View style={pdfStyles.footer} fixed>
     <Text>{label}</Text>
-    <Text
-      render={({ pageNumber, totalPages }) =>
-        `Seite ${pageNumber} von ${totalPages}`
-      }
-    />
+    <Text render={({ pageNumber, totalPages }) => `Seite ${pageNumber} von ${totalPages}`} />
   </View>
 );
 
@@ -192,30 +182,26 @@ export const PdfStat: React.FC<{
   last?: boolean;
 }> = ({ value, label, danger = false, last = false }) => (
   <View style={[pdfStyles.stat, last ? pdfStyles.statLast : {}]}>
-    <Text
-      style={[pdfStyles.statValue, danger ? { color: pdfColors.danger } : {}]}
-    >
-      {String(value)}
-    </Text>
+    <Text style={[pdfStyles.statValue, danger ? { color: pdfColors.danger } : {}]}>{String(value)}</Text>
     <Text style={pdfStyles.statLabel}>{label}</Text>
   </View>
 );
 
-export const formatPdfNumber = (value?: number | null, fallback = "-") =>
-  typeof value === "number" && !Number.isNaN(value) ? String(value) : fallback;
+export const formatPdfNumber = (value?: number | null, fallback = '-') =>
+  typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;
 
 export const formatPdfVitality = (value?: string | number | null) => {
-  if (typeof value === "string") {
-    return value.trim() || "-";
+  if (typeof value === 'string') {
+    return value.trim() || '-';
   }
-  if (typeof value === "number" && !Number.isNaN(value)) {
+  if (typeof value === 'number' && !Number.isNaN(value)) {
     return normalizeVitality(value);
   }
-  return "-";
+  return '-';
 };
 
-export const formatPdfDate = (value?: string | Date | null, fallback = "-") =>
-  value ? formatDateDisplay(value, fallback, "de") : fallback;
+export const formatPdfDate = (value?: string | Date | null, fallback = '-') =>
+  value ? formatDateDisplay(value, fallback, 'de') : fallback;
 
 /** Liefert die aktiv markierten Befunde inkl. Freitext-Beschreibung. */
 export const getActiveMarkings = <T extends Record<string, unknown>>(
@@ -226,12 +212,8 @@ export const getActiveMarkings = <T extends Record<string, unknown>>(
     .filter(({ key }) => Boolean(data?.[key]))
     .map(({ key, label }) => {
       const descriptionKey = `${String(key)}Description` as keyof T;
-      const rawDescription = (
-        data as Record<string, unknown> | null | undefined
-      )?.[descriptionKey as string];
+      const rawDescription = (data as Record<string, unknown> | null | undefined)?.[descriptionKey as string];
       const description =
-        typeof rawDescription === "string" && rawDescription.trim().length > 0
-          ? rawDescription.trim()
-          : null;
+        typeof rawDescription === 'string' && rawDescription.trim().length > 0 ? rawDescription.trim() : null;
       return description ? `${label} (${description})` : label;
     });

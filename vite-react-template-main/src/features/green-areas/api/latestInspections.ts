@@ -109,7 +109,10 @@ export const fetchLatestInspectionsForArea = async (
           return { lookup, failedTreeIds: [] };
         }
         const rest = await fetchPerTree(missing);
-        return { lookup: { ...lookup, ...rest.lookup }, failedTreeIds: rest.failedTreeIds };
+        return {
+          lookup: { ...lookup, ...rest.lookup },
+          failedTreeIds: rest.failedTreeIds,
+        };
       }
       if (response.status !== 404 && response.status !== 405) {
         console.warn(`Latest inspections endpoint returned ${response.status}, falling back to per-tree requests.`);

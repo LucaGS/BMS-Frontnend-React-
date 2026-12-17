@@ -271,6 +271,8 @@ export type TreeInspectionExport = {
   tree: Tree;
   inspection?: LastInspectionDetail | null;
   mapImage?: string | null;
+  /** Verkleinertes Baumfoto (Data-URL) für den PDF-Export. */
+  photo?: string | null;
 };
 
 type GreenAreaPdfDocumentProps = {

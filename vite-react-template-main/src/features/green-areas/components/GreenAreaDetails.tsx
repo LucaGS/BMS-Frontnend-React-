@@ -15,6 +15,8 @@ import AppModal from '@/shared/components/AppModal';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { authFetch } from '@/shared/lib/auth';
 import { fetchLatestInspectionsForArea, type LatestInspectionsResult } from '../api/latestInspections';
+import { buildTreeMarkers, loadTreePhotos, renderAreaMapImage } from '../api/exportImages';
+import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 import { translate as t } from '@/shared/i18n';
 
@@ -40,6 +42,23 @@ const describeExportError = (error: unknown, fallback: string) =>
         count: error.failedCount,
       })
     : fallback;
+
+/** Tage im Voraus, ab denen ein Baum im Export als "fällig" gilt. */
+const DUE_SOON_DAYS = 30;
+
+type PdfExportOptions = {
+  onlyDue: boolean;
+  includeMap: boolean;
+  includePhotos: boolean;
+};
+
+const isDueForInspection = (tree: Tree) => {
+  const status = getNextInspectionStatus(tree.nextInspection);
+  if (!status.hasValue) {
+    return true;
+  }
+  return status.isOverdue || (status.daysDifference !== null && status.daysDifference <= DUE_SOON_DAYS);
+};
 
 const DEFAULT_GREEN_AREA_CENTER: [number, number] = [49.659, 9.9962];
 
@@ -69,6 +88,11 @@ const GreenAreaDetails: React.FC = () => {
   const [showActionSheet, setShowActionSheet] = useState(false);
   const [isGeneratingMapPrint, setIsGeneratingMapPrint] = useState(false);
   const [isGeneratingDataPdf, setIsGeneratingDataPdf] = useState(false);
+  const [pdfExportOptions, setPdfExportOptions] = useState<PdfExportOptions>({
+    onlyDue: false,
+    includeMap: true,
+    includePhotos: true,
+  });
   const [showMapPrint, setShowMapPrint] = useState(false);
   const [toast, setToast] = useState<{ id: number; kind: 'success' | 'error'; text: string } | null>(null);
   const [mapPrintData, setMapPrintData] = useState<{
@@ -383,20 +407,55 @@ const GreenAreaDetails: React.FC = () => {
       return;
     }
 
+    const exportTrees = pdfExportOptions.onlyDue ? trees.filter(isDueForInspection) : trees;
+    if (exportTrees.length === 0) {
+      setToast({ id: Date.now(), kind: 'success', text: t('Keine fälligen Bäume in dieser Grünfläche.') });
+      return;
+    }
+
     setIsGeneratingDataPdf(true);
     try {
-      const entries = await buildExportEntries();
-      const [{ pdf }, { default: GreenAreaDataPdfDocument }] = await Promise.all([
+      const exportTreeIds = new Set(exportTrees.map((tree) => tree.id));
+      const allEntries = await buildExportEntries();
+      const selectedEntries = allEntries.filter((entry) => exportTreeIds.has(entry.tree.id));
+
+      // Karte und Fotos sind optional: Fehler dort verhindern das PDF nicht.
+      const [areaMapImage, photos, { pdf }, { default: GreenAreaDataPdfDocument }] = await Promise.all([
+        pdfExportOptions.includeMap
+          ? renderAreaMapImage(
+              buildTreeMarkers(
+                selectedEntries.map(({ tree, inspection }) => ({
+                  tree,
+                  highlight:
+                    getNextInspectionStatus(tree.nextInspection).isOverdue ||
+                    (inspection ? !inspection.isSafeForTraffic : false),
+                })),
+              ),
+            ).catch((mapError) => {
+              console.warn('Area map could not be rendered for the PDF.', mapError);
+              return null;
+            })
+          : Promise.resolve(null),
+        pdfExportOptions.includePhotos
+          ? loadTreePhotos(selectedEntries.map((entry) => entry.tree.id))
+          : Promise.resolve({} as Record<number, string | null>),
         import('@react-pdf/renderer'),
         import('./GreenAreaDataPdfDocument'),
       ]);
 
+      const entries = selectedEntries.map((entry) => ({ ...entry, photo: photos[entry.tree.id] ?? null }));
       const blob = await pdf(
         <GreenAreaDataPdfDocument
           greenAreaId={greenAreaId}
           greenAreaName={greenAreaName}
           trees={entries}
           exportedAt={new Date()}
+          areaMapImage={areaMapImage}
+          selectionNote={
+            pdfExportOptions.onlyDue
+              ? `Auswahl: ${entries.length} von ${trees.length} Bäumen, die überfällig sind oder in den nächsten ${DUE_SOON_DAYS} Tagen kontrolliert werden müssen.`
+              : null
+          }
         />,
       ).toBlob();
 
@@ -412,7 +471,7 @@ const GreenAreaDetails: React.FC = () => {
     } finally {
       setIsGeneratingDataPdf(false);
     }
-  }, [buildExportEntries, greenAreaId, greenAreaName, mapCenter, reportFileName, trees]);
+  }, [buildExportEntries, greenAreaId, greenAreaName, pdfExportOptions, reportFileName, trees]);
 
   const parseNumber = (value: string) => {
     const parsed = Number.parseFloat(value);
@@ -761,6 +820,34 @@ const GreenAreaDetails: React.FC = () => {
               >
                 {isGeneratingMapPrint ? t('Bereite Karte vor...') : t('Druckansicht (Karte)')}
               </button>
+              <fieldset className="border rounded-3 px-3 py-2">
+                <legend className="small fw-semibold text-muted float-none w-auto px-1 mb-0">
+                  {t('PDF-Export Optionen')}
+                </legend>
+                {(
+                  [
+                    ['onlyDue', t('Nur fällige Bäume (überfällig oder in 30 Tagen)')],
+                    ['includeMap', t('Lageplan einfügen')],
+                    ['includePhotos', t('Baumfotos einfügen')],
+                  ] as Array<[keyof PdfExportOptions, string]>
+                ).map(([key, label]) => (
+                  <div className="form-check" key={key}>
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      id={`pdf-option-${key}`}
+                      checked={pdfExportOptions[key]}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setPdfExportOptions((prev) => ({ ...prev, [key]: checked }));
+                      }}
+                    />
+                    <label className="form-check-label small" htmlFor={`pdf-option-${key}`}>
+                      {label}
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
               <button
                 type="button"
                 className="btn btn-outline-primary"
