@@ -6,6 +6,7 @@ import { mapTreesFromApi, type Tree } from '@/features/trees/types';
 import TreeForm from '@/features/trees/forms/TreeForm';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import GreenAreaMap from '../maps/GreenAreaMap';
+import ShareLinkDialog from '@/features/share-links/components/ShareLinkDialog';
 import type { GreenArea } from '@/features/green-areas/types';
 import type { LastInspectionDetail, TreeInspectionExport } from './GreenAreaPdfDocument';
 import DueBadge from '@/features/trees/components/DueBadge';
@@ -57,6 +58,7 @@ const GreenAreaDetails: React.FC = () => {
   const [isGeneratingMapPrint, setIsGeneratingMapPrint] = useState(false);
   const [isGeneratingDataPdf, setIsGeneratingDataPdf] = useState(false);
   const [showMapPrint, setShowMapPrint] = useState(false);
+  const [showShareLinks, setShowShareLinks] = useState(false);
   const [toast, setToast] = useState<{ id: number; kind: 'success' | 'error'; text: string } | null>(null);
   const [mapPrintData, setMapPrintData] = useState<{
     entries: TreeInspectionExport[];
@@ -750,6 +752,14 @@ const GreenAreaDetails: React.FC = () => {
           </ul>
         )}
 
+        {showShareLinks && greenAreaId && (
+          <ShareLinkDialog
+            greenAreaId={Number(greenAreaId)}
+            greenAreaName={currentGreenArea?.name ?? greenAreaName ?? ''}
+            onClose={() => setShowShareLinks(false)}
+          />
+        )}
+
         {showActionSheet && (
           <AppBottomSheet title={t('Grünfläche Aktionen')} onClose={() => setShowActionSheet(false)}>
             <div className="d-grid gap-2" data-tour="green-area-sheet">
@@ -772,6 +782,17 @@ const GreenAreaDetails: React.FC = () => {
                 }}
               >
                 {t('Karte anzeigen')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                data-tour="green-area-share"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  setShowShareLinks(true);
+                }}
+              >
+                {t('Kunden-Link teilen')}
               </button>
               <button
                 type="button"

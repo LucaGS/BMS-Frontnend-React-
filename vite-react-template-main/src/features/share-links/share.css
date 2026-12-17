@@ -1,0 +1,455 @@
+/*
+ * Kundenansicht per Link (/freigabe/:token).
+ * Eigenständige Seite ohne App-Kopfzeile, gleiche Tokens wie die App (apple-theme.css).
+ * Das eine prägende Element ist der "Bestand auf einen Blick": jeder Baum als nummerierte Krone in seiner Zustandsfarbe.
+ */
+
+.share-page {
+  --share-ok: var(--app-accent);
+  --share-ok-tint: var(--app-accent-tint);
+  --share-attention: var(--app-warning);
+  --share-attention-tint: var(--app-warning-tint);
+  --share-action: var(--app-danger);
+  --share-action-tint: var(--app-danger-tint);
+  --share-pending: var(--app-label-2);
+  --share-pending-tint: var(--app-fill);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--app-bg);
+  color: var(--app-label);
+}
+
+.share-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 1.25rem 0.625rem;
+  background: var(--app-bar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 0.5px solid var(--app-separator);
+}
+
+.share-top__brand {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--app-accent);
+}
+
+.share-lang {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--app-fill);
+}
+
+.share-lang button,
+.share-filter button {
+  border: 0;
+  background: transparent;
+  color: var(--app-label);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
+  border-radius: 7px;
+  min-height: 30px;
+}
+
+.share-lang button[aria-pressed='true'],
+.share-filter button[aria-pressed='true'] {
+  background: var(--app-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.share-main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem calc(env(safe-area-inset-bottom, 0px) + 2.5rem);
+}
+
+.share-main--message {
+  padding-top: 18vh;
+}
+
+.share-message__title {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  margin-bottom: 0.75rem;
+}
+
+.share-message {
+  color: var(--app-label-2);
+  max-width: 32rem;
+}
+
+/* ---------- Kopf: Fläche und Urteil ---------- */
+.share-hero__area {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--app-label-2);
+  margin: 0 0 0.5rem;
+}
+
+.share-hero__verdict {
+  font-family: var(--app-font-display);
+  font-size: clamp(1.875rem, 7.5vw, 2.5rem);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 1.5rem;
+  text-wrap: balance;
+}
+
+.share-tone--action { color: var(--share-action); }
+.share-tone--attention { color: var(--app-label); }
+.share-tone--ok { color: var(--share-ok); }
+.share-tone--neutral { color: var(--app-label); }
+
+.share-hero__dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0 0 2.25rem;
+}
+
+.share-hero__dates > div {
+  padding: 0.875rem 1rem;
+  background: var(--app-surface);
+  border-radius: var(--app-radius);
+}
+
+.share-hero__dates dt,
+.share-dates dt,
+.share-facts dt {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--app-label-2);
+}
+
+.share-hero__dates dd {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.125rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.875rem;
+}
+
+/* ---------- Bestand auf einen Blick ---------- */
+.share-grove {
+  margin-bottom: 2.5rem;
+}
+
+.share-grove__grid {
+  list-style: none;
+  padding: 1rem;
+  margin: 0 0 0.875rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: 0.5rem;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+}
+
+.share-grove__tree {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2.5px solid var(--grove-color);
+  background: var(--grove-tint);
+  color: var(--app-label);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: transform 120ms ease;
+}
+
+.share-grove__tree:active { transform: scale(0.92); }
+
+.share-grove__tree--ok { --grove-color: var(--share-ok); --grove-tint: var(--share-ok-tint); }
+.share-grove__tree--attention { --grove-color: var(--share-attention); --grove-tint: var(--share-attention-tint); }
+.share-grove__tree--action {
+  --grove-color: var(--share-action);
+  --grove-tint: var(--share-action);
+  color: var(--app-bg);
+}
+.share-grove__tree--pending {
+  --grove-color: var(--app-separator);
+  --grove-tint: transparent;
+  border-style: dashed;
+  color: var(--app-label-2);
+}
+
+.share-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  font-size: 0.875rem;
+  color: var(--app-label-2);
+}
+
+.share-legend__item { display: inline-flex; align-items: center; gap: 0.4rem; }
+.share-legend__count { color: var(--app-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+.share-legend__dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--dot); }
+.share-legend__item--ok { --dot: var(--share-ok); }
+.share-legend__item--attention { --dot: var(--share-attention); }
+.share-legend__item--action { --dot: var(--share-action); }
+.share-legend__item--pending { --dot: var(--app-label-2); }
+
+/* ---------- Liste ---------- */
+.share-list { margin-bottom: 2.5rem; }
+
+.share-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.875rem;
+}
+
+.share-list__head .share-section-title { margin: 0; }
+
+.share-filter {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--app-fill);
+}
+
+.share-filter__count {
+  color: var(--app-label-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-trees {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  overflow: hidden;
+}
+
+.share-tree + .share-tree { border-top: 0.5px solid var(--app-separator); }
+
+.share-tree {
+  --tree-color: var(--share-ok);
+  scroll-margin-top: 4.5rem;
+}
+.share-tree--attention { --tree-color: var(--share-attention); }
+.share-tree--action { --tree-color: var(--share-action); }
+.share-tree--pending { --tree-color: var(--app-label-2); }
+
+.share-tree__head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  min-height: 60px;
+}
+
+.share-tree__head:active { background: var(--app-fill); }
+
+.share-tree__number {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--tree-color);
+}
+
+.share-tree--action .share-tree__number { background: var(--share-action); color: var(--app-bg); }
+.share-tree--pending .share-tree__number { border-style: dashed; }
+
+.share-tree__title { display: grid; min-width: 0; }
+.share-tree__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-tree__summary {
+  font-size: 0.8125rem;
+  color: var(--app-label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-tree__status {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tree-color);
+  text-align: right;
+  max-width: 6.75rem;
+  line-height: 1.2;
+}
+
+.share-tree__body {
+  padding: 0 1rem 1.25rem calc(1rem + 2.25rem + 0.75rem);
+}
+
+.share-tree__sentence { margin-bottom: 1rem; }
+
+.share-dates,
+.share-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0 0 1.25rem;
+}
+
+.share-dates dd,
+.share-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.share-dates dd.is-overdue { color: var(--share-attention); }
+
+.share-block { margin-bottom: 1.25rem; }
+
+.share-block h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.share-measures {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.share-measures li {
+  display: grid;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--app-radius-sm);
+  background: var(--share-attention-tint);
+  border-left: 3px solid var(--tree-color);
+}
+
+.share-measures span,
+.share-findings__note { font-size: 0.875rem; color: var(--app-label-2); }
+
+.share-findings h4 {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--app-label-2);
+  margin: 0.5rem 0 0.25rem;
+}
+
+.share-findings ul { margin: 0; padding-left: 1.1rem; }
+.share-findings li { margin-bottom: 0.125rem; }
+.share-findings__note { display: block; }
+
+.share-note { white-space: pre-line; margin: 0; }
+
+.share-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.share-photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--app-radius-sm);
+  background: var(--app-fill);
+  display: block;
+}
+
+.share-history { list-style: none; padding: 0; margin: 0; }
+.share-history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.375rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.share-history li + li { border-top: 0.5px solid var(--app-separator); }
+.share-history .is-safe { color: var(--share-ok); }
+.share-history .is-unsafe { color: var(--share-action); }
+
+.share-link-button {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0;
+  color: var(--app-accent);
+  font: inherit;
+  font-weight: 600;
+}
+
+.share-empty {
+  padding: 1.25rem 1rem;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
+  color: var(--app-label-2);
+  margin: 0;
+}
+
+/* ---------- Lageplan ---------- */
+.share-map { margin-bottom: 2.5rem; }
+
+.share-map__canvas {
+  height: 18rem;
+  border-radius: var(--app-radius-lg);
+  overflow: hidden;
+  background: var(--app-fill);
+  z-index: 0;
+}
+
+.share-map__fallback { color: var(--app-label-2); }
+
+/* ---------- Fuß ---------- */
+.share-footer {
+  font-size: 0.8125rem;
+  color: var(--app-label-2);
+}
+
+.share-footer p { margin: 0 0 0.25rem; }
+
+/* ---------- Fokus & Bewegung ---------- */
+.share-page button:focus-visible,
+.share-page a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--app-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-grove__tree { transition: none; }
+}
+
+@media (min-width: 768px) {
+  .share-main { padding-top: 3rem; }
+  .share-hero__dates { max-width: 26rem; }
+}
+
+@media (max-width: 380px) {
+  .share-tree__head { grid-template-columns: auto 1fr; }
+  .share-tree__status { grid-column: 2; text-align: left; max-width: none; margin-top: -0.5rem; }
+}
