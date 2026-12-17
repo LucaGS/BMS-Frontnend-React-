@@ -79,4 +79,44 @@ describe('GreenAreaDetails', () => {
     expect(await screen.findByTestId('green-area-map-mock')).toBeInTheDocument();
   });
 
+  it('shows the contact and prepares a reminder email with due trees', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            { id: 1, number: 5, greenAreaId: 1, species: 'Eiche', nextInspection: null },
+            { id: 2, number: 6, greenAreaId: 1, species: 'Linde', nextInspection: '2999-01-01T00:00:00Z' },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            { id: 1, name: 'Park', latitude: 1, longitude: 2, contactName: 'Erika Muster', contactEmail: 'erika@example.org' },
+          ]),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+
+    renderWithRouter(<GreenAreaDetails />, {
+      route: '/green-areas/1/Park',
+      path: '/green-areas/:greenAreaId/:greenAreaName',
+    });
+
+    expect(await screen.findByTestId('green-area-contact')).toHaveTextContent('Erika Muster');
+    await screen.findByText(/eiche/i);
+
+    await userEvent.click(screen.getByRole('button', { name: /weitere optionen/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /erinnerungsmail an ansprechpartner/i }));
+
+    const body = (await screen.findByLabelText(/^text$/i)) as HTMLTextAreaElement;
+    expect(body.value).toContain('Guten Tag Erika Muster,');
+    expect(body.value).toContain('- Baum Nr. 5 (Eiche): Erstkontrolle offen');
+    expect(body.value).not.toContain('Linde');
+
+    const link = screen.getByRole('link', { name: /im mailprogramm öffnen/i });
+    expect(link.getAttribute('href')).toMatch(/^mailto:erika@example\.org\?subject=/);
+  });
+
 });

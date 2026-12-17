@@ -1,7 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
-import { mapInspectionFromApi } from '@/features/inspections';
 import { mapTreesFromApi, type Tree } from '@/features/trees/types';
 import TreeForm from '@/features/trees/forms/TreeForm';
 import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
@@ -16,8 +15,12 @@ import { formatDateDisplay } from '../../../shared/lib/dateFormatting';
 import AppModal from '@/shared/components/AppModal';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { authFetch } from '@/shared/lib/auth';
+import { fetchLatestInspectionsForArea, type LatestInspectionsResult } from '../api/latestInspections';
+import { buildTreeMarkers, loadTreePhotos, renderAreaMapImage } from '../api/exportImages';
+import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 import { translate as t } from '@/shared/i18n';
+import ReminderMailDialog from './ReminderMailDialog';
 
 type GreenAreaRouteParams = {
   greenAreaId: string;
@@ -28,6 +31,52 @@ type GreenAreaLocationState = {
   longitude?: number;
   latitude?: number;
 };
+
+class ExportDataError extends Error {
+  constructor(public readonly failedCount: number) {
+    super(`Missing inspections for ${failedCount} trees`);
+  }
+}
+
+const describeExportError = (error: unknown, fallback: string) =>
+  error instanceof ExportDataError
+    ? t('Für {count} Bäume konnte die letzte Kontrolle nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.', {
+        count: error.failedCount,
+      })
+    : fallback;
+
+/** Tage im Voraus, ab denen ein Baum im Export als "fällig" gilt. */
+const DUE_SOON_DAYS = 30;
+
+type PdfExportOptions = {
+  onlyDue: boolean;
+  includeMap: boolean;
+  includePhotos: boolean;
+};
+
+const isDueForInspection = (tree: Tree) => {
+  const status = getNextInspectionStatus(tree.nextInspection);
+  if (!status.hasValue) {
+    return true;
+  }
+  return status.isOverdue || (status.daysDifference !== null && status.daysDifference <= DUE_SOON_DAYS);
+};
+
+type AreaDraft = {
+  name: string;
+  latitude: string;
+  longitude: string;
+  contactName: string;
+  contactEmail: string;
+};
+
+const toAreaDraft = (area: GreenArea, fallbackName?: string): AreaDraft => ({
+  name: area.name ?? fallbackName ?? '',
+  latitude: area.latitude != null ? String(area.latitude) : '',
+  longitude: area.longitude != null ? String(area.longitude) : '',
+  contactName: area.contactName ?? '',
+  contactEmail: area.contactEmail ?? '',
+});
 
 const DEFAULT_GREEN_AREA_CENTER: [number, number] = [49.659, 9.9962];
 
@@ -57,6 +106,11 @@ const GreenAreaDetails: React.FC = () => {
   const [showActionSheet, setShowActionSheet] = useState(false);
   const [isGeneratingMapPrint, setIsGeneratingMapPrint] = useState(false);
   const [isGeneratingDataPdf, setIsGeneratingDataPdf] = useState(false);
+  const [pdfExportOptions, setPdfExportOptions] = useState<PdfExportOptions>({
+    onlyDue: false,
+    includeMap: true,
+    includePhotos: true,
+  });
   const [showMapPrint, setShowMapPrint] = useState(false);
   const [showShareLinks, setShowShareLinks] = useState(false);
   const [toast, setToast] = useState<{ id: number; kind: 'success' | 'error'; text: string } | null>(null);
@@ -73,11 +127,14 @@ const GreenAreaDetails: React.FC = () => {
   const [editAreaError, setEditAreaError] = useState<string | null>(null);
   const [showDeleteAreaConfirm, setShowDeleteAreaConfirm] = useState(false);
   const [showAreaLocationPicker, setShowAreaLocationPicker] = useState(false);
+  const [showReminderMail, setShowReminderMail] = useState(false);
   const previousDocumentTitleRef = useRef<string | null>(null);
-  const [areaDraft, setAreaDraft] = useState<{ name: string; latitude: string; longitude: string }>({
+  const [areaDraft, setAreaDraft] = useState<AreaDraft>({
     name: greenAreaName ?? '',
     latitude: '',
     longitude: '',
+    contactName: '',
+    contactEmail: '',
   });
   const exportSlug = useMemo(
     () => createExportFileSlug(currentGreenArea?.name ?? greenAreaName, 'gruenflaeche'),
@@ -88,49 +145,9 @@ const GreenAreaDetails: React.FC = () => {
   const mapPrintTitle = `kartenuebersicht-${exportSlug}-${exportDateStamp}`;
 
   const fetchLatestInspections = useCallback(
-    async (currentTrees: Tree[]): Promise<Record<number, LastInspectionDetail | null>> => {
-      if (!currentTrees.length) {
-        return {};
-      }
-
-      const results = await Promise.all(
-        currentTrees.map(async (tree) => {
-          if (!tree.lastInspectionId) {
-            return { treeId: tree.id, inspection: null };
-          }
-
-          try {
-            const response = await authFetch(`${API_BASE_URL}/api/Inspections/${tree.lastInspectionId}`);
-
-            if (!response.ok) {
-              throw new Error('Failed to load last inspection.');
-            }
-
-            const data = await response.json();
-            const base = mapInspectionFromApi(data);
-            const detailed: LastInspectionDetail = {
-              ...base,
-              crownInspection: data.crownInspection ?? data.crown ?? null,
-              trunkInspection: data.trunkInspection ?? data.trunk ?? null,
-              stemBaseInspection: data.stemBaseInspection ?? data.stemBase ?? data.root ?? null,
-              arboriculturalMeasures: Array.isArray((data as any).arboriculturalMeasures)
-                ? mapMeasuresFromApi((data as any).arboriculturalMeasures)
-                : null,
-            };
-            return { treeId: tree.id, inspection: detailed };
-          } catch (inspectionError) {
-            console.error(`Error fetching last inspection for tree ${tree.id}:`, inspectionError);
-            return { treeId: tree.id, inspection: null };
-          }
-        }),
-      );
-
-      return results.reduce<Record<number, LastInspectionDetail | null>>((acc, { treeId, inspection }) => {
-        acc[treeId] = inspection;
-        return acc;
-      }, {});
-    },
-    [],
+    (currentTrees: Tree[]): Promise<LatestInspectionsResult> =>
+      fetchLatestInspectionsForArea(greenAreaId, currentTrees),
+    [greenAreaId],
   );
 
   const fetchMeasuresLookup = useCallback(async (): Promise<Record<number, ArboriculturalMeasure>> => {
@@ -189,7 +206,7 @@ const GreenAreaDetails: React.FC = () => {
     }
 
     fetchLatestInspections(trees)
-      .then((lookup) => {
+      .then(({ lookup }) => {
         if (!isCancelled) {
           setInspectionLookup(lookup);
         }
@@ -237,17 +254,13 @@ const GreenAreaDetails: React.FC = () => {
 
   useEffect(() => {
     if (editAreaMode && currentGreenArea) {
-      setAreaDraft({
-        name: currentGreenArea.name ?? greenAreaName ?? '',
-        latitude: currentGreenArea.latitude != null ? String(currentGreenArea.latitude) : '',
-        longitude: currentGreenArea.longitude != null ? String(currentGreenArea.longitude) : '',
-      });
+      setAreaDraft(toAreaDraft(currentGreenArea, greenAreaName));
     }
   }, [editAreaMode, currentGreenArea, greenAreaName]);
 
   useEffect(() => {
     const centerFromState = deriveCenterFromState(locationState);
-    if (centerFromState || !greenAreaId) {
+    if (!greenAreaId) {
       return;
     }
 
@@ -273,22 +286,20 @@ const GreenAreaDetails: React.FC = () => {
 
         const currentGreenArea = data.find((area) => area.id === numericGreenAreaId);
 
+        if (isCancelled || !currentGreenArea) {
+          return;
+        }
+        setCurrentGreenArea(currentGreenArea);
+        setAreaDraft(toAreaDraft(currentGreenArea, greenAreaName));
         if (
-          !isCancelled &&
-          currentGreenArea &&
+          !centerFromState &&
           typeof currentGreenArea.latitude === 'number' &&
           typeof currentGreenArea.longitude === 'number'
         ) {
           setMapCenter([currentGreenArea.latitude, currentGreenArea.longitude]);
-          setCurrentGreenArea(currentGreenArea);
-          setAreaDraft({
-            name: currentGreenArea.name ?? greenAreaName ?? '',
-            latitude: String(currentGreenArea.latitude),
-            longitude: String(currentGreenArea.longitude),
-          });
         }
       } catch (centerError) {
-        if (isCancelled) {
+        if (isCancelled || centerFromState) {
           return;
         }
         console.error('Error fetching green area coordinates:', centerError);
@@ -334,13 +345,17 @@ const GreenAreaDetails: React.FC = () => {
   };
 
   const buildExportEntries = useCallback(async (): Promise<TreeInspectionExport[]> => {
-    const [latestInspections, measuresLookup] = await Promise.all([
+    const [{ lookup: latestInspections, failedTreeIds }, measuresLookup] = await Promise.all([
       fetchLatestInspections(trees),
       fetchMeasuresLookup().catch((measureError) => {
         console.error('Error fetching measures for export:', measureError);
         return {} as Record<number, ArboriculturalMeasure>;
       }),
     ]);
+    if (failedTreeIds.length > 0) {
+      // Lieber abbrechen als ein PDF mit fälschlich "Keine Kontrolle" erzeugen.
+      throw new ExportDataError(failedTreeIds.length);
+    }
     setInspectionLookup(latestInspections);
 
     const resolvedMeasuresLookup: Record<number, ArboriculturalMeasure> = measuresLookup ?? {};
@@ -392,7 +407,7 @@ const GreenAreaDetails: React.FC = () => {
       setShowMapPrint(true);
     } catch (exportError) {
       console.error('Error preparing map print:', exportError);
-      setError(t('Druckansicht konnte nicht vorbereitet werden.'));
+      setError(describeExportError(exportError, t('Druckansicht konnte nicht vorbereitet werden.')));
     } finally {
       setIsGeneratingMapPrint(false);
     }
@@ -408,20 +423,55 @@ const GreenAreaDetails: React.FC = () => {
       return;
     }
 
+    const exportTrees = pdfExportOptions.onlyDue ? trees.filter(isDueForInspection) : trees;
+    if (exportTrees.length === 0) {
+      setToast({ id: Date.now(), kind: 'success', text: t('Keine fälligen Bäume in dieser Grünfläche.') });
+      return;
+    }
+
     setIsGeneratingDataPdf(true);
     try {
-      const entries = await buildExportEntries();
-      const [{ pdf }, { default: GreenAreaDataPdfDocument }] = await Promise.all([
+      const exportTreeIds = new Set(exportTrees.map((tree) => tree.id));
+      const allEntries = await buildExportEntries();
+      const selectedEntries = allEntries.filter((entry) => exportTreeIds.has(entry.tree.id));
+
+      // Karte und Fotos sind optional: Fehler dort verhindern das PDF nicht.
+      const [areaMapImage, photos, { pdf }, { default: GreenAreaDataPdfDocument }] = await Promise.all([
+        pdfExportOptions.includeMap
+          ? renderAreaMapImage(
+              buildTreeMarkers(
+                selectedEntries.map(({ tree, inspection }) => ({
+                  tree,
+                  highlight:
+                    getNextInspectionStatus(tree.nextInspection).isOverdue ||
+                    (inspection ? !inspection.isSafeForTraffic : false),
+                })),
+              ),
+            ).catch((mapError) => {
+              console.warn('Area map could not be rendered for the PDF.', mapError);
+              return null;
+            })
+          : Promise.resolve(null),
+        pdfExportOptions.includePhotos
+          ? loadTreePhotos(selectedEntries.map((entry) => entry.tree.id))
+          : Promise.resolve({} as Record<number, string | null>),
         import('@react-pdf/renderer'),
         import('./GreenAreaDataPdfDocument'),
       ]);
 
+      const entries = selectedEntries.map((entry) => ({ ...entry, photo: photos[entry.tree.id] ?? null }));
       const blob = await pdf(
         <GreenAreaDataPdfDocument
           greenAreaId={greenAreaId}
           greenAreaName={greenAreaName}
           trees={entries}
           exportedAt={new Date()}
+          areaMapImage={areaMapImage}
+          selectionNote={
+            pdfExportOptions.onlyDue
+              ? `Auswahl: ${entries.length} von ${trees.length} Bäumen, die überfällig sind oder in den nächsten ${DUE_SOON_DAYS} Tagen kontrolliert werden müssen.`
+              : null
+          }
         />,
       ).toBlob();
 
@@ -433,11 +483,11 @@ const GreenAreaDetails: React.FC = () => {
       setTimeout(() => URL.revokeObjectURL(url), 500);
     } catch (exportError) {
       console.error('Error exporting green area PDF:', exportError);
-      setError(t('PDF-Export fehlgeschlagen. Bitte erneut versuchen.'));
+      setError(describeExportError(exportError, t('PDF-Export fehlgeschlagen. Bitte erneut versuchen.')));
     } finally {
       setIsGeneratingDataPdf(false);
     }
-  }, [buildExportEntries, greenAreaId, greenAreaName, mapCenter, reportFileName, trees]);
+  }, [buildExportEntries, greenAreaId, greenAreaName, pdfExportOptions, reportFileName, trees]);
 
   const parseNumber = (value: string) => {
     const parsed = Number.parseFloat(value);
@@ -454,6 +504,8 @@ const GreenAreaDetails: React.FC = () => {
         name: areaDraft.name.trim(),
         longitude: parseNumber(areaDraft.longitude),
         latitude: parseNumber(areaDraft.latitude),
+        contactName: areaDraft.contactName.trim() || null,
+        contactEmail: areaDraft.contactEmail.trim() || null,
       };
       const response = await authFetch(`${API_BASE_URL}/api/GreenAreas/${greenAreaId}`, {
         method: 'PUT',
@@ -467,11 +519,7 @@ const GreenAreaDetails: React.FC = () => {
       }
       const updated = (await response.json()) as GreenArea;
       setCurrentGreenArea(updated);
-      setAreaDraft({
-        name: updated.name,
-        latitude: String(updated.latitude ?? ''),
-        longitude: String(updated.longitude ?? ''),
-      });
+      setAreaDraft(toAreaDraft(updated, greenAreaName));
       if (typeof updated.latitude === 'number' && typeof updated.longitude === 'number') {
         setMapCenter([updated.latitude, updated.longitude]);
       }
@@ -529,6 +577,15 @@ const GreenAreaDetails: React.FC = () => {
           <div>
             <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünfläche')}</div>
             <h1 className="h4 mb-0">{currentGreenArea?.name ?? greenAreaName}</h1>
+            {(currentGreenArea?.contactName || currentGreenArea?.contactEmail) && (
+              <div className="text-muted small mt-1" data-testid="green-area-contact">
+                {t('Ansprechpartner')}: {currentGreenArea.contactName}
+                {currentGreenArea.contactName && currentGreenArea.contactEmail ? ' · ' : ''}
+                {currentGreenArea.contactEmail && (
+                  <a href={`mailto:${currentGreenArea.contactEmail}`}>{currentGreenArea.contactEmail}</a>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -564,6 +621,32 @@ const GreenAreaDetails: React.FC = () => {
                   step="any"
                   value={areaDraft.longitude}
                   onChange={(e) => setAreaDraft((prev) => ({ ...prev, longitude: e.target.value }))}
+                />
+              </div>
+              <div className="col-12 col-md-6">
+                <label className="form-label small" htmlFor="edit-area-contact-name">
+                  {t('Ansprechpartner (optional)')}
+                </label>
+                <input
+                  id="edit-area-contact-name"
+                  className="form-control form-control-sm"
+                  placeholder={t('Name des Ansprechpartners')}
+                  autoComplete="off"
+                  value={areaDraft.contactName}
+                  onChange={(e) => setAreaDraft((prev) => ({ ...prev, contactName: e.target.value }))}
+                />
+              </div>
+              <div className="col-12 col-md-6">
+                <label className="form-label small" htmlFor="edit-area-contact-email">
+                  {t('E-Mail des Ansprechpartners')}
+                </label>
+                <input
+                  id="edit-area-contact-email"
+                  className="form-control form-control-sm"
+                  type="email"
+                  autoComplete="off"
+                  value={areaDraft.contactEmail}
+                  onChange={(e) => setAreaDraft((prev) => ({ ...prev, contactEmail: e.target.value }))}
                 />
               </div>
               <div className="col-12">
@@ -805,6 +888,34 @@ const GreenAreaDetails: React.FC = () => {
               >
                 {isGeneratingMapPrint ? t('Bereite Karte vor...') : t('Druckansicht (Karte)')}
               </button>
+              <fieldset className="border rounded-3 px-3 py-2">
+                <legend className="small fw-semibold text-muted float-none w-auto px-1 mb-0">
+                  {t('PDF-Export Optionen')}
+                </legend>
+                {(
+                  [
+                    ['onlyDue', t('Nur fällige Bäume (überfällig oder in 30 Tagen)')],
+                    ['includeMap', t('Lageplan einfügen')],
+                    ['includePhotos', t('Baumfotos einfügen')],
+                  ] as Array<[keyof PdfExportOptions, string]>
+                ).map(([key, label]) => (
+                  <div className="form-check" key={key}>
+                    <input
+                      className="form-check-input"
+                      type="checkbox"
+                      id={`pdf-option-${key}`}
+                      checked={pdfExportOptions[key]}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setPdfExportOptions((prev) => ({ ...prev, [key]: checked }));
+                      }}
+                    />
+                    <label className="form-check-label small" htmlFor={`pdf-option-${key}`}>
+                      {label}
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
               <button
                 type="button"
                 className="btn btn-outline-primary"
@@ -816,6 +927,28 @@ const GreenAreaDetails: React.FC = () => {
                 disabled={isGeneratingDataPdf || trees.length === 0}
               >
                 {isGeneratingDataPdf ? t('Exportiere PDF...') : t('PDF Export (Baumdaten)')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                data-tour="green-area-reminder"
+                onClick={() => {
+                  setShowActionSheet(false);
+                  if (currentGreenArea?.contactEmail) {
+                    setShowReminderMail(true);
+                  } else {
+                    setEditAreaError(null);
+                    setEditAreaMode(true);
+                    setToast({
+                      id: Date.now(),
+                      kind: 'error',
+                      text: t('Bitte zuerst eine E-Mail-Adresse des Ansprechpartners hinterlegen.'),
+                    });
+                  }
+                }}
+                disabled={trees.length === 0}
+              >
+                {t('Erinnerungsmail an Ansprechpartner')}
               </button>
               <button
                 type="button"
@@ -839,6 +972,16 @@ const GreenAreaDetails: React.FC = () => {
               </button>
             </div>
           </AppBottomSheet>
+        )}
+
+        {showReminderMail && currentGreenArea?.contactEmail && (
+          <ReminderMailDialog
+            greenAreaName={currentGreenArea.name ?? greenAreaName ?? ''}
+            contactName={currentGreenArea.contactName}
+            contactEmail={currentGreenArea.contactEmail}
+            trees={trees}
+            onClose={() => setShowReminderMail(false)}
+          />
         )}
 
         {showDeleteAreaConfirm && (
