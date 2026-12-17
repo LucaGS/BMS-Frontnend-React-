@@ -1,5 +1,5 @@
 import React from 'react';
-import { Document, Image, Page, Text, View } from '@react-pdf/renderer';
+import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import {
   type CrownInspectionState,
   type StemBaseInspectionState,
@@ -10,31 +10,107 @@ import {
 } from '@/features/inspections/forms/inspectionFormConfig';
 import { hasValidCoordinates } from '@/shared/maps/leafletUtils';
 import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
-import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
+import { formatDateDisplay } from '@/shared/lib/dateFormatting';
 import type { Tree } from '@/features/trees/types';
 import type { LastInspectionDetail, TreeInspectionExport } from './GreenAreaPdfDocument';
-import {
-  PdfFooter,
-  PdfRow,
-  PdfStat,
-  PdfTable,
-  formatPdfDate,
-  formatPdfNumber,
-  formatPdfVitality,
-  fitsOnOnePage,
-  getActiveMarkings,
-  pdfStyles,
-} from '@/shared/pdf/pdfKit';
+import { normalizeVitality } from '@/entities/inspection';
 
 type GreenAreaDataPdfDocumentProps = {
   greenAreaId?: string;
   greenAreaName?: string;
   trees: TreeInspectionExport[];
   exportedAt?: Date;
-  /** Lagekarte mit nummerierten Bäumen (PNG-Data-URL, 1200 x 640). */
-  areaMapImage?: string | null;
-  /** Hinweis, wenn nur eine Auswahl der Bäume exportiert wurde. */
-  selectionNote?: string | null;
+};
+
+const styles = StyleSheet.create({
+  page: { padding: 22, fontFamily: 'Helvetica', fontSize: 9.5, backgroundColor: '#f3f6fa', color: '#172033' },
+  header: {
+    backgroundColor: '#ffffff',
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+  },
+  kicker: { fontSize: 8, color: '#0b6bcb', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 },
+  title: { fontSize: 17, fontWeight: 700, marginBottom: 4 },
+  meta: { fontSize: 8.5, color: '#61718a', marginBottom: 2 },
+  section: {
+    backgroundColor: '#ffffff',
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+  },
+  sectionTitle: { fontSize: 10, color: '#61718a', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700, marginBottom: 6 },
+  treeTitle: { fontSize: 13, fontWeight: 700, marginBottom: 3 },
+  treeSubtitle: { fontSize: 8.5, color: '#61718a', marginBottom: 6 },
+  row: { flexDirection: 'row' },
+  cellHeader: {
+    backgroundColor: '#f7f9fc',
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+    color: '#61718a',
+  },
+  cell: {
+    borderColor: '#d7e0ea',
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 6,
+    fontSize: 8.8,
+    color: '#172033',
+  },
+  labelCell: {
+    fontFamily: 'Helvetica-Bold',
+    backgroundColor: '#f7f9fc',
+    color: '#3f4d63',
+  },
+  summaryColNumber: { width: '8%' },
+  summaryColSpecies: { width: '17%' },
+  summaryColLast: { width: '17%' },
+  summaryColNext: { width: '16%' },
+  summaryColStatus: { width: '12%' },
+  summaryColVitality: { width: '14%' },
+  summaryColCoords: { width: '16%' },
+  metaLabel: { width: '26%' },
+  metaValue: { width: '24%' },
+  notesLabel: { width: '18%' },
+  notesText: { width: '37%' },
+  notesMarkings: { width: '45%' },
+  paragraph: { fontSize: 8.8, lineHeight: 1.35 },
+});
+
+const formatNumber = (value?: number | null, fallback = '-') =>
+  typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;
+
+const formatVitality = (value?: string | number | null) => {
+  if (typeof value === 'string') {
+    return value.trim() || '-';
+  }
+  if (typeof value === 'number' && !Number.isNaN(value)) {
+    return normalizeVitality(value);
+  }
+  return '-';
+};
+
+const formatDateTime = (value?: string | null) => {
+  if (!value) {
+    return 'Keine Kontrolle';
+  }
+  return formatDateDisplay(value, value, 'de');
+};
+
+const formatNextInspectionDate = (value?: string | null) => {
+  if (!value) {
+    return 'Keine nächste Kontrolle';
+  }
+
+  return formatDateDisplay(value, 'Keine nächste Kontrolle', 'de');
 };
 
 const getCoordinatesLabel = (tree: Tree) =>
@@ -57,307 +133,163 @@ const buildMeasuresList = (inspection?: LastInspectionDetail | null) => {
   return [] as string[];
 };
 
-const isOverdue = (tree: Tree) => getNextInspectionStatus(tree.nextInspection, 'de').isOverdue;
+const getActiveMarkings = <T extends Record<string, unknown>>(
+  items: { key: keyof T; label: string }[],
+  data?: Partial<T> | null,
+) =>
+  items
+    .filter(({ key }) => Boolean(data?.[key]))
+    .map(({ key, label }) => {
+      const descriptionKey = `${String(key)}Description` as keyof T;
+      const rawDescription = (data as any)?.[descriptionKey];
+      const description =
+        typeof rawDescription === 'string' && rawDescription.trim().length > 0 ? rawDescription.trim() : null;
+      return description ? `${label} (${description})` : label;
+    });
 
-const formatNextInspection = (tree: Tree) => {
-  const status = getNextInspectionStatus(tree.nextInspection, 'de');
-  if (!status.hasValue) {
-    return 'Keine geplant';
-  }
-  const date = formatPdfDate(tree.nextInspection, '-');
-  return status.isOverdue ? `${date} (überfällig)` : date;
-};
-
-const trafficSafetyLabel = (inspection?: LastInspectionDetail | null) => {
-  if (!inspection) {
-    return 'Keine Kontrolle';
-  }
-  return inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher';
-};
-
-const OVERVIEW_WIDTHS = {
-  number: '6%',
-  species: '19%',
-  last: '13%',
-  next: '20%',
-  safety: '18%',
-  vitality: '24%',
-};
-
-const DETAIL_LABEL = '24%';
-const DETAIL_VALUE = '26%';
-const DETAIL_WIDE = '76%';
+const TableRow: React.FC<{ columns: Array<{ text: string; style: any; isLabel?: boolean }>; header?: boolean }> = ({ columns, header = false }) => (
+  <View style={styles.row}>
+    {columns.map((column, index) => (
+      <Text
+        key={`${index}-${column.text}`}
+        style={[
+          header ? styles.cellHeader : styles.cell,
+          !header && column.isLabel ? styles.labelCell : null,
+          column.style,
+        ]}
+      >
+        {column.text}
+      </Text>
+    ))}
+  </View>
+);
 
 const GreenAreaDataPdfDocument: React.FC<GreenAreaDataPdfDocumentProps> = ({
   greenAreaName,
   trees,
   exportedAt,
-  areaMapImage,
-  selectionNote,
 }) => {
   const generatedAt = exportedAt ? new Date(exportedAt) : new Date();
-  const areaName = greenAreaName ?? 'Unbenannt';
-  const sortedTrees = [...trees].sort((a, b) => (a.tree.number ?? 0) - (b.tree.number ?? 0));
-
-  const inspectedCount = sortedTrees.filter((entry) => Boolean(entry.inspection)).length;
-  const overdueCount = sortedTrees.filter((entry) => isOverdue(entry.tree)).length;
-  const unsafeCount = sortedTrees.filter((entry) => entry.inspection && !entry.inspection.isSafeForTraffic).length;
 
   return (
-    <Document title={`Baumkontrollbericht ${areaName}`} subject="Baumkontrollbericht" creator="BaumManagmentSystem">
-      <Page size="A4" style={pdfStyles.page}>
-        <PdfFooter label={`${areaName} · Baumkontrollbericht · Stand ${formatPdfDate(generatedAt)}`} />
-
-        <View style={pdfStyles.header}>
-          <Text style={pdfStyles.kicker}>Baumkontrollbericht</Text>
-          <Text style={pdfStyles.title}>{areaName}</Text>
-          <Text style={pdfStyles.meta}>Stand: {formatPdfDate(generatedAt)}</Text>
-          {selectionNote ? <Text style={pdfStyles.meta}>{selectionNote}</Text> : null}
-          <View style={pdfStyles.stats}>
-            <PdfStat value={sortedTrees.length} label="Bäume" />
-            <PdfStat value={inspectedCount} label="Kontrolliert" />
-            <PdfStat value={overdueCount} label="Kontrolle überfällig" danger={overdueCount > 0} />
-            <PdfStat value={unsafeCount} label="Nicht verkehrssicher" danger={unsafeCount > 0} last />
-          </View>
+    <Document>
+      <Page size="A4" style={styles.page}>
+        <View style={styles.header}>
+          <Text style={styles.kicker}>Baumdaten Export</Text>
+          <Text style={styles.title}>{greenAreaName ?? 'Unbenannt'}</Text>
+          <Text style={styles.meta}>Exportiert am {formatDateDisplay(generatedAt, undefined, 'de')}</Text>
         </View>
 
-        {areaMapImage ? (
-          <View style={pdfStyles.section} wrap={false}>
-            <Text style={pdfStyles.sectionTitle}>Lageplan</Text>
-            <Image src={areaMapImage} style={{ width: '100%', height: 283, borderWidth: 1, borderColor: '#c9d3df' }} />
-            <Text style={[pdfStyles.meta, { marginTop: 3 }]}>
-              Nummern entsprechen den Baumnummern. Rot: Kontrolle überfällig oder nicht verkehrssicher.
-            </Text>
-          </View>
-        ) : null}
-
-        <View style={pdfStyles.section}>
-          <Text style={pdfStyles.sectionTitle}>Übersicht</Text>
-          <PdfTable>
-            <PdfRow
-              header
-              cells={[
-                { text: 'Nr.', width: OVERVIEW_WIDTHS.number },
-                { text: 'Art', width: OVERVIEW_WIDTHS.species },
-                { text: 'Letzte Kontrolle', width: OVERVIEW_WIDTHS.last },
-                { text: 'Nächste Kontrolle', width: OVERVIEW_WIDTHS.next },
-                { text: 'Verkehrssicherheit', width: OVERVIEW_WIDTHS.safety },
-                { text: 'Vitalität', width: OVERVIEW_WIDTHS.vitality },
-              ]}
-            />
-            {sortedTrees.map(({ tree, inspection }) => (
-              <PdfRow
-                key={tree.id}
-                cells={[
-                  {
-                    text: formatPdfNumber(tree.number),
-                    width: OVERVIEW_WIDTHS.number,
-                    label: true,
-                  },
-                  {
-                    text: tree.species || 'Unbekannte Art',
-                    width: OVERVIEW_WIDTHS.species,
-                  },
-                  {
-                    text: formatPdfDate(inspection?.performedAt, 'Keine'),
-                    width: OVERVIEW_WIDTHS.last,
-                  },
-                  {
-                    text: formatNextInspection(tree),
-                    width: OVERVIEW_WIDTHS.next,
-                    tone: isOverdue(tree) ? 'danger' : undefined,
-                  },
-                  {
-                    text: trafficSafetyLabel(inspection),
-                    width: OVERVIEW_WIDTHS.safety,
-                    tone: inspection && !inspection.isSafeForTraffic ? 'danger' : undefined,
-                  },
-                  {
-                    text: inspection ? formatPdfVitality(inspection.vitality) : '-',
-                    width: OVERVIEW_WIDTHS.vitality,
-                  },
-                ]}
-              />
-            ))}
-          </PdfTable>
-        </View>
-
-        <Text style={[pdfStyles.sectionTitle, { marginTop: 4 }]} minPresenceAhead={160}>
-          Baumdetails
-        </Text>
-        {sortedTrees.map((entry) => {
-          const { tree, inspection } = entry;
+        {trees.map((entry) => {
+          const inspection = entry.inspection;
           const measures = buildMeasuresList(inspection);
-          const findingRows: Array<[string, string, string]> = inspection
+          const noteRows: Array<[string, string, string]> = inspection
             ? [
-                [
-                  'Krone',
-                  getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') ||
-                    'Keine Auffälligkeiten',
-                  inspection.crownInspection?.notes?.trim() || '-',
-                ],
-                [
-                  'Stamm',
-                  getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') ||
-                    'Keine Auffälligkeiten',
-                  inspection.trunkInspection?.notes?.trim() || '-',
-                ],
-                [
-                  'Stammfuß und Wurzelbereich',
-                  getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(
-                    ', ',
-                  ) || 'Keine Auffälligkeiten',
-                  inspection.stemBaseInspection?.notes?.trim() || '-',
-                ],
+                ['Krone', inspection.crownInspection?.notes ?? '', getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+                ['Stamm', inspection.trunkInspection?.notes ?? '', getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+                ['Stammfuß und Wurzelbereich', inspection.stemBaseInspection?.notes ?? '', getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
               ]
             : [];
 
           return (
-            <View key={tree.id} style={pdfStyles.section}>
-              {/* Titel und Stammdaten zusammenhalten, damit der Titel nie allein am Seitenende steht */}
-              <View wrap={!fitsOnOnePage(inspection?.description, measures.join(' '))}>
-                <Text style={[pdfStyles.title, { fontSize: 13 }]} minPresenceAhead={120}>
-                  Baum {formatPdfNumber(tree.number)} · {tree.species || 'Unbekannte Art'}
-                </Text>
+            <View key={entry.tree.id} style={styles.section} wrap={false}>
+              <Text style={styles.treeTitle}>Baum {formatNumber(entry.tree.number)} | {entry.tree.species || 'Unbekannte Art'}</Text>
+              <Text style={styles.treeSubtitle}>Kompakte Detailansicht</Text>
 
-                <PdfTable>
-                  <PdfRow
-                    cells={[
-                      { text: 'Koordinaten', width: DETAIL_LABEL, label: true },
-                      { text: getCoordinatesLabel(tree), width: DETAIL_VALUE },
-                      {
-                        text: 'Sicherheitserwartung',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: tree.trafficSafetyExpectation || '-',
-                        width: DETAIL_VALUE,
-                      },
-                    ]}
-                  />
-                  <PdfRow
-                    cells={[
-                      {
-                        text: 'Letzte Kontrolle',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: formatPdfDate(inspection?.performedAt, 'Keine Kontrolle'),
-                        width: DETAIL_VALUE,
-                      },
-                      {
-                        text: 'Nächste Kontrolle',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: formatNextInspection(tree),
-                        width: DETAIL_VALUE,
-                        tone: isOverdue(tree) ? 'danger' : undefined,
-                      },
-                    ]}
-                  />
-                  <PdfRow
-                    cells={[
-                      {
-                        text: 'Verkehrssicherheit',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: trafficSafetyLabel(inspection),
-                        width: DETAIL_VALUE,
-                        tone: inspection && !inspection.isSafeForTraffic ? 'danger' : undefined,
-                      },
-                      { text: 'Vitalität', width: DETAIL_LABEL, label: true },
-                      {
-                        text: inspection ? formatPdfVitality(inspection.vitality) : '-',
-                        width: DETAIL_VALUE,
-                      },
-                    ]}
-                  />
-                  <PdfRow
-                    cells={[
-                      {
-                        text: 'Entwicklungsstadium',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: inspection?.developmentalStage || '-',
-                        width: DETAIL_VALUE,
-                      },
-                      {
-                        text: 'Kontrollintervall',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: inspection ? `${formatPdfNumber(inspection.newInspectionIntervall)} Monate` : '-',
-                        width: DETAIL_VALUE,
-                      },
-                    ]}
-                  />
-                  {inspection?.description?.trim() ? (
-                    <PdfRow
-                      cells={[
-                        {
-                          text: 'Beschreibung',
-                          width: DETAIL_LABEL,
-                          label: true,
-                        },
-                        {
-                          text: inspection.description.trim(),
-                          width: DETAIL_WIDE,
-                        },
-                      ]}
-                    />
-                  ) : null}
-                  <PdfRow
-                    cells={[
-                      {
-                        text: 'Pflegemaßnahmen',
-                        width: DETAIL_LABEL,
-                        label: true,
-                      },
-                      {
-                        text: measures.length > 0 ? measures.join('\n') : 'Keine',
-                        width: DETAIL_WIDE,
-                      },
-                    ]}
-                  />
-                </PdfTable>
-                {entry.photo ? (
-                  <Image src={entry.photo} style={{ width: 170, height: 128, objectFit: 'cover', marginTop: 6 }} />
-                ) : null}
-              </View>
+              <TableRow
+                columns={[
+                  { text: 'Baumnummer', style: styles.metaLabel, isLabel: true },
+                  { text: formatNumber(entry.tree.number), style: styles.metaValue },
+                  { text: 'Koordinaten', style: styles.metaLabel, isLabel: true },
+                  { text: getCoordinatesLabel(entry.tree), style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Letzte Kontrolle', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? formatDateTime(inspection.performedAt) : 'Keine Kontrolle', style: styles.metaValue },
+                  { text: 'Nächste Kontrolle', style: styles.metaLabel, isLabel: true },
+                  { text: formatNextInspectionDate(entry.tree.nextInspection), style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Verkehrssicherheit', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? (inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher') : 'Keine Kontrolle', style: styles.metaValue },
+                  { text: 'Vitalität', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? formatVitality(inspection.vitality) : '-', style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Entwicklungsstadium', style: styles.metaLabel, isLabel: true },
+                  { text: inspection?.developmentalStage || '-', style: styles.metaValue },
+                  { text: 'Intervall', style: styles.metaLabel, isLabel: true },
+                  { text: inspection ? `${formatNumber(inspection.newInspectionIntervall)} Monate` : '-', style: styles.metaValue },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Sicherheitserwartung', style: styles.metaLabel, isLabel: true },
+                  { text: entry.tree.trafficSafetyExpectation || '-', style: { width: '74%' } },
+                ]}
+              />
+              <TableRow
+                columns={[
+                  { text: 'Beschreibung', style: styles.metaLabel, isLabel: true },
+                  { text: inspection?.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.', style: { width: '74%' } },
+                ]}
+              />
 
-              {findingRows.length > 0 ? (
-                <View style={{ marginTop: 6 }}>
-                  <PdfTable keepTogether={fitsOnOnePage(...findingRows.flat())}>
-                    <PdfRow
-                      header
-                      cells={[
-                        { text: 'Bereich', width: '20%' },
-                        { text: 'Befunde', width: '45%' },
-                        { text: 'Notizen', width: '35%' },
-                      ]}
-                    />
-                    {findingRows.map(([area, markings, notes]) => (
-                      <PdfRow
-                        key={area}
-                        cells={[
-                          { text: area, width: '20%', label: true },
-                          { text: markings, width: '45%' },
-                          { text: notes, width: '35%' },
-                        ]}
-                      />
-                    ))}
-                  </PdfTable>
-                </View>
-              ) : null}
+              <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Pflegemassnahmen</Text>
+              {measures.length > 0 ? (
+                measures.map((measure, index) => (
+                  <TableRow
+                    key={`${index}-${measure}`}
+                    columns={[
+                      { text: String(index + 1), style: { width: '12%' }, isLabel: true },
+                      { text: measure, style: { width: '88%' } },
+                    ]}
+                  />
+                ))
+              ) : (
+                <TableRow
+                  columns={[
+                    { text: '1', style: { width: '12%' }, isLabel: true },
+                    { text: 'Keine Pflegemassnahmen erfasst.', style: { width: '88%' } },
+                  ]}
+                />
+              )}
+
+              <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Befundübersicht</Text>
+              <TableRow
+                header
+                columns={[
+                  { text: 'Bereich', style: styles.notesLabel },
+                  { text: 'Markierungen', style: styles.notesMarkings },
+                  { text: 'Notizen', style: styles.notesText },
+                ]}
+              />
+              {noteRows.length > 0 ? (
+                noteRows.map(([area, notes, markings]) => (
+                  <TableRow
+                    key={area}
+                    columns={[
+                      { text: area, style: styles.notesLabel, isLabel: true },
+                      { text: markings, style: styles.notesMarkings },
+                      { text: notes && String(notes).trim() ? String(notes) : 'Keine Notizen erfasst.', style: styles.notesText },
+                    ]}
+                  />
+                ))
+              ) : (
+                <TableRow
+                  columns={[
+                    { text: 'Kontrolle', style: styles.notesLabel, isLabel: true },
+                    { text: '-', style: styles.notesMarkings },
+                    { text: 'Keine Kontrolle vorhanden.', style: styles.notesText },
+                  ]}
+                />
+              )}
             </View>
           );
         })}
