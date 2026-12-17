@@ -14,6 +14,8 @@ import { CHAPTERS } from '../tutorialSteps';
 import { prefersReducedMotion } from '../director';
 import ChapterIcon from './ChapterIcon';
 import GrowingTree from './GrowingTree';
+import { getWorkflow, type WorkflowId } from '../workflows';
+import { openHelpChat } from '@/features/help/helpStore';
 
 type CleanupState = 'running' | 'done' | 'error';
 
@@ -50,7 +52,7 @@ const LEAVES = Array.from({ length: 22 }, (_, index) => ({
   size: 10 + ((index * 7) % 9),
 }));
 
-const TutorialFinale: React.FC<{ completed: boolean }> = ({ completed }) => {
+const TutorialFinale: React.FC<{ completed: boolean; workflow?: WorkflowId | null }> = ({ completed, workflow = null }) => {
   const t = useT();
   const navigate = useNavigate();
   const [created] = useState<TutorialCreated>(() => getTutorialState().created);
@@ -112,6 +114,13 @@ const TutorialFinale: React.FC<{ completed: boolean }> = ({ completed }) => {
     resetTutorial();
   }, []);
 
+  const backToHelp = useCallback(() => {
+    resetTutorial();
+    openHelpChat();
+  }, []);
+
+  const workflowTitle = workflow ? t(getWorkflow(workflow).title) : '';
+
   const taskState = (task: CleanupTask) => {
     if (cleanup === 'done') {
       return 'done';
@@ -159,15 +168,25 @@ const TutorialFinale: React.FC<{ completed: boolean }> = ({ completed }) => {
         )}
         <div className="tutorial-welcome__kicker">{completed ? t('Geschafft!') : t('Tour beendet')}</div>
         <h2 id="tutorial-finale-title" className="tutorial-welcome__title">
-          {completed ? t('Sie kennen jetzt den ganzen Ablauf') : t('Kein Problem – jederzeit wieder')}
+          {workflow
+            ? completed
+              ? t('So funktioniert: {title}', { title: workflowTitle })
+              : t('Anleitung beendet')
+            : completed
+              ? t('Sie kennen jetzt den ganzen Ablauf')
+              : t('Kein Problem – jederzeit wieder')}
         </h2>
         <p className="tutorial-welcome__lead">
-          {completed
-            ? t('Grünfläche anlegen, Baum erfassen, kontrollieren, fotografieren und als PDF berichten. Jetzt sind Ihre eigenen Bäume dran.')
-            : t('Sie können die Einführung jederzeit in den Einstellungen unter „Hilfe“ erneut starten.')}
+          {workflow
+            ? completed
+              ? t('Jetzt können Sie es mit Ihren eigenen Daten machen. Bei weiteren Fragen hilft Ihnen der Hilfe-Chat.')
+              : t('Alle Anleitungen finden Sie jederzeit wieder über den Hilfe-Button.')
+            : completed
+              ? t('Grünfläche anlegen, Baum erfassen, kontrollieren, fotografieren und als PDF berichten. Jetzt sind Ihre eigenen Bäume dran.')
+              : t('Sie können die Einführung jederzeit in den Einstellungen unter „Hilfe“ erneut starten.')}
         </p>
 
-        {completed && (
+        {completed && !workflow && (
           <ul className="tutorial-finale__recap">
             {CHAPTERS.filter((chapter) => chapter.id !== 'intro').map((chapter, index) => (
               <li key={chapter.id} style={{ ['--i' as string]: index } as React.CSSProperties}>
@@ -229,15 +248,22 @@ const TutorialFinale: React.FC<{ completed: boolean }> = ({ completed }) => {
               </button>
             </>
           ) : (
-            <button
-              ref={doneButtonRef}
-              type="button"
-              className="btn btn-success btn-lg"
-              onClick={close}
-              disabled={cleanup !== 'done'}
-            >
-              {cleanup === 'done' ? (completed ? t('Los geht’s') : t('Schließen')) : t('Einen Moment …')}
-            </button>
+            <>
+              <button
+                ref={doneButtonRef}
+                type="button"
+                className="btn btn-success btn-lg"
+                onClick={close}
+                disabled={cleanup !== 'done'}
+              >
+                {cleanup === 'done' ? (completed ? t('Los geht’s') : t('Schließen')) : t('Einen Moment …')}
+              </button>
+              {workflow && cleanup === 'done' && (
+                <button type="button" className="btn btn-link" onClick={backToHelp}>
+                  {t('Zurück zum Hilfe-Chat')}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>

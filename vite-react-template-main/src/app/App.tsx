@@ -16,6 +16,7 @@ import { AUTH_TOKEN_CHANGED_EVENT, authFetch, clearStoredToken, getStoredToken }
 import { useT } from '@/shared/i18n';
 import { useSettings } from '@/shared/settings/useSettings';
 import TutorialHost from '@/features/tutorial/components/TutorialHost';
+import HelpWidget from '@/features/help/components/HelpWidget';
 import { useTutorialDataVersion } from '@/features/tutorial/useTutorial';
 
 const TreeList = React.lazy(() => import('@/features/trees/components/TreeList'));
@@ -365,6 +366,7 @@ const AppShell: React.FC = () => {
       {showMobileBottomNav && <MobileBottomNav />}
       <CookieBanner />
       <TutorialHost isAuthenticated={authStatus === 'authenticated'} />
+      {showMobileBottomNav && <HelpWidget />}
     </div>
   );
 };

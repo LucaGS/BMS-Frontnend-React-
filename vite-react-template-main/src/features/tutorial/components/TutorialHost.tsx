@@ -31,6 +31,14 @@ const TutorialHost: React.FC<TutorialHostProps> = ({ isAuthenticated }) => {
     return () => document.documentElement.classList.remove('tutorial-active');
   }, [state.phase]);
 
+  // Ein unterbrochener Einzelablauf wird nicht fortgesetzt, sondern nur aufgeräumt: Er ist kurz und
+  // lässt sich aus dem Hilfe-Chat jederzeit neu starten.
+  useEffect(() => {
+    if (isAuthenticated && state.phase === 'interrupted' && state.workflow) {
+      finishTutorial(false);
+    }
+  }, [isAuthenticated, state.phase, state.workflow]);
+
   if (!isAuthenticated || location.pathname === '/login' || location.pathname === '/signup') {
     return null;
   }
@@ -44,6 +52,9 @@ const TutorialHost: React.FC<TutorialHostProps> = ({ isAuthenticated }) => {
         />
       );
     case 'interrupted':
+      if (state.workflow) {
+        return null;
+      }
       return (
         <TutorialWelcome
           variant="resume"
@@ -52,9 +63,9 @@ const TutorialHost: React.FC<TutorialHostProps> = ({ isAuthenticated }) => {
         />
       );
     case 'running':
-      return <TutorialRunner stepIndex={state.stepIndex} />;
+      return <TutorialRunner stepIndex={state.stepIndex} workflow={state.workflow} />;
     case 'finale':
-      return <TutorialFinale completed={state.completed} />;
+      return <TutorialFinale completed={state.completed} workflow={state.workflow} />;
     default:
       return null;
   }
