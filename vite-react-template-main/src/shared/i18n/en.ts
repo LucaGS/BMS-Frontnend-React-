@@ -677,6 +677,5 @@ export const en: Record<string, string> = {
   "Die Mail ist sehr lang. Manche Mailprogramme kürzen den Text, kopiere ihn dann mit „Text kopieren“ und füge ihn ein.": "The email is very long. Some email apps cut the text; if so, use “Copy text” and paste it.",
   "In diesem Zeitraum ist keine Kontrolle fällig.": "No inspection is due in this period.",
   "Im Mailprogramm öffnen": "Open in email app",
-  "Kopiert": "Copied",
   "Text kopieren": "Copy text",
 };
