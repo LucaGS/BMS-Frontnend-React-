@@ -1,46 +1,61 @@
 /*
  * Kundenansicht per Link (/freigabe/:token).
- * Eigenständige Seite ohne App-Kopfzeile, gleiche Tokens wie die App (apple-theme.css).
- * Das eine prägende Element ist der "Bestand auf einen Blick": jeder Baum als nummerierte Krone in seiner Zustandsfarbe.
+ * Eigenständige Seite ohne App-Navigation. Farben aus den App-Tokens (apple-theme.css),
+ * dazu ein eigener, leicht salbeigrauer Grund, damit die Seite als "Bericht für den Kunden" erkennbar ist.
+ *
+ * Prägendes Element: Baumnummern als Plaketten, wie sie draußen am Stamm hängen.
+ * Sie wachsen mit der Länge der Nummer und tragen die Zustandsfarbe.
  */
 
 .share-page {
+  --share-bg: #eff2ee;
   --share-ok: var(--app-accent);
   --share-ok-tint: var(--app-accent-tint);
   --share-attention: var(--app-warning);
   --share-attention-tint: var(--app-warning-tint);
   --share-action: var(--app-danger);
-  --share-action-tint: var(--app-danger-tint);
-  --share-pending: var(--app-label-2);
-  --share-pending-tint: var(--app-fill);
+  --share-on-action: #ffffff;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--app-bg);
+  background: var(--share-bg);
   color: var(--app-label);
 }
 
+[data-bs-theme='dark'] .share-page {
+  --share-bg: #0b0d0c;
+  --share-on-action: #1a0605;
+}
+
+/* ---------- Kopfzeile ---------- */
 .share-top {
-  position: sticky;
-  top: 0;
-  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 1.25rem 0.625rem;
-  background: var(--app-bar);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 0.5px solid var(--app-separator);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 0.875rem) 1.25rem 0.875rem;
 }
 
 .share-top__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 600;
   font-size: 0.9375rem;
-  color: var(--app-accent);
+  color: var(--app-label);
 }
 
-.share-lang {
+.share-top__brand::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+
+.share-lang,
+.share-filter {
   display: inline-flex;
   padding: 2px;
   border-radius: 9px;
@@ -55,9 +70,10 @@
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 7px;
-  min-height: 30px;
+  min-height: 32px;
+  white-space: nowrap;
 }
 
 .share-lang button[aria-pressed='true'],
@@ -66,14 +82,58 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
+.share-filter__count {
+  color: var(--app-label-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Grundgerüst ---------- */
 .share-main {
-  max-width: 40rem;
+  max-width: 72rem;
   margin: 0 auto;
-  padding: 1.75rem 1.25rem calc(env(safe-area-inset-bottom, 0px) + 2.5rem);
+  padding: 1rem 1.25rem calc(env(safe-area-inset-bottom, 0px) + 2.5rem);
+}
+
+.share-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'hero'
+    'stock'
+    'list'
+    'map'
+    'foot';
+  row-gap: 2.25rem;
+}
+
+.share-hero { grid-area: hero; }
+.share-stock { grid-area: stock; }
+.share-list { grid-area: list; }
+.share-map { grid-area: map; }
+.share-footer { grid-area: foot; }
+
+/* Desktop: links der Überblick, rechts die Liste. */
+@media (min-width: 960px) {
+  .share-main { padding-top: 2rem; }
+
+  .share-layout {
+    grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'hero  list'
+      'stock list'
+      'map   list'
+      'foot  list';
+    column-gap: 3rem;
+    row-gap: 2rem;
+    align-items: start;
+  }
 }
 
 .share-main--message {
-  padding-top: 18vh;
+  max-width: 34rem;
+  padding-top: 16vh;
 }
 
 .share-message__title {
@@ -84,21 +144,27 @@
 
 .share-message {
   color: var(--app-label-2);
-  max-width: 32rem;
 }
 
-/* ---------- Kopf: Fläche und Urteil ---------- */
+.share-section-title {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  margin: 0 0 0.875rem;
+}
+
+/* ---------- Urteil ---------- */
 .share-hero__area {
   font-size: 1.0625rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--app-label-2);
   margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 .share-hero__verdict {
   font-family: var(--app-font-display);
-  font-size: clamp(1.875rem, 7.5vw, 2.5rem);
+  font-size: clamp(1.875rem, 7vw, 2.375rem);
   line-height: 1.08;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -107,21 +173,25 @@
 }
 
 .share-tone--action { color: var(--share-action); }
-.share-tone--attention { color: var(--app-label); }
 .share-tone--ok { color: var(--share-ok); }
+.share-tone--attention,
 .share-tone--neutral { color: var(--app-label); }
 
 .share-hero__dates {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  margin: 0 0 2.25rem;
+  margin: 0;
+  background: var(--app-surface);
+  border-radius: var(--app-radius-lg);
 }
 
 .share-hero__dates > div {
   padding: 0.875rem 1rem;
-  background: var(--app-surface);
-  border-radius: var(--app-radius);
+  min-width: 0;
+}
+
+.share-hero__dates > div + div {
+  border-left: 0.5px solid var(--app-separator);
 }
 
 .share-hero__dates dt,
@@ -133,89 +203,123 @@
 }
 
 .share-hero__dates dd {
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 600;
   margin: 0.125rem 0 0;
   font-variant-numeric: tabular-nums;
 }
 
-.share-section-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0 0 0.875rem;
+/* ---------- Bestand: Anteile und Plaketten ---------- */
+.share-stock__bar {
+  display: flex;
+  gap: 3px;
+  height: 0.625rem;
+  margin-bottom: 0.75rem;
 }
 
-/* ---------- Bestand auf einen Blick ---------- */
-.share-grove {
-  margin-bottom: 2.5rem;
+.share-stock__segment {
+  min-width: 0.625rem;
+  border-radius: 999px;
+  background: var(--segment);
 }
 
-.share-grove__grid {
+.share-stock__segment--ok { --segment: var(--share-ok); }
+.share-stock__segment--attention { --segment: var(--share-attention); }
+.share-stock__segment--action { --segment: var(--share-action); }
+.share-stock__segment--pending { --segment: var(--app-fill-strong); }
+
+.share-legend {
   list-style: none;
-  padding: 1rem;
-  margin: 0 0 0.875rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
-  gap: 0.5rem;
-  background: var(--app-surface);
-  border-radius: var(--app-radius-lg);
-}
-
-.share-grove__tree {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2.5px solid var(--grove-color);
-  background: var(--grove-tint);
-  color: var(--app-label);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  display: grid;
-  place-items: center;
   padding: 0;
-  transition: transform 120ms ease;
-}
-
-.share-grove__tree:active { transform: scale(0.92); }
-
-.share-grove__tree--ok { --grove-color: var(--share-ok); --grove-tint: var(--share-ok-tint); }
-.share-grove__tree--attention { --grove-color: var(--share-attention); --grove-tint: var(--share-attention-tint); }
-.share-grove__tree--action {
-  --grove-color: var(--share-action);
-  --grove-tint: var(--share-action);
-  color: var(--app-bg);
-}
-.share-grove__tree--pending {
-  --grove-color: var(--app-separator);
-  --grove-tint: transparent;
-  border-style: dashed;
+  margin: 0 0 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.875rem;
   color: var(--app-label-2);
 }
 
-.share-legend {
+.share-legend__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.share-legend__count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--legend);
+}
+
+.share-legend__item--ok { --legend: var(--share-ok); }
+.share-legend__item--attention { --legend: var(--share-attention); }
+.share-legend__item--action { --legend: var(--share-action); }
+.share-legend__item--pending { --legend: var(--app-label); }
+
+.share-tags {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 1.25rem;
+  gap: 0.5rem;
+}
+
+.share-tags li { max-width: 100%; }
+
+/* Plakette: wächst mit der Nummer, Loch für den Nagel links. */
+.share-tag {
+  --tag-color: var(--share-ok);
+  --tag-tint: var(--share-ok-tint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 3rem;
+  max-width: 100%;
+  height: 2.25rem;
+  padding: 0 0.75rem 0 0.625rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--tag-color);
+  background: var(--tag-tint);
+  color: var(--app-label);
+  font: inherit;
   font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-tag::before {
+  content: '';
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--tag-color);
+}
+
+button.share-tag { transition: transform 120ms ease; }
+button.share-tag:active { transform: scale(0.94); }
+
+.share-tag--attention { --tag-color: var(--share-attention); --tag-tint: var(--share-attention-tint); }
+.share-tag--action {
+  --tag-color: var(--share-action);
+  --tag-tint: var(--share-action);
+  color: var(--share-on-action);
+}
+.share-tag--action::before { background: var(--share-on-action); }
+.share-tag--pending {
+  --tag-color: var(--app-label-2);
+  --tag-tint: transparent;
+  border-style: dashed;
   color: var(--app-label-2);
 }
 
-.share-legend__item { display: inline-flex; align-items: center; gap: 0.4rem; }
-.share-legend__count { color: var(--app-label); font-weight: 600; font-variant-numeric: tabular-nums; }
-.share-legend__dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--dot); }
-.share-legend__item--ok { --dot: var(--share-ok); }
-.share-legend__item--attention { --dot: var(--share-attention); }
-.share-legend__item--action { --dot: var(--share-action); }
-.share-legend__item--pending { --dot: var(--app-label-2); }
-
 /* ---------- Liste ---------- */
-.share-list { margin-bottom: 2.5rem; }
-
 .share-list__head {
   display: flex;
   flex-wrap: wrap;
@@ -226,19 +330,6 @@
 }
 
 .share-list__head .share-section-title { margin: 0; }
-
-.share-filter {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--app-fill);
-}
-
-.share-filter__count {
-  color: var(--app-label-2);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
 
 .share-trees {
   list-style: none;
@@ -253,7 +344,7 @@
 
 .share-tree {
   --tree-color: var(--share-ok);
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 1rem;
 }
 .share-tree--attention { --tree-color: var(--share-attention); }
 .share-tree--action { --tree-color: var(--share-action); }
@@ -262,37 +353,33 @@
 .share-tree__head {
   width: 100%;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  --tag-col: clamp(3rem, calc(var(--tag-digits, 2) * 0.55rem + 2rem), 7.5rem);
+  grid-template-columns: var(--tag-col) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.75rem;
+  column-gap: 0.875rem;
   padding: 0.875rem 1rem;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
-  min-height: 60px;
+  min-height: 64px;
 }
 
+.share-tree__head:hover { background: color-mix(in srgb, var(--app-fill) 50%, transparent); }
 .share-tree__head:active { background: var(--app-fill); }
 
-.share-tree__number {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  border: 2px solid var(--tree-color);
-}
-
-.share-tree--action .share-tree__number { background: var(--share-action); color: var(--app-bg); }
-.share-tree--pending .share-tree__number { border-style: dashed; }
+.share-tree__head .share-tag { justify-self: start; max-width: 100%; }
 
 .share-tree__title { display: grid; min-width: 0; }
-.share-tree__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.share-tree__name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .share-tree__summary {
   font-size: 0.8125rem;
   color: var(--app-label-2);
@@ -306,26 +393,35 @@
   font-weight: 600;
   color: var(--tree-color);
   text-align: right;
-  max-width: 6.75rem;
+  max-width: 7.5rem;
   line-height: 1.2;
 }
 
 .share-tree__body {
-  padding: 0 1rem 1.25rem calc(1rem + 2.25rem + 0.75rem);
+  padding: 0.25rem 1.25rem 1.5rem;
+  border-top: 0.5px dashed var(--app-separator);
 }
 
-.share-tree__sentence { margin-bottom: 1rem; }
+.share-tree__sentence {
+  margin: 0.75rem 0 1rem;
+  max-width: 38rem;
+}
 
 .share-dates,
 .share-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 0.75rem 1rem;
   margin: 0 0 1.25rem;
 }
 
 .share-dates dd,
-.share-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.share-facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .share-dates dd.is-overdue { color: var(--share-attention); }
 
 .share-block { margin-bottom: 1.25rem; }
@@ -346,14 +442,18 @@
 
 .share-measures li {
   display: grid;
+  gap: 0.125rem;
   padding: 0.625rem 0.875rem;
   border-radius: var(--app-radius-sm);
-  background: var(--share-attention-tint);
+  background: color-mix(in srgb, var(--tree-color) 10%, var(--app-surface));
   border-left: 3px solid var(--tree-color);
 }
 
 .share-measures span,
-.share-findings__note { font-size: 0.875rem; color: var(--app-label-2); }
+.share-findings__note {
+  font-size: 0.875rem;
+  color: var(--app-label-2);
+}
 
 .share-findings h4 {
   font-size: 0.8125rem;
@@ -366,11 +466,11 @@
 .share-findings li { margin-bottom: 0.125rem; }
 .share-findings__note { display: block; }
 
-.share-note { white-space: pre-line; margin: 0; }
+.share-note { white-space: pre-line; margin: 0; overflow-wrap: anywhere; }
 
 .share-photos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: 0.5rem;
 }
 
@@ -384,6 +484,7 @@
 }
 
 .share-history { list-style: none; padding: 0; margin: 0; }
+
 .share-history li {
   display: flex;
   justify-content: space-between;
@@ -391,6 +492,7 @@
   padding: 0.375rem 0;
   font-variant-numeric: tabular-nums;
 }
+
 .share-history li + li { border-top: 0.5px solid var(--app-separator); }
 .share-history .is-safe { color: var(--share-ok); }
 .share-history .is-unsafe { color: var(--share-action); }
@@ -413,10 +515,8 @@
 }
 
 /* ---------- Lageplan ---------- */
-.share-map { margin-bottom: 2.5rem; }
-
 .share-map__canvas {
-  height: 18rem;
+  height: 16rem;
   border-radius: var(--app-radius-lg);
   overflow: hidden;
   background: var(--app-fill);
@@ -441,15 +541,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .share-grove__tree { transition: none; }
+  button.share-tag { transition: none; }
 }
 
-@media (min-width: 768px) {
-  .share-main { padding-top: 3rem; }
-  .share-hero__dates { max-width: 26rem; }
-}
+/* Schmale Handys: Zustand unter den Namen statt daneben. */
+@media (max-width: 400px) {
+  .share-tree__head {
+    --tag-col: clamp(3rem, calc(var(--tag-digits, 2) * 0.55rem + 2rem), 5.5rem);
+    grid-template-columns: var(--tag-col) minmax(0, 1fr);
+    row-gap: 0.125rem;
+  }
 
-@media (max-width: 380px) {
-  .share-tree__head { grid-template-columns: auto 1fr; }
-  .share-tree__status { grid-column: 2; text-align: left; max-width: none; margin-top: -0.5rem; }
+  .share-tree__status {
+    grid-column: 2;
+    text-align: left;
+    max-width: none;
+  }
+
 }
