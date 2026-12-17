@@ -1,13 +1,17 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { translate as t } from '@/shared/i18n';
 
 type AppBottomSheetProps = {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** Ersetzt die Standard-Kopfzeile (Titel + Schliessen-Button). */
+  header?: React.ReactNode;
+  panelClassName?: string;
 };
 
-const AppBottomSheet: React.FC<AppBottomSheetProps> = ({ title, onClose, children }) => {
+const AppBottomSheet: React.FC<AppBottomSheetProps> = ({ title, onClose, children, header, panelClassName }) => {
   useEffect(() => {
     if (typeof document === 'undefined') {
       return undefined;
@@ -34,14 +38,16 @@ const AppBottomSheet: React.FC<AppBottomSheetProps> = ({ title, onClose, childre
 
   return createPortal(
     <div className="app-sheet" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" className="app-sheet__backdrop" aria-label="Schliessen" onClick={onClose} />
-      <div className="app-sheet__panel">
-        <div className="app-sheet__header">
-          <h2 className="h6 mb-0">{title}</h2>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
-            Schliessen
-          </button>
-        </div>
+      <button type="button" className="app-sheet__backdrop" aria-label={t('Schließen')} onClick={onClose} />
+      <div className={`app-sheet__panel${panelClassName ? ` ${panelClassName}` : ''}`}>
+        {header ?? (
+          <div className="app-sheet__header">
+            <h2 className="h6 mb-0">{title}</h2>
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose}>
+              {t('Schließen')}
+            </button>
+          </div>
+        )}
         <div className="app-sheet__body">{children}</div>
       </div>
     </div>,
