@@ -977,7 +977,6 @@ textarea.form-control:focus {
 
 /* Arbeitsbereiche */
 .flow-panel,
-.quick-actions,
 .export-panel {
   background: var(--app-surface);
   border: 0;
@@ -1461,6 +1460,123 @@ h1, h2, h3, .display-4 {
 .tree-row__action {
   flex: none;
   min-height: 36px;
+}
+
+/* Werkzeugleiste der Grünfläche: frei auf der Seite statt eigener Kasten. */
+.quick-actions {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Fakten im Baumdetail: kein grauer Kasten um die Liste. */
+.tree-detail .bg-light.border.rounded-3 {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+
+@media (min-width: 768px) {
+  .tree-facts-table {
+    background: var(--app-surface);
+    border: 0.5px solid var(--app-separator);
+    border-radius: var(--app-radius);
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+  }
+
+  .tree-facts-table th,
+  .tree-facts-table td {
+    padding: 0.65rem 1rem !important;
+    border-bottom: 0.5px solid var(--app-separator);
+  }
+
+  .tree-facts-table th {
+    font-weight: 400;
+  }
+
+  .tree-facts-table td {
+    text-align: right;
+  }
+
+  .tree-facts-table tr:last-child th,
+  .tree-facts-table tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.tree-row__chevron {
+  flex: none;
+  color: var(--app-label-2);
+  opacity: 0.6;
+}
+
+/* Gruppierte Fakten (Bezeichnung links, Wert rechts), wie eine iOS-Einstellungsliste. */
+.fact-list {
+  margin: 0;
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+  overflow: hidden;
+}
+
+.fact-list__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+}
+
+.fact-list__row + .fact-list__row {
+  border-top: 0.5px solid var(--app-separator);
+}
+
+.fact-list dt {
+  font-weight: 400;
+  color: var(--app-label-2);
+  flex: none;
+}
+
+.fact-list dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .fact-list {
+    border: 0.5px solid var(--app-separator);
+    box-shadow: none;
+  }
+}
+
+/* Abschnitt einer Kontrolle: Überschrift, Notiz, Befunde. Eine Fläche, keine verschachtelten Kästen. */
+.inspection-section {
+  padding: 1rem;
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+@media (min-width: 768px) {
+  .inspection-section {
+    border: 0.5px solid var(--app-separator);
+    box-shadow: none;
+  }
+}
+
+.inspection-section__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--app-label-2);
+  margin-bottom: 0.5rem;
 }
 
 .filter-chips {

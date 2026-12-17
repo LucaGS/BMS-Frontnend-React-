@@ -27,7 +27,7 @@ describe('GreenAreaList', () => {
     );
   });
 
-  it('toggles the green area form visibility', async () => {
+  it('opens and closes the green area form', async () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }));
 
     renderWithRouter(<GreenAreaList />, { route: '/green-areas', path: '/green-areas' });
@@ -37,7 +37,7 @@ describe('GreenAreaList', () => {
 
     expect(screen.getByText(/name der grünfläche/i)).toBeInTheDocument();
 
-    await userEvent.click(toggleButton);
+    await userEvent.click(screen.getByRole('button', { name: /dialog schließen/i }));
     await waitFor(() =>
       expect(screen.queryByText(/name der grünfläche/i)).not.toBeInTheDocument()
     );

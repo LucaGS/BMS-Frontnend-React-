@@ -55,7 +55,7 @@ describe('App', () => {
     window.history.pushState({}, '', '/');
     render(<App />);
 
-    expect(await screen.findByText(/eingeloggt/i)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /logout/i })).toBeInTheDocument();
     const [requestUrl, requestInit] = fetchMock.mock.calls[0] ?? [];
     expect(String(requestUrl)).toContain('/api/GreenAreas/GetAll');
     expect(requestInit).toBeTruthy();

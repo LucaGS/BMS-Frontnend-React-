@@ -281,7 +281,7 @@ const TreeDetails: React.FC<TreeDetailsProps> = ({
                   <h1 className="h3 mb-2">{activeTree.species || t('Unbekannte Art')}</h1>
                   <DueBadge tree={activeTree} />
                 </div>
-                {handleBack && (
+                {handleBack && embedded && (
                   <button type="button" className="btn btn-outline-secondary d-none d-md-inline-block" onClick={handleBack}>
                     {embedded ? t('Details schließen') : t('Zurück')}
                   </button>

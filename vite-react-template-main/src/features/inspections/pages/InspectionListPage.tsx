@@ -117,7 +117,7 @@ const InspectionListPage: React.FC = () => {
         <div className="mb-3">
           <h1 className="h4 mb-1">{t('Kontrollen')}</h1>
           <p className="text-muted small mb-0">
-            {t('Fällige Bäume, dringendste zuerst. Tippen Sie auf „Kontrollieren“, um direkt zu starten.')}
+            {t('Fällige Bäume, dringendste zuerst.')}
           </p>
         </div>
 

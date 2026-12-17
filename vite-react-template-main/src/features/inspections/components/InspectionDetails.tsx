@@ -103,7 +103,8 @@ const InspectionDetails: React.FC = () => {
     };
   }, [initialInspection?.crownInspection, initialInspection?.stemBaseInspection, initialInspection?.trunkInspection, inspectionId, state?.inspection]);
 
-  const inspectionTitle = useMemo(() => {
+  /** Titel im PDF-Bericht bleibt wie bisher: Entwicklungsstadium und Datum. */
+  const pdfTitle = useMemo(() => {
     if (!inspection) {
       return t('Kontrolle');
     }
@@ -111,6 +112,13 @@ const InspectionDetails: React.FC = () => {
     return inspection.developmentalStage
       ? `${t(inspection.developmentalStage)} – ${dateLabel}`
       : dateLabel;
+  }, [inspection]);
+
+  const inspectionTitle = useMemo(() => {
+    if (!inspection) {
+      return t('Kontrolle');
+    }
+    return t('Kontrolle vom {date}', { date: toDateLabel(inspection.performedAt) });
   }, [inspection]);
 
   const exportFileName = useMemo(() => {
@@ -150,7 +158,7 @@ const InspectionDetails: React.FC = () => {
       const blob = await pdf(
         <InspectionPdfDocument
           inspection={inspection}
-          title={inspectionTitle}
+          title={pdfTitle}
           tree={tree}
           measures={measures}
         />,
@@ -177,8 +185,7 @@ const InspectionDetails: React.FC = () => {
   ) => {
     const active = items.filter(({ key }) => Boolean(data?.[key]));
     return (
-      <div className="mb-3">
-        <div className="text-muted small mb-1">{t(title)}</div>
+      <div aria-label={t(title)}>
         {active.length > 0 ? (
           <div className="d-flex flex-wrap gap-2">
             {active.map(({ key, label }) => (
@@ -200,20 +207,12 @@ const InspectionDetails: React.FC = () => {
     items?: { key: keyof T; label: string }[],
     data?: Partial<T>,
   ) => (
-    <div className="border rounded-3 p-3 bg-white shadow-sm">
-      <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-        <div>
-          <div className="fw-semibold">{heading}</div>
-          <div className="text-muted small">{t('Notizen und markierte Befunde')}</div>
-        </div>
-      </div>
-      <div className="mb-3">
-        <div className="text-muted small mb-1">{t('Notizen')}</div>
-        <div className="border rounded-3 p-2 bg-light">
-          {notes?.trim() ? notes : <span className="text-muted">{t('Keine Notizen erfasst.')}</span>}
-        </div>
-      </div>
-      {items && renderBadgeList('Markierungen', items, data)}
+    <div className="inspection-section h-100">
+      <h2 className="inspection-section__title">{t(heading)}</h2>
+      <p className={`mb-2${notes?.trim() ? '' : ' text-muted'}`}>
+        {notes?.trim() ? notes : t('Keine Notizen erfasst.')}
+      </p>
+      {items && renderBadgeList('Befunde', items, data)}
     </div>
   );
 
@@ -274,11 +273,19 @@ const InspectionDetails: React.FC = () => {
           </nav>
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <div>
-              <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Kontrolle')}</div>
-              <h1 className="h4 mb-0">{inspectionTitle}</h1>
-              <div className="text-muted small">
-                {inspection?.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
-              </div>
+              {tree && (
+                <div className="text-uppercase text-muted small fw-semibold mb-1">
+                  {t('Baum Nr. {number}', { number: tree.number ?? tree.id })}
+                  {tree.species ? ` · ${tree.species}` : ''}
+                </div>
+              )}
+              <h1 className="h4 mb-1">{inspectionTitle}</h1>
+              {inspection && (
+                <span className={`due-pill ${inspection.isSafeForTraffic ? 'due-pill--later' : 'due-pill--overdue'}`}>
+                  <span className="due-pill__dot" aria-hidden="true" />
+                  {inspection.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
+                </span>
+              )}
             </div>
             <div className="d-flex flex-wrap align-items-center gap-2 inspection-detail__actions">
               {inspection && (
@@ -302,39 +309,38 @@ const InspectionDetails: React.FC = () => {
                   {t('Zum Baum')}
                 </Link>
               )}
-              <button type="button" className="btn btn-outline-primary btn-sm d-none d-md-inline-block" onClick={() => navigate(-1)}>
-                {t('Zurück')}
-              </button>
             </div>
           </div>
 
           {inspection && (
             <>
-              <div className="row g-3 mb-4">
+              <dl className="fact-list mb-4">
                 {[
                   { label: t('Datum'), value: toDateLabel(inspection.performedAt) },
-                  { label: t('Intervall Monate'), value: inspection.newInspectionIntervall },
-                  { label: t('Entwicklungsstadium'), value: inspection.developmentalStage ? t(inspection.developmentalStage) : '-' },
-                  { label: t('Vitalität'), value: inspection.vitality ? t(inspection.vitality) : '-' },
-                ].map(({ label, value }, index) => (
-                  <div className={index < 2 ? 'col-6 col-lg-4' : 'col-12 col-sm-6 col-lg-4'} key={label}>
-                    <div className="border rounded-3 px-3 py-2 h-100 bg-light">
-                      <div className="text-muted small">{label}</div>
-                      <div className="fw-semibold">{value}</div>
-                    </div>
+                  { label: t('Ergebnis'), value: inspection.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher') },
+                  { label: t('Entwicklungsstadium'), value: inspection.developmentalStage ? t(inspection.developmentalStage) : '–' },
+                  { label: t('Vitalität'), value: inspection.vitality ? t(inspection.vitality) : '–' },
+                  {
+                    label: t('Nächste Kontrolle in'),
+                    value: inspection.newInspectionIntervall
+                      ? t('{count} Monaten', { count: inspection.newInspectionIntervall })
+                      : '–',
+                  },
+                ].map(({ label, value }) => (
+                  <div className="fact-list__row" key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
 
-              <div className="mb-4">
-                <div className="text-muted small mb-1">{t('Beschreibung / Maßnahmen')}</div>
-                <div className="border rounded-3 p-3 bg-white shadow-sm">
-                  {inspection.description?.trim() ? (
-                    <p className="mb-0">{inspection.description}</p>
-                  ) : (
-                    <span className="text-muted">{t('Keine Beschreibung erfasst.')}</span>
-                  )}
-                </div>
+              <div className="inspection-section mb-4">
+                <h2 className="inspection-section__title">{t('Beschreibung / Maßnahmen')}</h2>
+                {inspection.description?.trim() ? (
+                  <p className="mb-0">{inspection.description}</p>
+                ) : (
+                  <span className="text-muted">{t('Keine Beschreibung erfasst.')}</span>
+                )}
               </div>
 
               <div className="row g-3">

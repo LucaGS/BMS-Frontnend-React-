@@ -38,7 +38,7 @@ const DueTreeList: React.FC<DueTreeListProps> = ({ trees, greenAreas = [], showI
             {showInspectAction && (
               <button
                 type="button"
-                className="btn btn-success btn-sm tree-row__action"
+                className="btn btn-outline-success btn-sm tree-row__action"
                 onClick={() => openTree(navigate, tree, true)}
                 aria-label={t('Baum {number} jetzt kontrollieren', { number: tree.number ?? tree.id })}
               >

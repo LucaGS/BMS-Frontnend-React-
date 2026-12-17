@@ -75,7 +75,7 @@ describe('InspectionDetails', () => {
       path: '/inspections/:inspectionId',
     });
 
-    expect(await screen.findByRole('heading', { name: /reifungsphase/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /kontrolle vom/i })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /kontrolle als pdf/i }));
 
