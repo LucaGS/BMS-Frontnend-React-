@@ -7,6 +7,7 @@ import { authFetch } from '@/shared/lib/auth';
 import type { GreenArea } from '@/features/green-areas/types';
 import GreenAreaForm from '../forms/GreenAreaForm';
 import { translate as t } from '@/shared/i18n';
+import { ChevronRightIcon } from '@/shared/ui/icons';
 
 const loadGreenAreas = async (): Promise<GreenArea[]> => {
   try {
@@ -39,33 +40,33 @@ const GreenAreaList: React.FC = () => {
       .finally(() => setIsLoading(false));
   }, []);
 
+  const openGreenArea = (greenArea: GreenArea) =>
+    navigate(`/green-areas/${greenArea.id}/${greenArea.name}`, {
+      state: {
+        longitude: greenArea.longitude,
+        latitude: greenArea.latitude,
+      },
+    });
+
   return (
     <section>
       <div className="card shadow-sm border-0">
         <div className="card-body p-4">
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
             <div>
-              <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünflächen')}</div>
               <h1 className="h4 mb-1">{t('Grünflächen')}</h1>
-              <p className="text-muted mb-0">
-                {t('Überblick über alle verwalteten Grünflächen in Ihrem Bestand.')}
+              <p className="text-muted small mb-0">
+                {greenAreas.length === 1 ? t('1 Fläche') : t('{count} Flächen', { count: greenAreas.length })}
               </p>
             </div>
-            <div className="d-flex align-items-center gap-2 flex-wrap">
-              <span className="badge text-bg-light border px-3 py-2">
-                {greenAreas.length === 1 ? t('1 Fläche') : t('{count} Flächen', { count: greenAreas.length })}
-              </span>
-              <button
-                type="button"
-                className={`btn btn-add${showGreenAreaForm ? ' btn-add--open' : ''}`}
-                data-tour="green-area-add"
-                onClick={() => setShowGreenAreaForm((prev) => !prev)}
-                aria-label={showGreenAreaForm ? t('Formular verbergen') : t('Grünfläche hinzufügen')}
-                title={showGreenAreaForm ? t('Formular verbergen') : t('Grünfläche hinzufügen')}
-              >
-                {showGreenAreaForm ? '×' : '+'}
-              </button>
-            </div>
+            <button
+              type="button"
+              className="btn btn-success d-none d-md-inline-block"
+              data-tour="green-area-add"
+              onClick={() => setShowGreenAreaForm(true)}
+            >
+              {t('+ Grünfläche hinzufügen')}
+            </button>
           </div>
 
           {showGreenAreaForm && (
@@ -85,75 +86,27 @@ const GreenAreaList: React.FC = () => {
           )}
 
           {!isLoading && greenAreas.length > 0 && (
-            <div className="green-area-results">
-              <div className="d-md-none">
-                <div className="list-group mobile-entity-list green-area-mobile-list">
-                  {greenAreas.map((greenArea) => (
+            <ul className="tree-row-list list-unstyled mb-0 green-area-results">
+              {greenAreas.map((greenArea) => {
+                const coordinates = formatCoordinatePairDisplay(greenArea.latitude, greenArea.longitude);
+                return (
+                  <li className="tree-row" key={greenArea.id}>
                     <button
                       type="button"
-                      className="list-group-item list-group-item-action mobile-entity-list__item green-area-mobile-list__item"
-                      key={greenArea.id}
+                      className="tree-row__main"
                       data-tour="green-area-card"
                       data-tour-id={greenArea.id}
                       data-tour-name={greenArea.name}
-                      onClick={() =>
-                        navigate(`/green-areas/${greenArea.id}/${greenArea.name}`, {
-                          state: {
-                            longitude: greenArea.longitude,
-                            latitude: greenArea.latitude,
-                          },
-                        })
-                      }
+                      onClick={() => openGreenArea(greenArea)}
                     >
-                      <div className="mobile-entity-list__header">
-                        <span className="badge text-bg-light border">{t('Öffnen')}</span>
-                      </div>
-                      <div className="fw-semibold mb-1">{greenArea.name}</div>
-                      <div className="text-muted small">
-                        {formatCoordinatePairDisplay(greenArea.latitude, greenArea.longitude)}
-                      </div>
+                      <span className="tree-row__species">{greenArea.name}</span>
+                      {coordinates && <span className="tree-row__meta">{coordinates}</span>}
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="d-none d-md-block">
-                <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-                  {greenAreas.map((greenArea) => (
-                    <div className="col" key={greenArea.id}>
-                      <button
-                        type="button"
-                        className="click-card w-100 text-start"
-                        data-tour="green-area-card"
-                        data-tour-id={greenArea.id}
-                        data-tour-name={greenArea.name}
-                        onClick={() =>
-                          navigate(`/green-areas/${greenArea.id}/${greenArea.name}`, {
-                            state: {
-                              longitude: greenArea.longitude,
-                              latitude: greenArea.latitude,
-                            },
-                          })
-                        }
-                      >
-                        <div className="card h-100 shadow-sm border-0">
-                          <div className="card-body">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
-                              <span className="text-muted small">
-                                {formatCoordinatePairDisplay(greenArea.latitude, greenArea.longitude)}
-                              </span>
-                              <span className="badge text-bg-light border">{t('Öffnen')}</span>
-                            </div>
-                            <h2 className="h6 fw-semibold mb-1">{greenArea.name}</h2>
-                            <p className="text-muted small mb-0">{t('Tippen, um Details und Karte zu öffnen.')}</p>
-                          </div>
-                        </div>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+                    <ChevronRightIcon className="tree-row__chevron" />
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </div>
@@ -165,7 +118,7 @@ const GreenAreaList: React.FC = () => {
           data-tour="green-area-add"
           onClick={() => setShowGreenAreaForm(true)}
         >
-          {t('Grünfläche hinzufügen')}
+          {t('+ Grünfläche hinzufügen')}
         </button>
       </div>
     </section>

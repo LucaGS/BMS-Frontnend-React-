@@ -8,7 +8,7 @@ import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import GreenAreaMap from '../maps/GreenAreaMap';
 import type { GreenArea } from '@/features/green-areas/types';
 import type { LastInspectionDetail, TreeInspectionExport } from './GreenAreaPdfDocument';
-import { getNextInspectionStatus } from '@/features/trees/utils/nextInspection';
+import DueBadge from '@/features/trees/components/DueBadge';
 import { mapMeasuresFromApi, type ArboriculturalMeasure } from '@/entities/arboriculturalMeasure';
 import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
 import { formatDateDisplay } from '../../../shared/lib/dateFormatting';
@@ -526,14 +526,8 @@ const GreenAreaDetails: React.FC = () => {
         <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
           <div>
             <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünfläche')}</div>
-            <h1 className="h4 mb-0">
-              <span className="d-none d-md-inline">{greenAreaId} | </span>
-              {currentGreenArea?.name ?? greenAreaName}
-            </h1>
+            <h1 className="h4 mb-0">{currentGreenArea?.name ?? greenAreaName}</h1>
           </div>
-          <button type="button" className="btn btn-outline-secondary btn-sm d-none d-md-inline-block" onClick={() => setShowActionSheet(true)}>
-            {t('Mehr Aktionen')}
-          </button>
         </div>
 
      
@@ -715,59 +709,45 @@ const GreenAreaDetails: React.FC = () => {
         {activeView === 'trees' && trees.length === 0 && !error && <p className="text-muted mb-0">{t('Noch keine Bäume in dieser Grünfläche.')}</p>}
 
         {activeView === 'trees' && trees.length > 0 && (
-          <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mt-3">
+          <ul className="tree-row-list list-unstyled mb-0 mt-3">
             {trees.map((tree) => {
               const inspection = inspectionLookup[tree.id];
               const lastInspectionLabel = inspection
-                ? `${formatDateDisplay(inspection.performedAt, inspection.performedAt)} (${inspection.isSafeForTraffic ? 'OK' : t('Nicht OK')})`
-                : t('Keine Kontrolle');
-              const nextInspectionStatus = getNextInspectionStatus(tree.nextInspection);
-              const nextInspectionLabel = nextInspectionStatus.hasValue
-                ? nextInspectionStatus.relativeLabel ?? nextInspectionStatus.shortLabel
-                : t('Keine nächste Kontrolle');
+                ? t('Zuletzt {date} · {result}', {
+                    date: formatDateDisplay(inspection.performedAt, inspection.performedAt),
+                    result: inspection.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher'),
+                  })
+                : t('Noch nie kontrolliert');
               return (
-                <div className="col" key={tree.id} data-tour="tree-card" data-tour-id={tree.id} data-tour-number={tree.number ?? ''}>
-                  <div className="card h-100 shadow-sm border-0">
-                    <button
-                      type="button"
-                      className="click-card w-100 text-start"
-                      onClick={() => handleOpenTree(tree)}
-                    >
-                      <div className="card-body pb-2">
-                        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-                          <span className="badge rounded-pill bg-success-subtle text-success-emphasis">
-                            {t('Nr.')}{' '}{tree.number ?? tree.id}
-                          </span>
-                          <span
-                            className={`badge ${
-                              nextInspectionStatus.isOverdue ? 'bg-danger text-white' : 'text-bg-light border'
-                            }`}
-                            title={nextInspectionStatus.label}
-                          >
-                            {nextInspectionLabel}
-                          </span>
-                          <span className="badge text-bg-light border">{lastInspectionLabel}</span>
-                        </div>
-                        <h2 className="h6 fw-semibold mb-1">{tree.species || t('Unbekannte Art')}</h2>
-                        <p className="text-muted small mb-0">
-                          {tree.crownDiameterMeters ? t('Kronendurchmesser {value} m', { value: tree.crownDiameterMeters }) : t('Keine Angaben')}
-                        </p>
-                      </div>
-                    </button>
-                    <div className="card-footer bg-transparent border-0 pt-0 pb-3">
-                      <button
-                        type="button"
-                        className="btn btn-outline-primary btn-sm rounded-pill"
-                        onClick={() => handleInspectTreeNow(tree)}
-                      >
-                        {t('Jetzt kontrollieren')}
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <li
+                  className="tree-row"
+                  key={tree.id}
+                  data-tour="tree-card"
+                  data-tour-id={tree.id}
+                  data-tour-number={tree.number ?? ''}
+                >
+                  <button type="button" className="tree-row__main" onClick={() => handleOpenTree(tree)}>
+                    <span className="tree-row__top">
+                      <span className="tree-row__number">
+                        {t('Nr.')} {tree.number ?? tree.id}
+                      </span>
+                      <DueBadge tree={tree} />
+                    </span>
+                    <span className="tree-row__species">{tree.species || t('Unbekannte Art')}</span>
+                    <span className="tree-row__meta">{lastInspectionLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-success btn-sm tree-row__action"
+                    onClick={() => handleInspectTreeNow(tree)}
+                    aria-label={t('Baum {number} jetzt kontrollieren', { number: tree.number ?? tree.id })}
+                  >
+                    {t('Kontrollieren')}
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
 
         {showActionSheet && (

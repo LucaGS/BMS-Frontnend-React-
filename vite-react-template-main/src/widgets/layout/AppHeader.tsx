@@ -34,20 +34,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
     closeNavbar();
   }, [closeNavbar, location]);
 
-  const statusLabel =
-    authStatus === 'authenticated'
-      ? t('Eingeloggt')
-      : authStatus === 'checking'
-        ? t('Sitzung wird geprüft')
-        : t('Nicht eingeloggt');
-
-  const statusClass =
-    authStatus === 'authenticated'
-      ? 'apple-status apple-status--authenticated'
-      : authStatus === 'checking'
-        ? 'apple-status apple-status--checking'
-        : 'apple-status apple-status--unauthenticated';
-
   return (
     <nav className="navbar navbar-expand-lg site-header">
       <div className="container">
@@ -73,7 +59,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
           <ul className="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2" data-tour="nav">
             <li className="nav-item">
               <NavLink to="/" end className={navLinkClass} onClick={closeNavbar}>
-                {t('Startseite')}
+                {t('Start')}
               </NavLink>
             </li>
             <li className="nav-item">
@@ -130,9 +116,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                 <GearIcon width={20} height={20} className="d-none d-lg-inline" />
                 <span className="d-lg-none">{t('Einstellungen')}</span>
               </NavLink>
-            </li>
-            <li className="nav-item">
-              <span className={`navbar-text small ${statusClass}`}>{statusLabel}</span>
             </li>
             {authStatus === 'authenticated' ? (
               <>
