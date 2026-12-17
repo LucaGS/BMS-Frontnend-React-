@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { mapInspectionFromApi } from '@/features/inspections';
 import { mapTreesFromApi, type Tree } from '@/features/trees/types';
@@ -14,7 +14,7 @@ import { mapMeasuresFromApi, type ArboriculturalMeasure } from '@/entities/arbor
 import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
 import { formatDateDisplay } from '../../../shared/lib/dateFormatting';
 import AppModal from '@/shared/components/AppModal';
-import AppBottomSheet from '@/shared/components/AppBottomSheet';
+import GreenAreaActionSheet from './GreenAreaActionSheet';
 import { authFetch } from '@/shared/lib/auth';
 import { createExportDateStamp, createExportFileSlug } from '@/shared/lib/exportNaming';
 import { translate as t } from '@/shared/i18n';
@@ -539,7 +539,9 @@ const GreenAreaDetails: React.FC = () => {
 
         <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
           <div>
-            <div className="text-uppercase text-muted small fw-semibold mb-1">{t('Grünfläche')}</div>
+            <Link to="/green-areas" className="green-area-back-link">
+              ‹ {t('Grünflächen')}
+            </Link>
             <h1 className="h4 mb-0">{currentGreenArea?.name ?? greenAreaName}</h1>
             {(currentGreenArea?.contactName || currentGreenArea?.contactEmail) && (
               <div className="text-muted small mt-1" data-testid="green-area-contact">
@@ -808,106 +810,48 @@ const GreenAreaDetails: React.FC = () => {
         )}
 
         {showActionSheet && (
-          <AppBottomSheet title={t('Grünfläche Aktionen')} onClose={() => setShowActionSheet(false)}>
-            <div className="d-grid gap-2" data-tour="green-area-sheet">
-              <button
-                type="button"
-                className="btn btn-outline-primary"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  setEditAreaMode(true);
-                }}
-              >
-                {t('Grünfläche bearbeiten')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-primary"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  setActiveView('map');
-                }}
-              >
-                {t('Karte anzeigen')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-primary"
-                data-tour="green-area-share"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  setShowShareLinks(true);
-                }}
-              >
-                {t('Kunden-Link teilen')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  void handleOpenMapPrint();
-                }}
-                disabled={isGeneratingMapPrint || trees.length === 0}
-              >
-                {isGeneratingMapPrint ? t('Bereite Karte vor...') : t('Druckansicht (Karte)')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-primary"
-                data-tour="export-pdf"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  void handleDownloadDataPdf();
-                }}
-                disabled={isGeneratingDataPdf || trees.length === 0}
-              >
-                {isGeneratingDataPdf ? t('Exportiere PDF...') : t('PDF Export (Baumdaten)')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-primary"
-                data-tour="green-area-reminder"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  if (currentGreenArea?.contactEmail) {
-                    setShowReminderMail(true);
-                  } else {
-                    setEditAreaError(null);
-                    setEditAreaMode(true);
-                    setToast({
-                      id: Date.now(),
-                      kind: 'error',
-                      text: t('Bitte zuerst eine E-Mail-Adresse des Ansprechpartners hinterlegen.'),
-                    });
-                  }
-                }}
-                disabled={trees.length === 0}
-              >
-                {t('Erinnerungsmail an Ansprechpartner')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-danger"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  setShowDeleteAreaConfirm(true);
-                }}
-              >
-                {t('Grünfläche löschen')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline-secondary"
-                onClick={() => {
-                  setShowActionSheet(false);
-                  navigate('/green-areas');
-                }}
-              >
-                {t('Zur Grünflächenliste')}
-              </button>
-            </div>
-          </AppBottomSheet>
+          <GreenAreaActionSheet
+            areaName={currentGreenArea?.name ?? greenAreaName ?? ''}
+            treeCount={trees.length}
+            contactEmail={currentGreenArea?.contactEmail}
+            isGeneratingDataPdf={isGeneratingDataPdf}
+            isGeneratingMapPrint={isGeneratingMapPrint}
+            onClose={() => setShowActionSheet(false)}
+            onShare={() => {
+              setShowActionSheet(false);
+              setShowShareLinks(true);
+            }}
+            onReminder={() => {
+              setShowActionSheet(false);
+              if (currentGreenArea?.contactEmail) {
+                setShowReminderMail(true);
+              } else {
+                setEditAreaError(null);
+                setEditAreaMode(true);
+                setToast({
+                  id: Date.now(),
+                  kind: 'error',
+                  text: t('Bitte zuerst eine E-Mail-Adresse des Ansprechpartners hinterlegen.'),
+                });
+              }
+            }}
+            onExportPdf={() => {
+              setShowActionSheet(false);
+              void handleDownloadDataPdf();
+            }}
+            onPrintMap={() => {
+              setShowActionSheet(false);
+              void handleOpenMapPrint();
+            }}
+            onEdit={() => {
+              setShowActionSheet(false);
+              setEditAreaMode(true);
+            }}
+            onDelete={() => {
+              setShowActionSheet(false);
+              setShowDeleteAreaConfirm(true);
+            }}
+          />
         )}
 
         {showReminderMail && currentGreenArea?.contactEmail && (

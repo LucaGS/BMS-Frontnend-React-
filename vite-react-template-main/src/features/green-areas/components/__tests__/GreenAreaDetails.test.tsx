@@ -108,7 +108,7 @@ describe('GreenAreaDetails', () => {
     await screen.findByText(/eiche/i);
 
     await userEvent.click(screen.getByRole('button', { name: /weitere optionen/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /erinnerungsmail an ansprechpartner/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /erinnerungsmail senden/i }));
 
     const body = (await screen.findByLabelText(/^text$/i)) as HTMLTextAreaElement;
     expect(body.value).toContain('Guten Tag Erika Muster,');

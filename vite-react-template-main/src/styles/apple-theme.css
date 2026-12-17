@@ -1758,3 +1758,211 @@ h1, h2, h3, .display-4 {
     padding: 0.3rem 0.65rem;
   }
 }
+
+/* ---------- Grünfläche: Aktions-Sheet (gruppierte Liste) ---------- */
+.green-area-back-link {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--app-accent);
+  text-decoration: none;
+}
+
+.green-area-back-link:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  .app-sheet__panel.app-sheet__panel--actions {
+    width: min(92vw, 440px);
+  }
+}
+
+.action-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 2px 18px;
+}
+
+.action-sheet-header__icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--app-accent-tint);
+  color: var(--app-accent);
+}
+
+.action-sheet-header__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.action-sheet-header__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.action-sheet-header__title {
+  font-weight: 600;
+  font-size: 1.0625rem;
+  color: var(--app-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-sheet-header__subtitle {
+  font-size: 0.875rem;
+  color: var(--app-label-2);
+}
+
+.action-sheet-header__close {
+  margin-left: auto;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--app-fill);
+  color: var(--app-label-2);
+}
+
+.action-sheet-header__close svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+
+.action-sheet-header__close:focus-visible,
+.action-row:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.action-group__label {
+  font-size: 0.8125rem;
+  color: var(--app-label-2);
+  margin: 0 16px 6px;
+}
+
+.action-group {
+  background: var(--app-surface);
+  border-radius: var(--app-radius);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.action-group:last-child {
+  margin-bottom: 0;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 0 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--app-label);
+  text-align: left;
+  font: inherit;
+}
+
+.action-row:hover:not(:disabled) {
+  background: var(--app-fill);
+}
+
+.action-row:active:not(:disabled) {
+  background: var(--app-fill-strong);
+}
+
+.action-row:disabled {
+  cursor: default;
+}
+
+.action-row:disabled .action-row__icon,
+.action-row:disabled .action-row__title,
+.action-row:disabled .action-row__chevron {
+  opacity: 0.4;
+}
+
+.action-row__icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.action-row__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.action-row__icon--green { background: #1e7b4f; }
+.action-row__icon--blue { background: #0a64d6; }
+.action-row__icon--orange { background: #c25e00; }
+.action-row__icon--purple { background: #6b4bc4; }
+.action-row__icon--gray { background: #8e8e93; }
+.action-row__icon--red { background: #d1352a; }
+
+[data-bs-theme='dark'] .action-row__icon--green { background: #2f9e68; }
+
+.action-row__body {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px 9px 0;
+  border-bottom: 0.5px solid var(--app-separator);
+}
+
+.action-row:last-child .action-row__body {
+  border-bottom: 0;
+}
+
+.action-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.action-row__title {
+  font-size: 1.0625rem;
+}
+
+.action-row--danger .action-row__title {
+  color: var(--app-danger);
+}
+
+.action-row__subtitle {
+  font-size: 0.8125rem;
+  color: var(--app-label-2);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-row__chevron {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  stroke-width: 2.4;
+  color: var(--app-label-2);
+  opacity: 0.6;
+}
