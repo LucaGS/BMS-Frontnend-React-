@@ -1,6 +1,6 @@
-import React from 'react';
-import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import { type Inspection } from '@/features/inspections';
+import React from "react";
+import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
+import { type Inspection } from "@/features/inspections";
 import {
   type CrownInspectionState,
   type StemBaseInspectionState,
@@ -8,12 +8,21 @@ import {
   crownCheckboxes,
   stemBaseCheckboxes,
   trunkCheckboxes,
-} from '@/features/inspections/forms/inspectionFormConfig';
-import type { Tree } from '@/features/trees/types';
-import { hasValidCoordinates } from '@/shared/maps/leafletUtils';
-import { normalizeVitality } from '@/entities/inspection';
-import { formatCoordinateDisplay } from '@/shared/lib/coordinateFormatting';
-import { formatDateDisplay } from '@/shared/lib/dateFormatting';
+} from "@/features/inspections/forms/inspectionFormConfig";
+import type { Tree } from "@/features/trees/types";
+import { hasValidCoordinates } from "@/shared/maps/leafletUtils";
+import { formatCoordinateDisplay } from "@/shared/lib/coordinateFormatting";
+import {
+  PdfFooter,
+  PdfRow,
+  PdfTable,
+  formatPdfDate,
+  formatPdfNumber,
+  formatPdfVitality,
+  formatPdfMeasure,
+  getActiveMarkings,
+  pdfStyles,
+} from "@/shared/pdf/pdfKit";
 
 export type InspectionDetail = Inspection & {
   crownInspection?: Partial<CrownInspectionState> | null;
@@ -21,95 +30,9 @@ export type InspectionDetail = Inspection & {
   stemBaseInspection?: Partial<StemBaseInspectionState> | null;
 };
 
-const styles = StyleSheet.create({
-  page: { padding: 22, fontSize: 9.5, fontFamily: 'Helvetica', color: '#172033', backgroundColor: '#f3f6fa' },
-  header: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#d7e0ea',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-  },
-  kicker: { fontSize: 8, color: '#0b6bcb', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 },
-  title: { fontSize: 17, fontWeight: 700, marginBottom: 4 },
-  meta: { fontSize: 8.5, color: '#61718a' },
-  section: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#d7e0ea',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 10,
-  },
-  sectionTitle: { fontSize: 10, color: '#61718a', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700, marginBottom: 6 },
-  row: { flexDirection: 'row' },
-  cellHeader: {
-    backgroundColor: '#f7f9fc',
-    borderWidth: 1,
-    borderColor: '#d7e0ea',
-    paddingVertical: 5,
-    paddingHorizontal: 6,
-    fontSize: 8,
-    fontWeight: 700,
-    color: '#61718a',
-  },
-  cell: {
-    borderWidth: 1,
-    borderColor: '#d7e0ea',
-    paddingVertical: 5,
-    paddingHorizontal: 6,
-    fontSize: 8.8,
-    color: '#172033',
-  },
-  labelCol: { width: '26%' },
-  valueCol: { width: '24%' },
-  wideValueCol: { width: '74%' },
-  notesLabel: { width: '18%' },
-  notesText: { width: '37%' },
-  notesMarkings: { width: '45%' },
-  mapImage: { width: '100%', height: 200, borderRadius: 10 },
-  smallText: { fontSize: 8.5, color: '#61718a', marginTop: 6 },
-});
-
-const toDateLabel = (value: string) => formatDateDisplay(value, value, 'de');
-
-const formatNumber = (value?: number | null, fallback = '-') =>
-  typeof value === 'number' && !Number.isNaN(value) ? String(value) : fallback;
-
-const formatVitality = (value?: string | number | null) => {
-  if (typeof value === 'string') {
-    return value.trim() || '-';
-  }
-  if (typeof value === 'number' && !Number.isNaN(value)) {
-    return normalizeVitality(value);
-  }
-  return '-';
-};
-
-const getActiveMarkings = <T extends Record<string, unknown>>(
-  items: { key: keyof T; label: string }[],
-  data?: Partial<T> | null,
-) =>
-  items
-    .filter(({ key }) => Boolean(data?.[key]))
-    .map(({ key, label }) => {
-      const descriptionKey = `${String(key)}Description` as keyof T;
-      const rawDescription = (data as any)?.[descriptionKey];
-      const description =
-        typeof rawDescription === 'string' && rawDescription.trim().length > 0 ? rawDescription.trim() : null;
-      return description ? `${label} (${description})` : label;
-    });
-
-const TableRow: React.FC<{ columns: Array<{ text: string; style: any }>; header?: boolean }> = ({ columns, header = false }) => (
-  <View style={styles.row}>
-    {columns.map((column, index) => (
-      <Text key={`${index}-${column.text}`} style={[header ? styles.cellHeader : styles.cell, column.style]}>
-        {column.text}
-      </Text>
-    ))}
-  </View>
-);
+const LABEL = "24%";
+const VALUE = "26%";
+const WIDE = "76%";
 
 type InspectionPdfDocumentProps = {
   inspection: InspectionDetail;
@@ -117,6 +40,7 @@ type InspectionPdfDocumentProps = {
   tree?: Tree | null;
   mapImage?: string | null;
   measures?: { id: number; measureName: string; description?: string | null }[];
+  exportedAt?: Date;
 };
 
 const InspectionPdfDocument: React.FC<InspectionPdfDocumentProps> = ({
@@ -125,157 +49,233 @@ const InspectionPdfDocument: React.FC<InspectionPdfDocumentProps> = ({
   mapImage,
   measures = [],
   title,
+  exportedAt,
 }) => {
+  const generatedAt = exportedAt ?? new Date();
   const coordinateLabel = tree
     ? hasValidCoordinates(tree.latitude, tree.longitude, { allowZero: false })
       ? `${formatCoordinateDisplay(tree.latitude)}, ${formatCoordinateDisplay(tree.longitude)}`
-      : 'Keine Koordinaten'
+      : "Keine Koordinaten"
     : null;
 
-  const measureList = measures.filter((measure) => (inspection.arboriculturalMeasureIds ?? []).includes(measure.id));
+  const measureList = measures.filter((measure) =>
+    (inspection.arboriculturalMeasureIds ?? []).includes(measure.id),
+  );
+  const safetyLabel = inspection.isSafeForTraffic
+    ? "Verkehrssicher"
+    : "Nicht verkehrssicher";
+  const safetyTone = inspection.isSafeForTraffic
+    ? undefined
+    : ("danger" as const);
 
-  const noteRows: Array<[string, string | null | undefined, string]> = [
-    ['Krone', inspection.crownInspection?.notes, getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
-    ['Stamm', inspection.trunkInspection?.notes, getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
-    ['Stammfuss und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+  const findingRows: Array<[string, string, string]> = [
+    [
+      "Krone",
+      getActiveMarkings<CrownInspectionState>(
+        crownCheckboxes,
+        inspection.crownInspection,
+      ).join(", ") || "Keine Auffälligkeiten",
+      inspection.crownInspection?.notes?.trim() || "-",
+    ],
+    [
+      "Stamm",
+      getActiveMarkings<TrunkInspectionState>(
+        trunkCheckboxes,
+        inspection.trunkInspection,
+      ).join(", ") || "Keine Auffälligkeiten",
+      inspection.trunkInspection?.notes?.trim() || "-",
+    ],
+    [
+      "Stammfuß und Wurzelbereich",
+      getActiveMarkings<StemBaseInspectionState>(
+        stemBaseCheckboxes,
+        inspection.stemBaseInspection,
+      ).join(", ") || "Keine Auffälligkeiten",
+      inspection.stemBaseInspection?.notes?.trim() || "-",
+    ],
   ];
 
   return (
-    <Document>
-      <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>Kontrollexport</Text>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.meta}>
-            {inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher'} | {toDateLabel(inspection.performedAt)}
+    <Document
+      title={title}
+      subject="Baumkontrolle"
+      creator="BaumManagmentSystem"
+    >
+      <Page size="A4" style={pdfStyles.page}>
+        <PdfFooter label={`${title} · Stand ${formatPdfDate(generatedAt)}`} />
+
+        <View style={pdfStyles.header}>
+          <Text style={pdfStyles.kicker}>Kontrollprotokoll</Text>
+          <Text style={pdfStyles.title}>{title}</Text>
+          <Text
+            style={[
+              pdfStyles.meta,
+              inspection.isSafeForTraffic ? {} : pdfStyles.danger,
+            ]}
+          >
+            {safetyLabel} · kontrolliert am{" "}
+            {formatPdfDate(inspection.performedAt)}
           </Text>
         </View>
 
         {tree ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Baum</Text>
-            <TableRow
-              columns={[
-                { text: 'Baumnummer', style: styles.labelCol },
-                { text: formatNumber(tree.number), style: styles.valueCol },
-                { text: 'Art', style: styles.labelCol },
-                { text: tree.species || 'Unbekannte Art', style: styles.valueCol },
-              ]}
-            />
-            <TableRow
-              columns={[
-                { text: 'Koordinaten', style: styles.labelCol },
-                { text: coordinateLabel ?? 'Keine Angabe', style: styles.valueCol },
-                { text: 'Anzahl Stämme', style: styles.labelCol },
-                { text: formatNumber(tree.numberOfTrunks), style: styles.valueCol },
-              ]}
-            />
-            <TableRow
-              columns={[
-                { text: 'Baumhöhe', style: styles.labelCol },
-                { text: `${formatNumber(tree.treeSizeMeters)} m`, style: styles.valueCol },
-                { text: 'Kronendurchmesser', style: styles.labelCol },
-                { text: `${formatNumber(tree.crownDiameterMeters)} m`, style: styles.valueCol },
-              ]}
-            />
-            <TableRow
-              columns={[
-                { text: 'Stammdurchmesser 1', style: styles.labelCol },
-                { text: formatNumber(tree.trunkDiameter1), style: styles.valueCol },
-                { text: 'Stammdurchmesser 2', style: styles.labelCol },
-                { text: formatNumber(tree.trunkDiameter2), style: styles.valueCol },
-              ]}
-            />
-            <TableRow
-              columns={[
-                { text: 'Stammdurchmesser 3', style: styles.labelCol },
-                { text: formatNumber(tree.trunkDiameter3), style: styles.valueCol },
-              ]}
-            />
+          <View style={pdfStyles.section}>
+            <Text style={pdfStyles.sectionTitle}>Baum</Text>
+            <PdfTable>
+              <PdfRow
+                cells={[
+                  { text: "Baumnummer", width: LABEL, label: true },
+                  { text: formatPdfNumber(tree.number), width: VALUE },
+                  { text: "Art", width: LABEL, label: true },
+                  { text: tree.species || "Unbekannte Art", width: VALUE },
+                ]}
+              />
+              <PdfRow
+                cells={[
+                  { text: "Koordinaten", width: LABEL, label: true },
+                  { text: coordinateLabel ?? "Keine Angabe", width: VALUE },
+                  { text: "Anzahl Stämme", width: LABEL, label: true },
+                  { text: formatPdfNumber(tree.numberOfTrunks), width: VALUE },
+                ]}
+              />
+              <PdfRow
+                cells={[
+                  { text: "Baumhöhe", width: LABEL, label: true },
+                  {
+                    text: formatPdfMeasure(tree.treeSizeMeters, "m"),
+                    width: VALUE,
+                  },
+                  { text: "Kronendurchmesser", width: LABEL, label: true },
+                  {
+                    text: formatPdfMeasure(tree.crownDiameterMeters, "m"),
+                    width: VALUE,
+                  },
+                ]}
+              />
+              <PdfRow
+                cells={[
+                  { text: "Stammdurchmesser", width: LABEL, label: true },
+                  {
+                    text:
+                      [
+                        tree.trunkDiameter1,
+                        tree.trunkDiameter2,
+                        tree.trunkDiameter3,
+                      ]
+                        .filter(
+                          (value) => typeof value === "number" && value > 0,
+                        )
+                        .join(" / ") || "-",
+                    width: VALUE,
+                  },
+                  { text: "Sicherheitserwartung", width: LABEL, label: true },
+                  { text: tree.trafficSafetyExpectation || "-", width: VALUE },
+                ]}
+              />
+            </PdfTable>
           </View>
         ) : null}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Kontrolle</Text>
-          <TableRow
-            columns={[
-              { text: 'Datum', style: styles.labelCol },
-              { text: toDateLabel(inspection.performedAt), style: styles.valueCol },
-              { text: 'Verkehrssicherheit', style: styles.labelCol },
-              { text: inspection.isSafeForTraffic ? 'Verkehrssicher' : 'Nicht verkehrssicher', style: styles.valueCol },
-            ]}
-          />
-          <TableRow
-            columns={[
-              { text: 'Intervall', style: styles.labelCol },
-              { text: `${formatNumber(inspection.newInspectionIntervall)} Tage`, style: styles.valueCol },
-              { text: 'Entwicklungsstadium', style: styles.labelCol },
-              { text: inspection.developmentalStage || '-', style: styles.valueCol },
-            ]}
-          />
-          <TableRow
-            columns={[
-              { text: 'Vitalität', style: styles.labelCol },
-              { text: formatVitality(inspection.vitality), style: styles.valueCol },
-            ]}
-          />
-          <TableRow
-            columns={[
-              { text: 'Beschreibung', style: styles.labelCol },
-              { text: inspection.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.', style: styles.wideValueCol },
-            ]}
-          />
-        </View>
-
-        {measureList.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Pflegemassnahmen</Text>
-            <TableRow
-              header
-              columns={[
-                { text: 'Maßnahme', style: styles.labelCol },
-                { text: 'Beschreibung', style: styles.wideValueCol },
+        <View style={pdfStyles.section}>
+          <Text style={pdfStyles.sectionTitle}>Kontrolle</Text>
+          <PdfTable>
+            <PdfRow
+              cells={[
+                { text: "Datum", width: LABEL, label: true },
+                { text: formatPdfDate(inspection.performedAt), width: VALUE },
+                { text: "Verkehrssicherheit", width: LABEL, label: true },
+                { text: safetyLabel, width: VALUE, tone: safetyTone },
               ]}
             />
-            {measureList.map((measure) => (
-              <TableRow
-                key={measure.id}
-                columns={[
-                  { text: measure.measureName, style: styles.labelCol },
-                  { text: measure.description?.trim() ? measure.description : 'Keine Beschreibung vorhanden.', style: styles.wideValueCol },
+            <PdfRow
+              cells={[
+                { text: "Kontrollintervall", width: LABEL, label: true },
+                {
+                  text: `${formatPdfNumber(inspection.newInspectionIntervall)} Monate`,
+                  width: VALUE,
+                },
+                { text: "Entwicklungsstadium", width: LABEL, label: true },
+                { text: inspection.developmentalStage || "-", width: VALUE },
+              ]}
+            />
+            <PdfRow
+              cells={[
+                { text: "Vitalität", width: LABEL, label: true },
+                { text: formatPdfVitality(inspection.vitality), width: WIDE },
+              ]}
+            />
+            <PdfRow
+              cells={[
+                { text: "Beschreibung", width: LABEL, label: true },
+                {
+                  text:
+                    inspection.description?.trim() ||
+                    "Keine Beschreibung erfasst.",
+                  width: WIDE,
+                },
+              ]}
+            />
+          </PdfTable>
+        </View>
+
+        <View style={pdfStyles.section}>
+          <Text style={pdfStyles.sectionTitle} minPresenceAhead={60}>
+            Befunde
+          </Text>
+          <PdfTable>
+            <PdfRow
+              header
+              cells={[
+                { text: "Bereich", width: "20%" },
+                { text: "Befunde", width: "45%" },
+                { text: "Notizen", width: "35%" },
+              ]}
+            />
+            {findingRows.map(([area, markings, notes]) => (
+              <PdfRow
+                key={area}
+                cells={[
+                  { text: area, width: "20%", label: true },
+                  { text: markings, width: "45%" },
+                  { text: notes, width: "35%" },
                 ]}
               />
             ))}
-          </View>
-        ) : null}
+          </PdfTable>
+        </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Befundübersicht</Text>
-          <TableRow
-            header
-            columns={[
-              { text: 'Bereich', style: styles.notesLabel },
-              { text: 'Notizen', style: styles.notesText },
-              { text: 'Markierungen', style: styles.notesMarkings },
-            ]}
-          />
-          {noteRows.map(([area, notes, markings]) => (
-            <TableRow
-              key={area}
-              columns={[
-                { text: area, style: styles.notesLabel },
-                { text: notes?.trim() ? notes : 'Keine Notizen erfasst.', style: styles.notesText },
-                { text: markings, style: styles.notesMarkings },
-              ]}
-            />
-          ))}
+        <View style={pdfStyles.section}>
+          <Text style={pdfStyles.sectionTitle} minPresenceAhead={40}>
+            Pflegemaßnahmen
+          </Text>
+          <PdfTable>
+            {measureList.length > 0 ? (
+              measureList.map((measure) => (
+                <PdfRow
+                  key={measure.id}
+                  cells={[
+                    { text: measure.measureName, width: LABEL, label: true },
+                    { text: measure.description?.trim() || "-", width: WIDE },
+                  ]}
+                />
+              ))
+            ) : (
+              <PdfRow
+                cells={[
+                  {
+                    text: "Keine Pflegemaßnahmen erforderlich.",
+                    width: "100%",
+                  },
+                ]}
+              />
+            )}
+          </PdfTable>
         </View>
 
         {mapImage ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Karte</Text>
-            <Image src={mapImage} style={styles.mapImage} />
-            {coordinateLabel ? <Text style={styles.smallText}>Koordinaten: {coordinateLabel}</Text> : null}
+          <View style={pdfStyles.section} wrap={false}>
+            <Text style={pdfStyles.sectionTitle}>Karte</Text>
+            <Image src={mapImage} style={{ width: "100%", height: 200 }} />
           </View>
         ) : null}
       </Page>
