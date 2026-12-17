@@ -30,6 +30,7 @@ describe('reminderMail', () => {
       greenAreaName: 'Stadtpark',
       contactName: 'Frau Muster',
       trees: selectTreesForReminder(trees, 30),
+      senderName: 'Luca Baumkontrolle',
     });
     expect(subject).toBe('Anstehende Baumkontrollen – Stadtpark');
     expect(body).toContain('Guten Tag Frau Muster,');
@@ -37,10 +38,27 @@ describe('reminderMail', () => {
     expect(body).toContain('- Baum Nr. 3 (Eiche): überfällig seit 01.11.2026');
     expect(body).toContain('- Baum Nr. 4 (Linde): Erstkontrolle offen');
     expect(body).toContain('- Baum Nr. 2 (Eiche): fällig am 10.01.2027');
+    expect(body.endsWith('Mit freundlichen Grüßen\nLuca Baumkontrolle')).toBe(true);
   });
 
   it('encodes a mailto link with CRLF line breaks', () => {
     const url = buildMailtoUrl('kunde@example.org', 'Betreff & mehr', 'Zeile 1\nZeile 2');
     expect(url).toBe('mailto:kunde@example.org?subject=Betreff%20%26%20mehr&body=Zeile%201%0D%0AZeile%202');
+  });
+});
+
+describe('getCurrentUserName', () => {
+  afterEach(() => localStorage.clear());
+
+  it('reads the user name from the stored JWT', async () => {
+    const { getCurrentUserName } = await import('@/shared/lib/auth');
+    const payload = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ unique_name: 'Jürgen' }))))
+      .replace(/=+$/, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_');
+    localStorage.setItem('token', `x.${payload}.y`);
+    expect(getCurrentUserName()).toBe('Jürgen');
+    localStorage.setItem('token', 'kaputt');
+    expect(getCurrentUserName()).toBeNull();
   });
 });

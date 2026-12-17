@@ -58,3 +58,33 @@ export const authFetch = async (input: RequestInfo | URL, init?: RequestInit) =>
 
   return response;
 };
+const decodeTokenPayload = (token: string): Record<string, unknown> | null => {
+  const part = token.split('.')[1];
+  if (!part) {
+    return null;
+  }
+  try {
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+    const json = decodeURIComponent(
+      Array.from(atob(base64), (char) => `%${char.charCodeAt(0).toString(16).padStart(2, '0')}`).join(''),
+    );
+    const payload = JSON.parse(json);
+    return payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Benutzername des angemeldeten Benutzers aus dem JWT (Claim `unique_name`), sonst null. */
+export const getCurrentUserName = (): string | null => {
+  const token = getStoredToken();
+  if (!token) {
+    return null;
+  }
+  const payload = decodeTokenPayload(token);
+  const name =
+    payload?.unique_name ??
+    payload?.name ??
+    payload?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'];
+  return typeof name === 'string' && name.trim() ? name.trim() : null;
+};
