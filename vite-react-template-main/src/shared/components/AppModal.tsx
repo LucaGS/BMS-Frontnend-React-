@@ -23,7 +23,8 @@ const AppModal: React.FC<AppModalProps> = ({ title, onClose, children, size = 'd
 
     document.body.classList.add('app-modal-open');
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      // Formulare (dismissOnBackdrop=false) nicht per Esc verwerfen: nur bewusst über "Schließen".
+      if (event.key === 'Escape' && dismissOnBackdrop) {
         onClose();
       }
     };
@@ -33,7 +34,7 @@ const AppModal: React.FC<AppModalProps> = ({ title, onClose, children, size = 'd
       document.body.classList.remove('app-modal-open');
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, [dismissOnBackdrop, onClose]);
 
   if (typeof document === 'undefined') {
     return null;

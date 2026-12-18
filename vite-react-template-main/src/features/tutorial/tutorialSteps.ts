@@ -126,7 +126,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'nav',
     chapter: 'intro',
     title: 'Alles in Reichweite',
-    body: 'Über die Navigation erreichen Sie jederzeit Bäume, Grünflächen, fällige Kontrollen und die Einstellungen. Am Handy sitzt sie unten – genau da, wo Ihr Daumen ist.',
+    body: 'Über die Navigation erreichen Sie jederzeit Bäume, Grünflächen, den Kontrollverlauf und die Einstellungen. Am Handy sitzt sie unten – genau da, wo Ihr Daumen ist.',
     target: tour('nav'),
   },
 
@@ -182,7 +182,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'area-details',
     chapter: 'tree',
     title: 'Die Grünfläche im Detail',
-    body: 'Mit + erfassen Sie Bäume. Daneben wechseln Sie zwischen Liste und Karte, und unter „⋯“ liegen Bearbeiten, Druckansicht und PDF-Export.',
+    body: 'Mit „Baum anlegen“ erfassen Sie Bäume. Am Handy wechseln Sie zwischen Liste und Karte, und unter „⋯“ liegen Bearbeiten, Druckansicht und PDF-Export.',
     working: 'Grünfläche wird geöffnet …',
     target: tour('green-area-actions'),
     run: openGreenArea,
@@ -308,47 +308,46 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'inspection-basis',
     chapter: 'inspection',
     title: 'Kontrolle – Schritt 1: Basis',
-    body: 'Datum und Uhrzeit sind schon gesetzt. Das Intervall plant die nächste Kontrolle automatisch. Wegen des Totholzes über dem Weg setzen wir die Verkehrssicherheit vorerst auf „Unsicher“.',
+    body: 'Die Kontrolle öffnet sich als eigene Seite. Datum und Uhrzeit sind schon gesetzt, das Intervall plant die nächste Kontrolle automatisch.',
     working: 'Basisdaten werden eingetragen …',
-    target: modal(tour('inspection-form')),
+    target: tour('inspection-form'),
     run: async (ctx) => {
       await ctx.d.tap(tour('tree-start-inspection'), 'Kontrolle starten');
-      await ctx.d.waitFor(modal('#performedAt'), { label: 'Kontrollformular' });
-      await ctx.d.point(modal('#performedAt'));
-      await ctx.d.type(modal('#newInspectionIntervall'), ctx.data.inspectionInterval);
-      await ctx.d.setChecked(modal('#isSafeForTraffic'), false, 'Verkehrssicherheit');
-      await ctx.d.select(modal('#developmentalStage'), ctx.data.developmentalStage);
-      await ctx.d.select(modal('#vitality'), ctx.data.vitality);
+      await ctx.d.waitFor('#performedAt', { label: 'Kontrollformular' });
+      await ctx.d.point('#performedAt');
+      await ctx.d.type('#newInspectionIntervall', ctx.data.inspectionInterval);
+      await ctx.d.select('#developmentalStage', ctx.data.developmentalStage);
+      await ctx.d.select('#vitality', ctx.data.vitality);
     },
   },
   {
     id: 'inspection-template',
     chapter: 'inspection',
     title: 'Folgekontrollen in Sekunden',
-    body: 'Beim nächsten Mal übernehmen Sie hier die Befunde der letzten Kontrolle und ändern nur, was neu ist. Und keine Sorge: Alles wird laufend als Entwurf gesichert, selbst wenn das Formular mal zugeht.',
-    target: modal(tour('inspection-template')),
+    body: 'Bei einer Folgekontrolle übernimmt BMS die Befunde der letzten Kontrolle dieses Baums automatisch, Sie ändern nur, was neu ist. Und keine Sorge: Alles wird laufend als Entwurf gesichert.',
+    target: tour('inspection-template'),
     run: async (ctx) => {
-      await ctx.d.point(modal(tour('inspection-template')));
+      await ctx.d.point(tour('inspection-template'));
     },
   },
   {
     id: 'inspection-crown',
     chapter: 'inspection',
     title: 'Schritt 2: Befunde in der Krone',
-    body: 'Befunde werden einfach angehakt und bei Bedarf kurz beschrieben. Das Abzeichen oben zählt mit, wie viele Befunde im Bereich markiert sind.',
+    body: 'Befunde werden einfach angehakt und bei Bedarf kurz beschrieben. Häufige Befunde stehen oben, über die Suche finden Sie jeden anderen. Die Kopfzeile zählt mit, wie viele Befunde markiert sind.',
     working: 'Befunde werden erfasst …',
-    target: modal(`${tour('inspection-section-crown')} [data-tour-part="header"]`),
+    target: `${tour('inspection-section-crown')} [data-tour-part="header"]`,
     run: async (ctx) => {
-      await ctx.d.tap(modal(tour('inspection-next')), 'Weiter');
-      await ctx.d.tap(modal('[aria-controls="crown-content"]'), 'Krone ausklappen');
-      await ctx.d.type(modal('#crownNotes'), ctx.data.crownNotes);
-      await ctx.d.setChecked(modal('#crown-deadwood'), true, 'Totholz');
+      await ctx.d.tap(tour('inspection-next'), 'Weiter');
+      await ctx.d.tap('[aria-controls="crown-content"]', 'Krone ausklappen');
+      await ctx.d.type('#crownNotes', ctx.data.crownNotes);
+      await ctx.d.setChecked('#crown-deadwood', true, 'Totholz');
       await ctx.d.type(
-        () => document.querySelector(modal('#crown-deadwood'))?.closest('.border')?.querySelector('textarea') ?? null,
+        () => document.querySelector('#crown-deadwood')?.closest('.border')?.querySelector('textarea') ?? null,
         ctx.data.deadwoodDescription,
       );
-      await ctx.d.setChecked(modal('#crown-dryBranches'), true, 'Trockenäste');
-      await ctx.d.reveal(document.querySelector(modal(`${tour('inspection-section-crown')} [data-tour-part="header"]`)) as Element);
+      await ctx.d.setChecked('#crown-dryBranches', true, 'Trockenäste');
+      await ctx.d.reveal(document.querySelector(`${tour('inspection-section-crown')} [data-tour-part="header"]`) as Element);
     },
   },
   {
@@ -357,37 +356,37 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Stamm und Stammfuß',
     body: 'Genauso am Stamm: Die alte Schnittwunde ist gut überwallt und wird nur dokumentiert. Stammfuß und Wurzelbereich funktionieren identisch.',
     working: 'Befund am Stamm wird erfasst …',
-    target: modal(tour('inspection-section-trunk')),
+    target: tour('inspection-section-trunk'),
     run: async (ctx) => {
-      await ctx.d.tap(modal('[aria-controls="crown-content"]'), 'Krone einklappen');
-      await ctx.d.tap(modal('[aria-controls="trunk-content"]'), 'Stamm ausklappen');
-      await ctx.d.setChecked(modal('#trunk-pruningWound'), true, 'Schnittwunde');
+      await ctx.d.tap('[aria-controls="crown-content"]', 'Krone einklappen');
+      await ctx.d.tap('[aria-controls="trunk-content"]', 'Stamm ausklappen');
+      await ctx.d.setChecked('#trunk-pruningWound', true, 'Schnittwunde');
       await ctx.d.type(
-        () => document.querySelector(modal('#trunk-pruningWound'))?.closest('.border')?.querySelector('textarea') ?? null,
+        () => document.querySelector('#trunk-pruningWound')?.closest('.border')?.querySelector('textarea') ?? null,
         ctx.data.trunkWoundDescription,
       );
-      await ctx.d.tap(modal('[aria-controls="trunk-content"]'), 'Stamm einklappen');
+      await ctx.d.tap('[aria-controls="trunk-content"]', 'Stamm einklappen');
     },
   },
   {
     id: 'inspection-measure',
     chapter: 'inspection',
     title: 'Schritt 3: Maßnahmen',
-    body: 'Ihre üblichen Maßnahmen legen Sie einmal an – danach genügt ein Haken. Die neue Maßnahme „{measure}“ ist bereits ausgewählt.',
+    body: 'Typische Maßnahmen wählen Sie per Tipp aus den Vorschlägen, eigene legen Sie einmal an. Die neue Maßnahme „{measure}“ ist ausgewählt, darunter legen Sie die Ausführungsfrist fest.',
     working: 'Maßnahme wird angelegt …',
     vars: (data) => ({ measure: data.measureName }),
-    target: modal(tour('inspection-measures')),
+    target: tour('inspection-measures'),
     run: async (ctx) => {
-      await ctx.d.tap(modal(tour('inspection-next')), 'Weiter');
-      await ctx.d.waitFor(modal(tour('inspection-measures')));
-      await ctx.d.waitUntil(() => !document.querySelector(modal('[data-tour-measures-loading="true"]')), {
+      await ctx.d.tap(tour('inspection-next'), 'Weiter');
+      await ctx.d.waitFor(tour('inspection-measures'));
+      await ctx.d.waitUntil(() => !document.querySelector('[data-tour-measures-loading="true"]'), {
         label: 'Maßnahmen geladen',
       });
-      await ctx.d.tap(modal(tour('measure-new')), 'Neue Maßnahme');
-      await ctx.d.type(modal('#newMeasureName'), ctx.data.measureName);
-      await ctx.d.type(modal('#newMeasureDescription'), ctx.data.measureDescription);
-      await ctx.d.tap(modal(tour('measure-save')), 'Maßnahme speichern');
-      const option = await ctx.d.waitFor(findByData(modal(tour('measure-option')), 'data-tour-name', ctx.data.measureName), {
+      await ctx.d.tap(tour('measure-new'), 'Neue Maßnahme');
+      await ctx.d.type('#newMeasureName', ctx.data.measureName);
+      await ctx.d.type('#newMeasureDescription', ctx.data.measureDescription);
+      await ctx.d.tap(tour('measure-save'), 'Maßnahme speichern');
+      const option = await ctx.d.waitFor(findByData(tour('measure-option'), 'data-tour-name', ctx.data.measureName), {
         label: 'neue Maßnahme',
       });
       const measureId = Number(option.getAttribute('data-tour-id'));
@@ -401,19 +400,30 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     },
   },
   {
+    id: 'inspection-safety',
+    chapter: 'inspection',
+    title: 'Verkehrssicher – ja oder nein?',
+    body: 'Diese Entscheidung treffen Sie bewusst am Ende, es gibt keine Vorauswahl. Wegen des Totholzes über dem Weg ist die Linde vorerst nicht verkehrssicher.',
+    working: 'Ergebnis wird eingetragen …',
+    target: tour('safety-unsafe'),
+    run: async (ctx) => {
+      await ctx.d.type('#description', ctx.data.inspectionDescription);
+      await ctx.d.tap(tour('safety-unsafe'), 'Nicht verkehrssicher');
+    },
+  },
+  {
     id: 'inspection-saved',
     chapter: 'inspection',
     title: 'Kontrolle gespeichert',
-    body: 'Die Kontrolle steht jetzt im Verlauf des Baums. Die nächste Kontrolle ist automatisch in {months} Monaten eingeplant – Sie werden auf „Heute“ rechtzeitig daran erinnert.',
+    body: 'Die nächste Kontrolle ist automatisch in {months} Monaten eingeplant. Von hier geht es direkt zum nächsten fälligen Baum der Grünfläche – ideal für eine Kontrollrunde.',
     working: 'Kontrolle wird gespeichert …',
     vars: (data) => ({ months: data.inspectionInterval }),
-    target: tour('inspection-card'),
+    target: tour('inspection-done'),
     run: async (ctx) => {
-      await ctx.d.type(modal('#description'), ctx.data.inspectionDescription);
-      await ctx.d.tap(modal(tour('inspection-submit')), 'Kontrolle speichern');
-      const card = await ctx.d.waitFor(tour('inspection-card'), { label: 'gespeicherte Kontrolle' });
-      ctx.record({ inspectionId: Number(card.getAttribute('data-tour-id')) });
-      await ctx.d.reveal(card);
+      await ctx.d.tap(tour('inspection-submit'), 'Kontrolle speichern');
+      const view = await ctx.d.waitFor(tour('inspection-view'), { label: 'gespeicherte Kontrolle' });
+      ctx.record({ inspectionId: Number(view.getAttribute('data-tour-id')) });
+      await ctx.d.reveal(document.querySelector(tour('inspection-done')) as Element);
     },
   },
   {
@@ -424,7 +434,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     working: 'Kontrolle wird geöffnet …',
     target: tour('inspection-pdf'),
     run: async (ctx) => {
-      await ctx.d.tap(tour('inspection-card'), 'Kontrolle öffnen');
+      await ctx.d.tap(tour('inspection-view'), 'Kontrolle ansehen');
       await ctx.d.point(tour('inspection-pdf'));
     },
   },
@@ -476,8 +486,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'due-list',
     chapter: 'report',
-    title: 'Was ist fällig?',
-    body: 'Unter „Kontrollen“ finden Sie alle fälligen Bäume, dringendste zuerst – filterbar nach Fälligkeit, Grünfläche oder per Suche. Unsere Linde ist erledigt und taucht erst wieder auf, wenn sie fällig wird.',
+    title: 'Alle Kontrollen im Verlauf',
+    body: 'Unter „Kontrollen“ steht jede erledigte Kontrolle, neueste zuerst – filterbar nach Zeitraum, Grünfläche oder Ergebnis. Was fällig ist, zeigen „Heute“ und die Baumliste.',
     working: 'Kontrollen werden geöffnet …',
     target: tour('inspection-filters'),
     run: async (ctx) => {

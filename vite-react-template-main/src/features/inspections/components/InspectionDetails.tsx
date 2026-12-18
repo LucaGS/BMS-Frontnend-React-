@@ -2,6 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { API_BASE_URL } from '@/shared/config/appConfig';
 import { mapInspectionFromApi, type Inspection } from '@/features/inspections';
+import { isInspectionEditableToday } from '@/entities/inspection';
+import { useTreesAndAreas } from '@/features/trees/hooks/useTreesAndAreas';
+import PageBackLink from '@/shared/components/PageBackLink';
+import AppModal from '@/shared/components/AppModal';
+import { ActionRow, ActionSheet } from '@/shared/components/ActionSheet';
+import { EllipsisIcon } from '@/shared/ui/icons';
+import { showToast } from '@/shared/lib/toast';
 import type { Tree } from '@/features/trees/types';
 import {
   CrownInspectionState,
@@ -33,28 +40,24 @@ const InspectionDetails: React.FC = () => {
   const navigate = useNavigate();
   const { state } = useLocation() as { state?: LocationState };
   const { inspectionId } = useParams<{ inspectionId?: string }>();
-  const initialInspection = state?.inspection
-    ? ({ ...state.inspection } as InspectionDetail)
-    : null;
-  const [inspection, setInspection] = useState<InspectionDetail | null>(initialInspection);
-  const [isLoading, setIsLoading] = useState(!initialInspection);
+  const [inspection, setInspection] = useState<InspectionDetail | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [showActions, setShowActions] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const { trees, greenAreas } = useTreesAndAreas();
 
-  const tree = state?.tree;
+  const tree = useMemo(
+    () => trees.find((entry) => entry.id === inspection?.treeId) ?? state?.tree ?? null,
+    [inspection?.treeId, state?.tree, trees],
+  );
+  const area = useMemo(() => greenAreas.find((entry) => entry.id === tree?.greenAreaId) ?? null, [greenAreas, tree]);
+  const canEdit = inspection ? isInspectionEditableToday(inspection) : false;
 
   useEffect(() => {
     if (!inspectionId) {
-      return;
-    }
-
-    const hasDetailedData = Boolean(
-      initialInspection?.crownInspection ||
-        initialInspection?.trunkInspection ||
-        initialInspection?.stemBaseInspection,
-    );
-
-    if (state?.inspection && hasDetailedData) {
       return;
     }
 
@@ -101,7 +104,28 @@ const InspectionDetails: React.FC = () => {
     return () => {
       isCancelled = true;
     };
-  }, [initialInspection?.crownInspection, initialInspection?.stemBaseInspection, initialInspection?.trunkInspection, inspectionId, state?.inspection]);
+  }, [inspectionId]);
+
+  const handleDelete = async () => {
+    if (!inspection) {
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      const response = await authFetch(`${API_BASE_URL}/api/Inspections/${inspection.id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        throw new Error('Delete failed');
+      }
+      showToast(t('Kontrolle gelöscht.'));
+      navigate(`/trees/${inspection.treeId}`, { replace: true, state: { tree, treeView: 'inspections' } });
+    } catch (deleteError) {
+      console.error('Error deleting inspection:', deleteError);
+      setShowDeleteConfirm(false);
+      setError(t('Kontrolle konnte nicht gelöscht werden. Kontrollen können nur am Tag ihrer Erstellung gelöscht werden.'));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   /** Titel im PDF-Bericht bleibt wie bisher: Entwicklungsstadium und Datum. */
   const pdfTitle = useMemo(() => {
@@ -244,73 +268,76 @@ const InspectionDetails: React.FC = () => {
     );
   }
 
+  const treeLabel = tree
+    ? t('Baum {number}', { number: tree.number ?? tree.id })
+    : inspection
+      ? t('Baum {number}', { number: inspection.treeId })
+      : t('Baum');
+
   return (
-    <section>
-      <div className="card shadow-sm border-0">
-        <div className="card-body p-4">
-          <button type="button" className="btn btn-link px-0 mb-2 d-md-none tree-detail__back" onClick={() => navigate(-1)}>
-            ‹ {t('Zurück')}
-          </button>
-          <nav aria-label={t('breadcrumb')} className="mb-3 d-none d-md-block">
+    <section className="app-page">
+          <nav aria-label={t('Brotkrumen')} className="mb-2 d-none d-md-block">
             <ol className="breadcrumb mb-0">
               <li className="breadcrumb-item">
-                <Link to="/">{t('Start')}</Link>
+                <Link to="/green-areas">{t('Grünflächen')}</Link>
               </li>
-              <li className="breadcrumb-item">
-                <Link to="/inspections">{t('Kontrollen')}</Link>
-              </li>
+              {area && (
+                <li className="breadcrumb-item">
+                  <Link to={`/green-areas/${area.id}/${encodeURIComponent(area.name)}`}>{area.name}</Link>
+                </li>
+              )}
               {inspection?.treeId ? (
                 <li className="breadcrumb-item">
-                  <Link to={`/trees/${inspection.treeId}`} state={{ tree }}>
-                    {t('Baum')}{' '}{tree?.number ?? inspection.treeId}
+                  <Link to={`/trees/${inspection.treeId}`} state={{ tree, treeView: 'inspections' }}>
+                    {treeLabel}
                   </Link>
                 </li>
               ) : null}
               <li className="breadcrumb-item active" aria-current="page">
-                {t('Kontrolle')}
+                {inspectionTitle}
               </li>
             </ol>
           </nav>
-          <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-            <div>
-              {tree && (
-                <div className="text-uppercase text-muted small fw-semibold mb-1">
-                  {t('Baum Nr. {number}', { number: tree.number ?? tree.id })}
-                  {tree.species ? ` · ${tree.species}` : ''}
-                </div>
-              )}
-              <h1 className="h4 mb-1">{inspectionTitle}</h1>
-              {inspection && (
-                <span className={`due-pill ${inspection.isSafeForTraffic ? 'due-pill--later' : 'due-pill--overdue'}`}>
-                  <span className="due-pill__dot" aria-hidden="true" />
-                  {inspection.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
-                </span>
-              )}
+          {inspection?.treeId ? (
+            <div className="d-md-none">
+              <PageBackLink to={`/trees/${inspection.treeId}`} state={{ tree, treeView: 'inspections' }} label={treeLabel} />
             </div>
-            <div className="d-flex flex-wrap align-items-center gap-2 inspection-detail__actions">
-              {inspection && (
-                <button
-                  type="button"
-                  className="btn btn-outline-primary btn-sm"
-                  data-tour="inspection-pdf"
-                  onClick={handleDownloadPdf}
-                  disabled={isExportingPdf}
-                >
-                  {isExportingPdf ? t('Erzeuge PDF...') : t('Kontrolle als PDF')}
-                </button>
-              )}
-              {inspection?.treeId && (
-                <Link
-                  to={`/trees/${inspection.treeId}`}
-                  className="btn btn-outline-secondary btn-sm"
-                  data-tour="inspection-to-tree"
-                  state={{ tree }}
-                >
-                  {t('Zum Baum')}
-                </Link>
-              )}
+          ) : null}
+          <header className="mb-3">
+            <div className="app-page__eyebrow">
+              {treeLabel}
+              {tree?.species ? ` · ${tree.species}` : ''}
             </div>
-          </div>
+            <h1 className="h3 mb-2">{inspectionTitle}</h1>
+            {inspection && (
+              <span className={`due-pill ${inspection.isSafeForTraffic ? 'due-pill--later' : 'due-pill--overdue'}`}>
+                <span className="due-pill__dot" aria-hidden="true" />
+                {inspection.isSafeForTraffic ? t('Verkehrssicher') : t('Nicht verkehrssicher')}
+              </span>
+            )}
+          </header>
+          {inspection && (
+            <div className="detail-actions mb-4">
+              <button
+                type="button"
+                className="btn btn-success btn-lg detail-actions__primary"
+                data-tour="inspection-pdf"
+                onClick={handleDownloadPdf}
+                disabled={isExportingPdf}
+              >
+                {isExportingPdf ? t('Erzeuge PDF...') : t('Als PDF herunterladen')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-lg detail-actions__more"
+                onClick={() => setShowActions(true)}
+                aria-label={t('Weitere Aktionen')}
+                title={t('Weitere Aktionen')}
+              >
+                <EllipsisIcon width={22} height={22} />
+              </button>
+            </div>
+          )}
 
           {inspection && (
             <>
@@ -321,9 +348,9 @@ const InspectionDetails: React.FC = () => {
                   { label: t('Entwicklungsstadium'), value: inspection.developmentalStage ? t(inspection.developmentalStage) : '–' },
                   { label: t('Vitalität'), value: inspection.vitality ? t(inspection.vitality) : '–' },
                   {
-                    label: t('Nächste Kontrolle in'),
+                    label: t('Kontrollintervall'),
                     value: inspection.newInspectionIntervall
-                      ? t('{count} Monaten', { count: inspection.newInspectionIntervall })
+                      ? t('{count} Monate', { count: inspection.newInspectionIntervall })
                       : '–',
                   },
                 ].map(({ label, value }) => (
@@ -334,12 +361,34 @@ const InspectionDetails: React.FC = () => {
                 ))}
               </dl>
 
+              <div className="inspection-section mb-3">
+                <h2 className="inspection-section__title">{t('Maßnahmen')}</h2>
+                {inspection.measures.length > 0 ? (
+                  <>
+                    <div className="d-flex flex-wrap gap-2">
+                      {inspection.measures.map((measure) => (
+                        <span key={measure.id} className="badge text-bg-light border">
+                          {measure.name}
+                        </span>
+                      ))}
+                    </div>
+                    {inspection.measureDeadline && (
+                      <p className="mb-0 mt-2">
+                        <span className="text-muted">{t('Ausführungsfrist')}:</span> {t(inspection.measureDeadline)}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-muted">{t('Keine Maßnahmen erforderlich.')}</span>
+                )}
+              </div>
+
               <div className="inspection-section mb-4">
-                <h2 className="inspection-section__title">{t('Beschreibung / Maßnahmen')}</h2>
+                <h2 className="inspection-section__title">{t('Bemerkung')}</h2>
                 {inspection.description?.trim() ? (
                   <p className="mb-0">{inspection.description}</p>
                 ) : (
-                  <span className="text-muted">{t('Keine Beschreibung erfasst.')}</span>
+                  <span className="text-muted">{t('Keine Bemerkung erfasst.')}</span>
                 )}
               </div>
 
@@ -362,7 +411,7 @@ const InspectionDetails: React.FC = () => {
                 </div>
                 <div className="col-12 col-lg-4">
                   {renderSection(
-                    'Stammfuss & Wurzelbereich',
+                    'Stammfuß & Wurzelbereich',
                     inspection.stemBaseInspection?.notes,
                     stemBaseCheckboxes,
                     inspection.stemBaseInspection,
@@ -377,8 +426,61 @@ const InspectionDetails: React.FC = () => {
               {error}
             </div>
           )}
-        </div>
-      </div>
+
+          {showActions && inspection && (
+            <ActionSheet
+              title={inspectionTitle}
+              subtitle={treeLabel}
+              icon="pdf"
+              onClose={() => setShowActions(false)}
+            >
+              <div className="action-group">
+                <ActionRow
+                  icon="edit"
+                  tone="gray"
+                  title={t('Kontrolle bearbeiten')}
+                  subtitle={canEdit ? t('Nur heute möglich') : t('Nur am Tag der Kontrolle möglich')}
+                  disabled={!canEdit}
+                  onClick={() => navigate(`/inspections/${inspection.id}/edit`)}
+                />
+                <ActionRow
+                  icon="tree"
+                  tone="green"
+                  title={t('Zum Baum')}
+                  dataTour="inspection-to-tree"
+                  onClick={() => navigate(`/trees/${inspection.treeId}`, { state: { tree, treeView: 'inspections' } })}
+                />
+              </div>
+              <div className="action-group">
+                <ActionRow
+                  icon="trash"
+                  tone="red"
+                  title={t('Kontrolle löschen')}
+                  subtitle={canEdit ? undefined : t('Nur am Tag der Kontrolle möglich')}
+                  danger
+                  disabled={!canEdit}
+                  onClick={() => {
+                    setShowActions(false);
+                    setShowDeleteConfirm(true);
+                  }}
+                />
+              </div>
+            </ActionSheet>
+          )}
+
+          {showDeleteConfirm && inspection && (
+            <AppModal title={t('Kontrolle löschen')} onClose={() => setShowDeleteConfirm(false)}>
+              <p className="mb-3">{t('Kontrolle vom {date} wirklich löschen? Das lässt sich nicht rückgängig machen.', { date: toDateLabel(inspection.performedAt) })}</p>
+              <div className="app-modal__actions">
+                <button type="button" className="btn btn-outline-secondary" onClick={() => setShowDeleteConfirm(false)} disabled={isDeleting}>
+                  {t('Abbrechen')}
+                </button>
+                <button type="button" className="btn btn-danger" onClick={() => void handleDelete()} disabled={isDeleting}>
+                  {isDeleting ? t('Wird gelöscht...') : t('Kontrolle löschen')}
+                </button>
+              </div>
+            </AppModal>
+          )}
     </section>
   );
 };

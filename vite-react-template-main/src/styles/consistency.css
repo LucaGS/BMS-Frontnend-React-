@@ -1,0 +1,424 @@
+/*
+ * Einheitliche Bausteine für alle Seiten (UI/UX-Review Dezember 2026).
+ *
+ * Regeln: grün = Hauptaktion, grau umrandet = Nebenaktion, rot = Löschen.
+ * Jede Detailseite hat oben einen Zurück-Link mit dem Namen der übergeordneten Seite,
+ * eine Hauptaktion und ein ⋯-Menü für alles Weitere. Hinweise erscheinen immer unten.
+ */
+
+/* ---------- Seitenrahmen ---------- */
+.app-page {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.app-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.app-page__eyebrow {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--app-label-2);
+  margin-bottom: 0.15rem;
+}
+
+.app-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding-left: 0;
+  padding-right: 0;
+  color: var(--app-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-back-link:hover,
+.app-back-link:focus-visible {
+  color: var(--app-accent-hover);
+  text-decoration: underline;
+}
+
+/* ---------- Eine Hauptaktion plus ⋯ ---------- */
+.detail-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.detail-actions__primary {
+  flex: 1 1 auto;
+}
+
+.detail-actions__more {
+  flex: none;
+  min-width: 52px;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .detail-actions__primary {
+    flex: 0 1 auto;
+    min-width: 260px;
+  }
+}
+
+.app-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 575.98px) {
+  .app-modal__actions {
+    flex-direction: column-reverse;
+  }
+
+  .app-modal__actions .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Gruppen ---------- */
+.app-group {
+  border-radius: var(--app-radius, 12px);
+  background: var(--app-surface, #fff);
+  box-shadow: var(--app-shadow);
+  padding: 0.85rem 1rem;
+}
+
+.app-group__header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--app-label-2);
+  margin-bottom: 0.5rem;
+}
+
+.fact-list dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Kontrollformular ---------- */
+.inspection-form__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  z-index: 30;
+  margin-top: 1rem;
+}
+
+.inspection-form__actions .btn {
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .inspection-form__actions {
+    bottom: calc(var(--mobile-nav-height, 0px) + env(safe-area-inset-bottom) + 0.4rem);
+  }
+}
+
+.finding-section {
+  border-radius: var(--app-radius, 12px);
+  background: var(--app-surface, #fff);
+  box-shadow: var(--app-shadow);
+  overflow: hidden;
+}
+
+.finding-section__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.75rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--app-label);
+  text-align: left;
+}
+
+.finding-section__header:focus-visible {
+  outline: 3px solid var(--app-accent-tint);
+  outline-offset: -3px;
+}
+
+.finding-section__title {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.finding-section__count {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--app-label-2);
+}
+
+.finding-section__count--active {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--app-warning-tint);
+  color: var(--app-warning);
+  font-weight: 600;
+}
+
+.finding-section__chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--app-label-2);
+  transition: transform 0.15s ease;
+}
+
+.finding-section--open .finding-section__chevron {
+  transform: rotate(90deg);
+}
+
+.finding-section__body {
+  padding: 0 1rem 1rem;
+  border-top: 0.5px solid var(--app-separator);
+  padding-top: 0.85rem;
+}
+
+.finding-section__group-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--app-label-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.4rem;
+}
+
+.finding-option {
+  background: var(--app-surface);
+  border-color: var(--app-separator) !important;
+}
+
+.finding-option .form-check {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.finding-option--checked {
+  border-color: var(--app-warning) !important;
+  background: var(--app-warning-tint);
+}
+
+.measure-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--app-separator);
+  border-radius: var(--app-radius-sm, 8px);
+  background: var(--app-surface);
+}
+
+.measure-option + .measure-option {
+  margin-top: 0.5rem;
+}
+
+.measure-option .form-check {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.measure-option--checked {
+  border-color: var(--app-accent);
+  background: var(--app-accent-tint);
+}
+
+.measure-option--editing {
+  display: block;
+}
+
+.measure-option__edit {
+  flex: none;
+}
+
+.safety-choice {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.safety-choice__options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.safety-choice__option {
+  min-height: 56px;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--app-separator);
+  border-radius: var(--app-radius, 12px);
+  background: var(--app-surface);
+  color: var(--app-label);
+  font-weight: 600;
+}
+
+.safety-choice__option--safe.is-selected {
+  border-color: var(--app-accent);
+  background: var(--app-accent-tint);
+  color: var(--app-accent);
+}
+
+.safety-choice__option--unsafe.is-selected {
+  border-color: var(--app-danger);
+  background: var(--app-danger-tint);
+  color: var(--app-danger);
+}
+
+.inspection-done {
+  max-width: 640px;
+  text-align: center;
+}
+
+.inspection-done .app-group {
+  text-align: left;
+}
+
+.inspection-done__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 1rem auto 0.75rem;
+  border-radius: 50%;
+  background: var(--app-accent-tint);
+  color: var(--app-accent);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+/* ---------- Liste und Karte nebeneinander (Desktop) ---------- */
+@media (min-width: 992px) {
+  .area-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .area-split__map {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+
+/* ---------- Hinweise immer unten ---------- */
+.app-toast {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 0.25rem);
+  transform: translateX(-50%);
+}
+
+.app-toast__content {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-toast__message {
+  flex: 1 1 auto;
+}
+
+.app-toast__action {
+  flex: none;
+  font-weight: 700;
+  color: var(--app-accent);
+  text-decoration: none;
+}
+
+.app-toast__action:hover,
+.app-toast__action:focus-visible {
+  text-decoration: underline;
+}
+
+@media (max-width: 767.98px) {
+  .app-shell--with-mobile-nav .app-toast {
+    bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom) + 0.75rem);
+  }
+}
+
+/* Cookie-Hinweis darf keine Knöpfe verdecken */
+body.has-cookie-banner .app-main {
+  padding-bottom: 9rem !important;
+}
+
+/* ---------- Hilfe: auf dem Handy oben in der Kopfzeile statt schwebend ---------- */
+.app-header-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  margin-right: 0.25rem;
+  border-radius: 999px;
+  color: var(--app-accent);
+  font-weight: 700;
+}
+
+.app-header-help__label {
+  font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+  .help-fab {
+    display: none !important;
+  }
+}
+
+/* ---------- Dashboard: erste Aktion volle Breite ---------- */
+.dashboard-actions > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* Grünfläche am Handy: „Baum anlegen“ und ⋯ in einer Zeile, Liste/Karte darunter über die volle Breite */
+@media (max-width: 991.98px) {
+  .quick-actions.area-actions {
+    flex-wrap: wrap !important;
+  }
+
+  .quick-actions.area-actions .btn.area-actions__add {
+    flex: 1 1 auto;
+    order: 0;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .area-actions .detail-actions__more {
+    order: 1;
+    margin-left: 0 !important;
+  }
+
+  .quick-actions.area-actions .view-toggle {
+    order: 2;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}

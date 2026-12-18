@@ -108,22 +108,17 @@ const prepareStep = (requires: Requirement): TutorialStep => ({
   },
 });
 
-/** Fällige Kontrollen: Der Beispielbaum ist noch nie kontrolliert und steht deshalb in der Liste. */
+/** Fällige Kontrollen: Der Beispielbaum ist noch nie kontrolliert und steht deshalb unter „Jetzt fällig“. */
 const dueStep: TutorialStep = {
   id: 'due-help',
   chapter: 'report',
   title: 'Was ist fällig?',
-  body: 'Unter „Kontrollen“ stehen alle fälligen Bäume, dringendste zuerst. Filtern Sie nach Fälligkeit oder Grünfläche oder suchen Sie direkt. Unsere Beispiel-Linde wurde noch nie kontrolliert und ist deshalb fällig.',
-  working: 'Kontrollen werden geöffnet …',
-  target: tour('inspection-filters'),
+  body: 'Unter „Bäume“ zeigt der Filter „Jetzt fällig“ alle überfälligen und noch nie kontrollierten Bäume, dringendste zuerst. Mit „In meiner Nähe“ sortieren Sie nach Entfernung. Unsere Beispiel-Linde wurde noch nie kontrolliert und ist deshalb fällig.',
+  working: 'Fällige Bäume werden geöffnet …',
+  target: tour('tree-filters'),
   run: async (ctx) => {
-    const link = document.querySelector<HTMLElement>(`${tour('nav')} a[href="/inspections"]`);
-    if (link && link.getBoundingClientRect().width > 0) {
-      await ctx.d.tap(() => link, 'Kontrollen');
-    } else {
-      ctx.navigate('/inspections');
-    }
-    await ctx.d.waitFor(tour('inspection-filters'), { label: 'Kontrollen' });
+    ctx.navigate('/trees?filter=now');
+    await ctx.d.waitFor(tour('tree-filters'), { label: 'Bäume' });
   },
 };
 

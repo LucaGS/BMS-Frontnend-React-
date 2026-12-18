@@ -6,7 +6,7 @@ import { AreaIcon, ChecklistIcon, GearIcon, HomeIcon, TreeIcon } from '@/shared/
 const navItems = [
   { to: '/', label: 'Start', end: true, Icon: HomeIcon },
   { to: '/trees', label: 'Bäume', Icon: TreeIcon },
-  { to: '/green-areas', label: 'Flächen', Icon: AreaIcon },
+  { to: '/green-areas', label: 'Grünflächen', Icon: AreaIcon },
   { to: '/inspections', label: 'Kontrollen', Icon: ChecklistIcon },
   { to: '/settings', label: 'Einstellungen', Icon: GearIcon },
 ];

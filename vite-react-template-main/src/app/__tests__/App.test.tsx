@@ -15,9 +15,11 @@ describe('App', () => {
     render(<App />);
 
     expect(screen.getByRole('link', { name: /bms/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /zum login/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /kostenlos registrieren/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^anmelden$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /datenschutz|datenschutzerklärung/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/nicht eingeloggt/i).length).toBeGreaterThan(0);
+    // Ausgeloggt auf der Startseite ist normal: kein Warnhinweis.
+    expect(screen.queryByText(/nicht eingeloggt/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /baum- und grünflächenverwaltung/i })).toBeInTheDocument();
     expect(screen.getByText(/bms/i, { selector: 'small' })).toBeInTheDocument();
   });
@@ -39,7 +41,7 @@ describe('App', () => {
     window.history.pushState({}, '', '/green-areas');
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /anmelden/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^grünflächen$/i })).not.toBeInTheDocument();
   });
 
@@ -55,7 +57,7 @@ describe('App', () => {
     window.history.pushState({}, '', '/');
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: /logout/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /abmelden/i })).toBeInTheDocument();
     const [requestUrl, requestInit] = fetchMock.mock.calls[0] ?? [];
     expect(String(requestUrl)).toContain('/api/GreenAreas/GetAll');
     expect(requestInit).toBeTruthy();

@@ -1,8 +1,10 @@
 import type { NavigateFunction } from 'react-router-dom';
 import type { Tree } from '@/features/trees/types';
 
-/** Öffnet das Baumdetail; mit startInspection direkt das Kontrollformular. */
+export const inspectionPathFor = (treeId: number) => `/trees/${treeId}/inspection`;
+
+/** Öffnet das Baumdetail; mit startInspection direkt die Kontrollseite. */
 export const openTree = (navigate: NavigateFunction, tree: Tree, startInspection = false) =>
-  navigate(`/trees/${tree.id}`, {
-    state: startInspection ? { tree, openInspectionForm: true, treeView: 'inspections' } : { tree },
-  });
+  startInspection
+    ? navigate(inspectionPathFor(tree.id), { state: { tree } })
+    : navigate(`/trees/${tree.id}`, { state: { tree } });

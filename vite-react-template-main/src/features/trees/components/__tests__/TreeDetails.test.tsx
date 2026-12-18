@@ -1,17 +1,15 @@
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderWithRouter, screen, waitFor } from '@/test/test-utils';
+import { renderWithRouter, screen } from '@/test/test-utils';
 import type { Tree } from '@/features/trees/types';
 
-const inspectionFormSpy = vi.fn();
 const imageUploaderSpy = vi.fn();
+const navigateMock = vi.fn();
 
-vi.mock('@/features/inspections/forms/InspectionForm', () => ({
-  default: (props: any) => {
-    inspectionFormSpy(props);
-    return <div data-testid="inspection-form-mock">InspectionForm</div>;
-  },
-}));
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>();
+  return { ...actual, useNavigate: () => navigateMock };
+});
 
 vi.mock('@/features/trees/components/TreeImageUploader', () => ({
   default: (props: any) => {
@@ -54,7 +52,7 @@ const mockApi = (inspectionsResponse: () => Response) =>
 describe('TreeDetails', () => {
   beforeEach(() => {
     fetchMock.mockReset();
-    inspectionFormSpy.mockReset();
+    navigateMock.mockReset();
   });
 
   it('renders placeholder when no tree is selected', () => {
@@ -98,8 +96,10 @@ describe('TreeDetails', () => {
     expect(screen.getByRole('tab', { name: /kontrollen \(2\)/i })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: /kontrollen/i }));
-    expect(screen.getByText(/intervall: 24 monate/i)).toBeInTheDocument();
-    expect(screen.getByText(/rückschnitt empfohlen/i)).toBeInTheDocument();
+    const rows = screen.getAllByRole('link', { name: /\d{2}\.\d{2}\.\d{4}/ });
+    expect(rows[0]).toHaveTextContent('01.02.2024');
+    expect(rows[0]).toHaveTextContent(/entwicklungsstadium: altbaum/i);
+    expect(rows[0]).toHaveAttribute('href', '/inspections/2');
 
     await userEvent.click(screen.getByRole('tab', { name: /bilder/i }));
     expect(imageUploaderSpy).toHaveBeenCalledWith(expect.objectContaining({ treeId: tree.id }));
@@ -113,20 +113,37 @@ describe('TreeDetails', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/kontrollen konnten nicht geladen werden/i);
   });
 
-  it('opens the inspection form from the primary action and updates the due date after saving', async () => {
+  it('opens the inspection page from the primary action', async () => {
     mockApi(() => jsonResponse([]));
 
     renderWithRouter(<TreeDetails tree={tree} />);
 
-    expect(screen.queryByTestId('inspection-form-mock')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^kontrolle starten$/i }));
-    expect(await screen.findByTestId('inspection-form-mock')).toBeInTheDocument();
+    expect(navigateMock).toHaveBeenCalledWith('/trees/1/inspection', expect.objectContaining({ state: { tree } }));
+  });
 
-    const { onInspectionCreated } = inspectionFormSpy.mock.calls[inspectionFormSpy.mock.calls.length - 1][0];
-    act(() => onInspectionCreated({ performedAt: '2024-05-01T12:00', newInspectionIntervall: 12 }));
+  it('deletes the tree after confirmation', async () => {
+    const onClose = vi.fn();
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'DELETE') {
+        return new Response(null, { status: 204 });
+      }
+      if (url.includes('/api/GreenAreas/GetAll')) {
+        return jsonResponse([{ id: 7, name: 'Stadtpark', latitude: 0, longitude: 0 }]);
+      }
+      return jsonResponse([]);
+    });
 
-    await waitFor(() => expect(screen.queryByTestId('inspection-form-mock')).not.toBeInTheDocument());
-    expect(screen.getByText(/kontrolle gespeichert/i)).toBeInTheDocument();
-    expect(screen.getByText(/fällig in 36[45] tagen/i)).toBeInTheDocument();
+    renderWithRouter(<TreeDetails tree={tree} onClose={onClose} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /weitere aktionen/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /baum löschen/i }));
+    const confirm = await screen.findAllByRole('button', { name: /^baum löschen$/i });
+    await userEvent.click(confirm[confirm.length - 1]);
+
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/Trees/1'), expect.objectContaining({ method: 'DELETE' })),
+    );
   });
 });

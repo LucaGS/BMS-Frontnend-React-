@@ -44,8 +44,18 @@ export interface ApiInspection {
   developmentalStage: string;
   vitality: string | number | null;
   description: string;
+  measureDeadline?: string | null;
   arboriculturalMeasureIds?: number[];
+  arboriculturalMeasures?: Array<{ id: number; measureName?: string; description?: string | null }>;
 }
+
+/** Ausführungsfristen für Maßnahmen. Gespeichert wird der deutsche Text, angezeigt wird übersetzt. */
+export const MEASURE_DEADLINE_OPTIONS = [
+  'Sofort',
+  'Innerhalb von 4 Wochen',
+  'Innerhalb von 3 Monaten',
+  'Bis zur nächsten Kontrolle',
+] as const;
 
 export interface Inspection {
   id: number;
@@ -58,4 +68,20 @@ export interface Inspection {
   vitality: VitalityOption;
   description: string;
   arboriculturalMeasureIds?: number[];
+  measureDeadline: string;
+  /** Namen der Maßnahmen, soweit die API sie mitliefert. */
+  measures: Array<{ id: number; name: string }>;
 }
+
+/** Kontrollen sind Protokolle: ändern oder löschen nur am Tag der Erstellung (Ortszeit). */
+export const isInspectionEditableToday = (inspection: Pick<Inspection, 'performedAt'>, now: Date = new Date()) => {
+  const performed = new Date(inspection.performedAt);
+  if (Number.isNaN(performed.getTime())) {
+    return false;
+  }
+  return (
+    performed.getFullYear() === now.getFullYear() &&
+    performed.getMonth() === now.getMonth() &&
+    performed.getDate() === now.getDate()
+  );
+};

@@ -1,40 +1,62 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import type { Tree } from '@/features/trees/types';
 import { useTreesAndAreas } from '@/features/trees/hooks/useTreesAndAreas';
 import { compareByNumber, compareByUrgency, getDueCategory, type DueCategory } from '@/features/trees/utils/dueTrees';
 import DueTreeList from './DueTreeList';
-import { openTree } from '@/features/trees/utils/treeNavigation';
 import AddTreeDialog from './AddTreeDialog';
 import AppBottomSheet from '@/shared/components/AppBottomSheet';
 import { translate as t } from '@/shared/i18n';
+import { useInspections } from '@/features/inspections/hooks/useInspections';
+import { getCurrentPosition, distanceMeters, hasLocation } from '@/shared/lib/geo';
+import { showToast } from '@/shared/lib/toast';
+import { inspectionPathFor } from '@/features/trees/utils/treeNavigation';
 
-type DueFilter = 'all' | 'overdue' | 'soon' | 'never';
-type SortMode = 'urgency' | 'number';
+/** "now" = überfällig oder noch nie kontrolliert (dieselbe Zahl wie "Jetzt fällig" auf der Startseite). */
+type DueFilter = 'all' | 'now' | 'soon' | 'never';
+type SortMode = 'urgency' | 'number' | 'distance';
 
 type SavedFilterProfile = {
   id: string;
   name: string;
   searchTerm: string;
   selectedGreenAreaId: string;
+  dueFilter?: DueFilter;
 };
+
+const isDueFilter = (value: string | null): value is DueFilter =>
+  value === 'all' || value === 'now' || value === 'soon' || value === 'never';
 
 const FILTER_STORAGE_KEY = 'bms-tree-filter-profiles';
 
 const dueFilterMatches: Record<DueFilter, (category: DueCategory) => boolean> = {
   all: () => true,
-  overdue: (category) => category === 'overdue',
+  now: (category) => category === 'overdue' || category === 'never',
   soon: (category) => category === 'soon',
   never: (category) => category === 'never',
 };
 
 const TreeList: React.FC = () => {
   const { trees, greenAreas, isLoading, error, reload } = useTreesAndAreas();
-  const [searchParams] = useSearchParams();
-  const [selectedGreenAreaId, setSelectedGreenAreaId] = useState<string>('all');
+  const { lastByTree } = useInspections();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedGreenAreaId, setSelectedGreenAreaId] = useState<string>(() => searchParams.get('area') ?? 'all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [dueFilter, setDueFilter] = useState<DueFilter>('all');
-  const [sortMode, setSortMode] = useState<SortMode>('urgency');
+  const filterParam = searchParams.get('filter');
+  const dueFilter: DueFilter = isDueFilter(filterParam) ? filterParam : 'all';
+  const setDueFilter = (next: DueFilter) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'all') {
+      params.delete('filter');
+    } else {
+      params.set('filter', next);
+    }
+    setSearchParams(params, { replace: true });
+  };
+  const [sortMode, setSortMode] = useState<SortMode>(() => (searchParams.get('sort') === 'distance' ? 'distance' : 'urgency'));
+  const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [showProfileSheet, setShowProfileSheet] = useState(false);
   const [showAddTree, setShowAddTree] = useState(() => searchParams.get('add') === '1');
   const [savedProfiles, setSavedProfiles] = useState<SavedFilterProfile[]>(() => {
@@ -46,7 +68,6 @@ const TreeList: React.FC = () => {
     }
   });
   const [profileName, setProfileName] = useState('');
-  const navigate = useNavigate();
 
   useEffect(() => {
     try {
@@ -55,6 +76,34 @@ const TreeList: React.FC = () => {
       console.error('Error storing filter profiles:', storageError);
     }
   }, [savedProfiles]);
+
+  useEffect(() => {
+    if (sortMode !== 'distance' || position || locating) {
+      return;
+    }
+    setLocating(true);
+    setLocationError(null);
+    getCurrentPosition()
+      .then((current) => setPosition(current))
+      .catch(() => {
+        setLocationError(t('Standort nicht verfügbar. Bitte Standortfreigabe prüfen.'));
+        setSortMode('urgency');
+      })
+      .finally(() => setLocating(false));
+  }, [locating, position, sortMode]);
+
+  const distances = useMemo(() => {
+    if (!position) {
+      return undefined;
+    }
+    const result: Record<number, number> = {};
+    trees.forEach((tree) => {
+      if (hasLocation(tree.latitude, tree.longitude)) {
+        result[tree.id] = distanceMeters(position.latitude, position.longitude, tree.latitude!, tree.longitude!);
+      }
+    });
+    return result;
+  }, [position, trees]);
 
   const resetFilters = () => {
     setSearchTerm('');
@@ -65,6 +114,7 @@ const TreeList: React.FC = () => {
   const applyProfile = (profile: SavedFilterProfile) => {
     setSearchTerm(profile.searchTerm);
     setSelectedGreenAreaId(profile.selectedGreenAreaId);
+    setDueFilter(profile.dueFilter ?? 'all');
     setShowProfileSheet(false);
   };
 
@@ -78,6 +128,7 @@ const TreeList: React.FC = () => {
       name: trimmedName,
       searchTerm,
       selectedGreenAreaId,
+      dueFilter,
     };
     setSavedProfiles((prev) => [nextProfile, ...prev].slice(0, 8));
     setProfileName('');
@@ -96,12 +147,14 @@ const TreeList: React.FC = () => {
   }, [searchTerm, selectedGreenAreaId, trees]);
 
   const dueCounts = useMemo(() => {
-    const counts: Record<DueFilter, number> = { all: areaAndSearchFiltered.length, overdue: 0, soon: 0, never: 0 };
+    const counts: Record<DueFilter, number> = { all: areaAndSearchFiltered.length, now: 0, soon: 0, never: 0 };
     areaAndSearchFiltered.forEach((tree) => {
       const category = getDueCategory(tree);
-      if (category !== 'later') {
-        counts[category] += 1;
-      }
+      (Object.keys(dueFilterMatches) as DueFilter[]).forEach((filter) => {
+        if (filter !== 'all' && dueFilterMatches[filter](category)) {
+          counts[filter] += 1;
+        }
+      });
     });
     return counts;
   }, [areaAndSearchFiltered]);
@@ -110,8 +163,13 @@ const TreeList: React.FC = () => {
     () =>
       areaAndSearchFiltered
         .filter((tree) => dueFilterMatches[dueFilter](getDueCategory(tree)))
-        .sort(sortMode === 'urgency' ? compareByUrgency : compareByNumber),
-    [areaAndSearchFiltered, dueFilter, sortMode],
+        .sort((a, b) => {
+          if (sortMode === 'distance' && distances) {
+            return (distances[a.id] ?? Number.POSITIVE_INFINITY) - (distances[b.id] ?? Number.POSITIVE_INFINITY);
+          }
+          return sortMode === 'number' ? compareByNumber(a, b) : compareByUrgency(a, b);
+        }),
+    [areaAndSearchFiltered, distances, dueFilter, sortMode],
   );
 
   const hasActiveFilter = searchTerm.length > 0 || selectedGreenAreaId !== 'all' || dueFilter !== 'all';
@@ -119,15 +177,16 @@ const TreeList: React.FC = () => {
   const handleTreeCreated = (tree?: Tree) => {
     setShowAddTree(false);
     reload();
-    if (tree) {
-      openTree(navigate, tree);
-    }
+    showToast(
+      tree ? t('Baum {number} angelegt.', { number: tree.number ?? tree.id }) : t('Baum angelegt.'),
+      tree ? { action: { label: t('Kontrolle starten'), to: inspectionPathFor(tree.id) } } : {},
+    );
   };
 
   const chips: Array<{ value: DueFilter; label: string }> = [
     { value: 'all', label: t('Alle') },
-    { value: 'overdue', label: t('Überfällig') },
-    { value: 'soon', label: t('Bald fällig') },
+    { value: 'now', label: t('Jetzt fällig') },
+    { value: 'soon', label: t('In 30 Tagen fällig') },
     { value: 'never', label: t('Nie kontrolliert') },
   ];
 
@@ -162,16 +221,22 @@ const TreeList: React.FC = () => {
         </div>
       );
     }
-    return <DueTreeList trees={filteredTrees} greenAreas={greenAreas} />;
+    return (
+      <DueTreeList
+        trees={filteredTrees}
+        greenAreas={greenAreas}
+        hideArea={selectedGreenAreaId !== 'all'}
+        lastInspections={lastByTree}
+        distances={sortMode === 'distance' ? distances : undefined}
+      />
+    );
   };
 
   return (
-    <section>
-      <div className="card shadow-sm border-0">
-        <div className="card-body p-4">
-          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <section className="app-page">
+          <div className="app-page__header">
             <div>
-              <h1 className="h4 mb-1">{t('Bäume')}</h1>
+              <h1 className="h3 mb-1">{t('Bäume')}</h1>
               <p className="text-muted small mb-0">
                 {hasActiveFilter
                   ? t('{shown} von {total} Bäumen', { shown: filteredTrees.length, total: trees.length })
@@ -181,7 +246,7 @@ const TreeList: React.FC = () => {
               </p>
             </div>
             <button type="button" className="btn btn-success d-none d-md-inline-block" onClick={() => setShowAddTree(true)}>
-              {t('+ Baum hinzufügen')}
+              {t('Baum anlegen')}
             </button>
           </div>
 
@@ -220,17 +285,19 @@ const TreeList: React.FC = () => {
               >
                 <option value="urgency">{t('Nach Fälligkeit')}</option>
                 <option value="number">{t('Nach Nummer')}</option>
+                <option value="distance">{locating ? t('Standort wird ermittelt...') : t('In meiner Nähe')}</option>
               </select>
             </div>
           </div>
+          {locationError && <div className="text-danger small mb-2">{locationError}</div>}
 
-          <div className="filter-chips mb-3" role="group" aria-label={t('Nach Fälligkeit filtern')}>
+          <div className="filter-chips mb-3" role="group" data-tour="tree-filters" aria-label={t('Nach Fälligkeit filtern')}>
             {chips.map((chip) => (
               <button
                 key={chip.value}
                 type="button"
                 className={`filter-chip${dueFilter === chip.value ? ' filter-chip--active' : ''}${
-                  chip.value === 'overdue' && dueCounts.overdue > 0 ? ' filter-chip--alert' : ''
+                  chip.value === 'now' && dueCounts.now > 0 ? ' filter-chip--alert' : ''
                 }`}
                 aria-pressed={dueFilter === chip.value}
                 onClick={() => setDueFilter(chip.value)}
@@ -245,12 +312,10 @@ const TreeList: React.FC = () => {
           </div>
 
           {renderContent()}
-        </div>
-      </div>
 
       <div className="d-md-none app-sticky-primary-bar">
         <button type="button" className="btn btn-success w-100" onClick={() => setShowAddTree(true)}>
-          {t('+ Baum hinzufügen')}
+          {t('Baum anlegen')}
         </button>
       </div>
 
@@ -267,7 +332,7 @@ const TreeList: React.FC = () => {
         <AppBottomSheet title={t('Gespeicherte Filter')} onClose={() => setShowProfileSheet(false)}>
           <div className="d-grid gap-3">
             <div className="border rounded-3 p-3 bg-light">
-              <div className="fw-semibold mb-2">{t('Aktuelle Suche und Grünfläche speichern')}</div>
+              <div className="fw-semibold mb-2">{t('Aktuelle Suche, Grünfläche und Fälligkeit speichern')}</div>
               <div className="d-flex gap-2">
                 <input
                   type="text"
@@ -278,7 +343,7 @@ const TreeList: React.FC = () => {
                 />
                 <button
                   type="button"
-                  className="btn btn-outline-primary"
+                  className="btn btn-success"
                   onClick={saveCurrentProfile}
                   disabled={profileName.trim().length === 0}
                 >
@@ -293,7 +358,7 @@ const TreeList: React.FC = () => {
                   <div key={profile.id} className="d-flex align-items-center gap-2 border rounded-3 p-2">
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline-primary flex-grow-1 text-start"
+                      className="btn btn-sm btn-outline-secondary flex-grow-1 text-start"
                       onClick={() => applyProfile(profile)}
                     >
                       {profile.name}

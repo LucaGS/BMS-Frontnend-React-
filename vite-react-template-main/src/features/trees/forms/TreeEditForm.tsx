@@ -370,7 +370,7 @@ const TreeEditForm: React.FC<TreeEditFormProps> = ({ tree, defaultCenter, onUpda
             <button type="button" className="btn btn-outline-secondary" onClick={() => onUpdated?.(tree)} disabled={isSubmitting}>
               {t('Abbrechen')}
             </button>
-            <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+            <button type="submit" className="btn btn-success" disabled={isSubmitting}>
               {isSubmitting ? t('Wird gespeichert...') : t('Baum aktualisieren')}
             </button>
           </div>

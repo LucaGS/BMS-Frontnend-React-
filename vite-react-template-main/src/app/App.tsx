@@ -18,11 +18,27 @@ import { useSettings } from '@/shared/settings/useSettings';
 import TutorialHost from '@/features/tutorial/components/TutorialHost';
 import HelpWidget from '@/features/help/components/HelpWidget';
 import { useTutorialDataVersion } from '@/features/tutorial/useTutorial';
+import ToastHost from '@/shared/components/ToastHost';
+
+/** Alte Links ("Kontrollen" war früher die Fälligkeitsliste) landen bei den fälligen Bäumen. */
+const InspectionsRoute: React.FC = () => {
+  const location = useLocation();
+  const filter = new URLSearchParams(location.search).get('filter');
+  if (filter === 'due' || filter === 'overdue') {
+    return <Navigate to="/trees?filter=now" replace />;
+  }
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <InspectionListPage />
+    </Suspense>
+  );
+};
 
 const TreeList = React.lazy(() => import('@/features/trees/components/TreeList'));
 const TreeDetails = React.lazy(() => import('@/features/trees/components/TreeDetails'));
 const InspectionDetails = React.lazy(() => import('@/features/inspections/components/InspectionDetails'));
 const InspectionListPage = React.lazy(() => import('@/features/inspections/pages/InspectionListPage'));
+const InspectionFormPage = React.lazy(() => import('@/features/inspections/pages/InspectionFormPage'));
 const GreenAreaList = React.lazy(() => import('@/features/green-areas/components/GreenAreaList'));
 const DashboardPage = React.lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const GreenAreaDetails = React.lazy(() => import('@/features/green-areas/components/GreenAreaDetails'));
@@ -31,7 +47,6 @@ const PublicSharePage = React.lazy(() => import('@/features/share-links/pages/Pu
 type LocationState = {
   tree?: Tree;
   treeView?: 'overview' | 'inspections' | 'images';
-  openInspectionForm?: boolean;
 };
 
 type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
@@ -79,7 +94,6 @@ const RoutedTreeDetails: React.FC = () => {
   const { treeId } = useParams<{ treeId?: string }>();
   const locationTree = state?.tree;
   const initialTreeView = state?.treeView ?? 'overview';
-  const autoOpenInspectionForm = Boolean(state?.openInspectionForm);
   const [resolvedTree, setResolvedTree] = useState<Tree | null>(locationTree ?? null);
   const [isLoading, setIsLoading] = useState(!locationTree && Boolean(treeId));
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +177,6 @@ const RoutedTreeDetails: React.FC = () => {
           tree={resolvedTree}
           onBack={() => navigate(-1)}
           initialView={initialTreeView}
-          autoOpenInspectionForm={autoOpenInspectionForm}
         />
       </Suspense>
     </>
@@ -244,7 +257,13 @@ const AppShell: React.FC = () => {
     setAuthMessage('Sie wurden abgemeldet.');
   }, []);
 
-  const showUnauthenticatedBanner = authStatus === 'unauthenticated' && location.pathname !== '/login' && location.pathname !== '/signup';
+  // Erstbesucher nicht mit einer Warnung begrüßen: Hinweis nur, wenn eine Sitzung abgelaufen ist oder beendet wurde.
+  const showUnauthenticatedBanner =
+    authStatus === 'unauthenticated' &&
+    authMessage !== null &&
+    authMessage !== 'Sie sind aktuell nicht eingeloggt.' &&
+    location.pathname !== '/login' &&
+    location.pathname !== '/signup';
   const showCheckingBanner = authStatus === 'checking';
   const showMobileBottomNav =
     authStatus === 'authenticated' && location.pathname !== '/login' && location.pathname !== '/signup';
@@ -259,7 +278,7 @@ const AppShell: React.FC = () => {
               <span>{authMessage ? t(authMessage) : null}</span>
               {showUnauthenticatedBanner && (
                 <Link to="/login" className="btn btn-sm btn-outline-secondary align-self-start align-self-md-center">
-                  {t('Zum Login')}
+                  {t('Zur Anmeldung')}
                 </Link>
               )}
             </div>
@@ -308,11 +327,29 @@ const AppShell: React.FC = () => {
               }
             />
             <Route
-              path="/inspections"
+              path="/trees/:treeId/inspection"
               element={
                 <ProtectedRoute authStatus={authStatus}>
                   <Suspense fallback={<RouteFallback />}>
-                    <InspectionListPage />
+                    <InspectionFormPage />
+                  </Suspense>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/inspections"
+              element={
+                <ProtectedRoute authStatus={authStatus}>
+                  <InspectionsRoute />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/inspections/:inspectionId/edit"
+              element={
+                <ProtectedRoute authStatus={authStatus}>
+                  <Suspense fallback={<RouteFallback />}>
+                    <InspectionFormPage />
                   </Suspense>
                 </ProtectedRoute>
               }
@@ -364,6 +401,7 @@ const AppShell: React.FC = () => {
         </div>
       </footer>
       {showMobileBottomNav && <MobileBottomNav />}
+      <ToastHost />
       <CookieBanner />
       <TutorialHost isAuthenticated={authStatus === 'authenticated'} />
       {showMobileBottomNav && <HelpWidget />}

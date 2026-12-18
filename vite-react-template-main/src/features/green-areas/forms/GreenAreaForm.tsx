@@ -5,6 +5,7 @@ import TreeLocationPicker from '@/features/trees/components/TreeLocationPicker';
 import { DEFAULT_MAP_CENTER } from '@/shared/maps/leafletUtils';
 import { authFetch } from '@/shared/lib/auth';
 import { translate as t } from '@/shared/i18n';
+import { getCurrentPosition } from '@/shared/lib/geo';
 
 interface GreenAreaDto {
   name: string;
@@ -17,10 +18,11 @@ interface GreenAreaDto {
 interface GreenAreaFormProps {
   greenAreas: GreenArea[];
   onChange: (next: GreenArea[]) => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (created: GreenArea) => void;
+  onCancel?: () => void;
 }
 
-const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onSubmitted }) => {
+const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onSubmitted, onCancel }) => {
   const [name, setName] = useState('');
   const [latitude, setLatitude] = useState<number | ''>('');
   const [longitude, setLongitude] = useState<number | ''>('');
@@ -28,6 +30,7 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
   const [contactEmail, setContactEmail] = useState('');
   const [error, setError] = useState('');
   const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [locating, setLocating] = useState(false);
 
   const handleAdd = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,82 +77,95 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
       setContactName('');
       setContactEmail('');
       setShowLocationPicker(false);
-      onSubmitted?.();
+      onSubmitted?.(createdGreenArea);
     } catch (submitError) {
       console.error('Error adding green area:', submitError);
       setError(t('Fehler beim Hinzufügen der Grünfläche.'));
     }
   };
 
+  const handleUseCurrentLocation = async () => {
+    setLocating(true);
+    setError('');
+    try {
+      const position = await getCurrentPosition();
+      setLatitude(Number(position.latitude.toFixed(6)));
+      setLongitude(Number(position.longitude.toFixed(6)));
+    } catch {
+      setError(t('Standort nicht verfügbar. Bitte Standortfreigabe prüfen oder Karte verwenden.'));
+    } finally {
+      setLocating(false);
+    }
+  };
+
   return (
-    <form onSubmit={handleAdd} className="row g-3 align-items-end" data-tour="green-area-form">
-      <div className="col-sm-8">
+    <form onSubmit={handleAdd} className="row g-3" data-tour="green-area-form" noValidate>
+      <div className="col-12">
         <label htmlFor="newGreenArea" className="form-label">
           {t('Name der Grünfläche')}
         </label>
         <input
           id="newGreenArea"
           type="text"
-          className="form-control"
+          className={`form-control${error && !name.trim() ? ' is-invalid' : ''}`}
           placeholder={t('z. B. Stadtpark')}
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
         />
-        <input
-          id="latitude"
-          type="number"
-          className="form-control mt-2"
-          placeholder={t('Breitengrad')}
-          value={latitude}
-          onChange={(e) => setLatitude(e.target.value === '' ? '' : parseFloat(e.target.value))}
-          step="any"
-        />
-        <input
-          id="longitude"
-          type="number"
-          className="form-control mt-2"
-          placeholder={t('Längengrad')}
-          value={longitude}
-          onChange={(e) => setLongitude(e.target.value === '' ? '' : parseFloat(e.target.value))}
-          step="any"
-        />
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mt-2">
-          <div>
-            <span className="form-label d-block mb-1 small fw-semibold">{t('Koordinaten über Karte wählen')}</span>
-            <small className="text-muted">{t('Optional: Marker bewegen oder Karte klicken, um Koordinaten zu setzen.')}</small>
+      </div>
+
+      <fieldset className="col-12">
+        <legend className="form-label mb-1">{t('Standort (optional)')}</legend>
+        <p className="text-muted small mb-2">
+          {t('Ohne Angabe übernimmt die Fläche den Standort des ersten Baums.')}
+        </p>
+        <button
+          type="button"
+          className="btn btn-outline-secondary w-100 mb-2"
+          onClick={() => void handleUseCurrentLocation()}
+          disabled={locating}
+          data-tour="green-area-gps"
+        >
+          {locating ? t('Standort wird ermittelt...') : t('Aktuellen Standort übernehmen')}
+        </button>
+        <div className="row g-2">
+          <div className="col-6">
+            <label htmlFor="latitude" className="form-label small">
+              {t('Breitengrad')}
+            </label>
+            <input
+              id="latitude"
+              type="number"
+              inputMode="decimal"
+              className="form-control"
+              value={latitude}
+              onChange={(e) => setLatitude(e.target.value === '' ? '' : parseFloat(e.target.value))}
+              step="any"
+            />
           </div>
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm align-self-md-start"
-            onClick={() => setShowLocationPicker((current) => !current)}
-          >
-            {showLocationPicker ? t('Karte ausblenden') : t('Karte anzeigen')}
-          </button>
+          <div className="col-6">
+            <label htmlFor="longitude" className="form-label small">
+              {t('Längengrad')}
+            </label>
+            <input
+              id="longitude"
+              type="number"
+              inputMode="decimal"
+              className="form-control"
+              value={longitude}
+              onChange={(e) => setLongitude(e.target.value === '' ? '' : parseFloat(e.target.value))}
+              step="any"
+            />
+          </div>
         </div>
-        <fieldset className="mt-3">
-          <legend className="form-label small fw-semibold mb-1">{t('Ansprechpartner (optional)')}</legend>
-          <input
-            id="newGreenAreaContactName"
-            type="text"
-            className="form-control"
-            placeholder={t('Name des Ansprechpartners')}
-            aria-label={t('Name des Ansprechpartners')}
-            autoComplete="off"
-            value={contactName}
-            onChange={(event) => setContactName(event.target.value)}
-          />
-          <input
-            id="newGreenAreaContactEmail"
-            type="email"
-            className="form-control mt-2"
-            placeholder={t('E-Mail des Ansprechpartners')}
-            aria-label={t('E-Mail des Ansprechpartners')}
-            autoComplete="off"
-            value={contactEmail}
-            onChange={(event) => setContactEmail(event.target.value)}
-          />
-        </fieldset>
+        <button
+          type="button"
+          className="btn btn-link px-0 mt-1"
+          onClick={() => setShowLocationPicker((current) => !current)}
+        >
+          {showLocationPicker ? t('Karte ausblenden') : t('Standort auf der Karte wählen')}
+        </button>
         {showLocationPicker && (
           <div className="mt-2">
             <TreeLocationPicker
@@ -169,12 +185,32 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
             />
           </div>
         )}
-      </div>
-      <div className="col-sm-4 d-grid">
-        <button type="submit" className="btn btn-success" data-tour="green-area-submit">
-          {t('Hinzufügen')}
-        </button>
-      </div>
+      </fieldset>
+
+      <fieldset className="col-12">
+        <legend className="form-label mb-1">{t('Ansprechpartner (optional)')}</legend>
+        <input
+          id="newGreenAreaContactName"
+          type="text"
+          className="form-control"
+          placeholder={t('Name des Ansprechpartners')}
+          aria-label={t('Name des Ansprechpartners')}
+          autoComplete="off"
+          value={contactName}
+          onChange={(event) => setContactName(event.target.value)}
+        />
+        <input
+          id="newGreenAreaContactEmail"
+          type="email"
+          className="form-control mt-2"
+          placeholder={t('E-Mail des Ansprechpartners')}
+          aria-label={t('E-Mail des Ansprechpartners')}
+          autoComplete="off"
+          value={contactEmail}
+          onChange={(event) => setContactEmail(event.target.value)}
+        />
+      </fieldset>
+
       {error && (
         <div className="col-12">
           <div className="alert alert-danger mb-0" role="alert">
@@ -182,6 +218,17 @@ const GreenAreaForm: React.FC<GreenAreaFormProps> = ({ greenAreas, onChange, onS
           </div>
         </div>
       )}
+
+      <div className="col-12 app-modal__actions">
+        {onCancel && (
+          <button type="button" className="btn btn-outline-secondary" onClick={onCancel}>
+            {t('Abbrechen')}
+          </button>
+        )}
+        <button type="submit" className="btn btn-success" data-tour="green-area-submit">
+          {t('Grünfläche anlegen')}
+        </button>
+      </div>
     </form>
   );
 };

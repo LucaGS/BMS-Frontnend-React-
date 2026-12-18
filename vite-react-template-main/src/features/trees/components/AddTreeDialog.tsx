@@ -5,6 +5,7 @@ import TreeForm from '@/features/trees/forms/TreeForm';
 import type { Tree } from '@/features/trees/types';
 import type { GreenArea } from '@/features/green-areas/types';
 import { translate as t } from '@/shared/i18n';
+import { hasLocation } from '@/shared/lib/geo';
 
 type AddTreeDialogProps = {
   greenAreas: GreenArea[];
@@ -20,12 +21,12 @@ const AddTreeDialog: React.FC<AddTreeDialogProps> = ({ greenAreas, initialGreenA
   );
   const selectedArea = greenAreas.find((area) => area.id === greenAreaId);
   const defaultCenter: [number, number] | undefined =
-    selectedArea && typeof selectedArea.latitude === 'number' && typeof selectedArea.longitude === 'number'
+    selectedArea && hasLocation(selectedArea.latitude, selectedArea.longitude)
       ? [selectedArea.latitude, selectedArea.longitude]
       : undefined;
 
   return (
-    <AppModal title={t('Baum hinzufügen')} onClose={onClose} size="wide" dismissOnBackdrop={false}>
+    <AppModal title={t('Baum anlegen')} onClose={onClose} size="wide" dismissOnBackdrop={false}>
       {greenAreas.length === 0 ? (
         <div className="text-center py-3">
           <p className="mb-3">{t('Bäume gehören immer zu einer Grünfläche. Legen Sie zuerst eine Grünfläche an.')}</p>
@@ -54,9 +55,7 @@ const AddTreeDialog: React.FC<AddTreeDialogProps> = ({ greenAreas, initialGreenA
             </select>
           </div>
           {greenAreaId != null ? (
-            <div className="bg-light border rounded p-3">
-              <TreeForm key={greenAreaId} greenAreaId={greenAreaId} defaultCenter={defaultCenter} onTreeCreated={onCreated} />
-            </div>
+            <TreeForm key={greenAreaId} greenAreaId={greenAreaId} defaultCenter={defaultCenter} onTreeCreated={onCreated} />
           ) : (
             <p className="text-muted small mb-0">{t('Wählen Sie die Grünfläche, zu der der Baum gehört.')}</p>
           )}

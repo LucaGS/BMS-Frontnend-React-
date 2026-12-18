@@ -85,9 +85,9 @@ describe('TreeList filters', () => {
     await screen.findByText('Ulme');
     const species = screen.getAllByText(/^(Linde|Ulme)$/).map((node) => node.textContent);
     expect(species).toEqual(['Ulme', 'Linde']);
-    expect(screen.getByText('Allee', { selector: '.tree-row__meta' })).toBeInTheDocument();
+    expect(screen.getByText(/Allee/, { selector: '.tree-row__meta' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /überfällig/i }));
+    await userEvent.click(screen.getByRole('button', { name: /jetzt fällig/i }));
     expect(screen.queryByText('Linde')).not.toBeInTheDocument();
     expect(screen.getByText('Ulme')).toBeInTheDocument();
   });

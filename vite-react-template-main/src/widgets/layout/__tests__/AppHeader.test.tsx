@@ -12,10 +12,10 @@ describe('AppHeader', () => {
     renderWithRouter(<AppHeader authStatus="unauthenticated" onLogout={vi.fn()} />);
 
     expect(screen.getByRole('link', { name: /^start$/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /login/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^anmelden$/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /registrieren/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /datenschutz/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /logout/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /abmelden/i })).not.toBeInTheDocument();
   });
 
   it('shows logout when authenticated and calls logout on click', async () => {
@@ -23,7 +23,7 @@ describe('AppHeader', () => {
 
     renderWithRouter(<AppHeader authStatus="authenticated" onLogout={onLogout} />);
 
-    const logoutButton = await screen.findByRole('button', { name: /logout/i });
+    const logoutButton = await screen.findByRole('button', { name: /abmelden/i });
     expect(logoutButton).toBeInTheDocument();
 
     await userEvent.click(logoutButton);

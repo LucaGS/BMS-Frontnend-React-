@@ -4,19 +4,16 @@ import { translate as t } from '@/shared/i18n';
 
 const steps = [
   {
-    title: '1. Anmelden',
-    text: 'Über Login registrieren oder anmelden.',
-    action: 'Login',
+    title: '1. Grünflächen und Bäume anlegen',
+    text: 'Flächen Ihrer Kunden anlegen und Bäume direkt vor Ort per GPS erfassen.',
   },
   {
-    title: '2. Bäume & Grünflächen sichten',
-    text: 'Listen öffnen, Details anzeigen, Bilder hochladen.',
-    action: 'Bäume',
+    title: '2. Kontrollieren',
+    text: 'Befunde antippen, Maßnahmen mit Frist wählen, Verkehrssicherheit festlegen. Die nächste Kontrolle wird automatisch geplant.',
   },
   {
-    title: '3. Kontrolle erfassen',
-    text: 'Im Baum-Detail “Kontrolle hinzufügen”: Datum, Intervall, Verkehrssicherheit, Vitalität, Slider (Schädigungsgrad, Standfestigkeit, Bruchsicherheit) ausfüllen und speichern.',
-    action: 'Neue Kontrolle',
+    title: '3. Berichten',
+    text: 'Protokolle und Baumberichte als PDF, Kunden-Link und Erinnerung an fällige Maßnahmen.',
   },
 ];
 
@@ -26,17 +23,17 @@ const HomePage: React.FC = () => (
       <div className="card-body p-4 p-lg-5">
         <div className="row align-items-center g-4">
           <div className="col-lg-7 text-start">
-            <div className="apple-kicker mb-3">BMS </div>
+            <div className="apple-kicker mb-3">{t('Für Baumkontrolleure')}</div>
             <h1 className="display-4 fw-semibold mb-3">{t('Baum- und Grünflächenverwaltung')}{' '}</h1>
             <p className="lead text-muted mb-4">
-              {t('Verwalten Sie Bäume, Kontrollen und Grünflächen in einer Oberfläche.')}
+              {t('Bäume Ihrer Kunden erfassen, Kontrollen vor Ort dokumentieren und Berichte auf Knopfdruck erstellen.')}
             </p>
             <div className="d-flex flex-wrap gap-3">
-              <Link to="/trees" className="btn btn-success btn-lg px-4">
-                {t('Zu den Bäumen')}
+              <Link to="/signup" className="btn btn-success btn-lg px-4">
+                {t('Kostenlos registrieren')}
               </Link>
-              <Link to="/green-areas" className="btn btn-outline-secondary btn-lg px-4">
-                {t('Grünflächen öffnen')}
+              <Link to="/login" className="btn btn-outline-secondary btn-lg px-4">
+                {t('Anmelden')}
               </Link>
             </div>
           </div>
@@ -67,8 +64,7 @@ const HomePage: React.FC = () => (
           <div className="card h-100 border-0 apple-step-card">
             <div className="card-body d-flex flex-column">
               <div className="apple-step-index mb-3">{t(step.title)}</div>
-              <p className="text-muted flex-grow-1">{t(step.text)}</p>
-              <span className="badge bg-success align-self-start px-3 py-2">{t(step.action)}</span>
+              <p className="text-muted flex-grow-1 mb-0">{t(step.text)}</p>
             </div>
           </div>
         </div>

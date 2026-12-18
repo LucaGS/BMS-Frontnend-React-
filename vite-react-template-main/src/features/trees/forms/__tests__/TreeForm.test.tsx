@@ -30,7 +30,7 @@ const fillStepTwo = async () => {
 };
 
 const submit = async () => {
-  const submitButton = await screen.findByRole('button', { name: /baum hinzufügen/i });
+  const submitButton = await screen.findByRole('button', { name: /^baum anlegen$/i });
   await new Promise((resolve) => setTimeout(resolve, 300));
   await userEvent.click(submitButton);
 };

@@ -137,7 +137,7 @@ const InspectionPdfDocument: React.FC<InspectionPdfDocumentProps> = ({
   const noteRows: Array<[string, string | null | undefined, string]> = [
     ['Krone', inspection.crownInspection?.notes, getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
     ['Stamm', inspection.trunkInspection?.notes, getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
-    ['Stammfuss und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+    ['Stammfuß und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
   ];
 
   return (
@@ -221,15 +221,15 @@ const InspectionPdfDocument: React.FC<InspectionPdfDocumentProps> = ({
           />
           <TableRow
             columns={[
-              { text: 'Beschreibung', style: styles.labelCol },
-              { text: inspection.description?.trim() ? inspection.description : 'Keine Beschreibung erfasst.', style: styles.wideValueCol },
+              { text: 'Bemerkung', style: styles.labelCol },
+              { text: inspection.description?.trim() ? inspection.description : 'Keine Bemerkung erfasst.', style: styles.wideValueCol },
             ]}
           />
         </View>
 
         {measureList.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Pflegemassnahmen</Text>
+            <Text style={styles.sectionTitle}>Pflegemaßnahmen</Text>
             <TableRow
               header
               columns={[
@@ -246,6 +246,14 @@ const InspectionPdfDocument: React.FC<InspectionPdfDocumentProps> = ({
                 ]}
               />
             ))}
+            {inspection.measureDeadline?.trim() ? (
+              <TableRow
+                columns={[
+                  { text: 'Ausführungsfrist', style: styles.labelCol },
+                  { text: inspection.measureDeadline.trim(), style: styles.wideValueCol },
+                ]}
+              />
+            ) : null}
           </View>
         ) : null}
 
