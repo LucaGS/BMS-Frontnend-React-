@@ -316,7 +316,7 @@ const TreeLocationPicker: React.FC<TreeLocationPickerProps> = ({
               ? `${value.latitude.toFixed(6)}, ${value.longitude.toFixed(6)}`
               : t('Keine Auswahl')}
           </span>
-          <button type="button" className="btn btn-outline-primary btn-sm" onClick={handleLocateMe} disabled={isLocating}>
+          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleLocateMe} disabled={isLocating}>
             {isLocating ? t('Bestimme Position...') : t('Eigene Position')}
           </button>
           <button

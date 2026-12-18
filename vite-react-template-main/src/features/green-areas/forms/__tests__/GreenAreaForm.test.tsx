@@ -24,9 +24,9 @@ describe('GreenAreaForm', () => {
     render(<GreenAreaForm greenAreas={existing as any} onChange={onChange} />);
 
     await userEvent.type(screen.getByLabelText(/name der grünfläche/i), 'Neue Fläche');
-    await userEvent.type(screen.getByPlaceholderText(/breitengrad/i), '3');
-    await userEvent.type(screen.getByPlaceholderText(/ngengrad/i), '4');
-    await userEvent.click(screen.getByRole('button', { name: /hinzufügen/i }));
+    await userEvent.type(screen.getByLabelText(/breitengrad/i), '3');
+    await userEvent.type(screen.getByLabelText(/ngengrad/i), '4');
+    await userEvent.click(screen.getByRole('button', { name: /grünfläche anlegen/i }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(onChange).toHaveBeenCalledWith(
@@ -38,7 +38,7 @@ describe('GreenAreaForm', () => {
     render(<GreenAreaForm greenAreas={[]} onChange={vi.fn()} />);
 
     await userEvent.type(screen.getByLabelText(/name der grünfläche/i), ' ');
-    await userEvent.click(screen.getByRole('button', { name: /hinzufügen/i }));
+    await userEvent.click(screen.getByRole('button', { name: /grünfläche anlegen/i }));
 
     expect(await screen.findByText(/bitte einen namen eintragen/i)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();

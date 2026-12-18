@@ -11,11 +11,13 @@ describe('GreenAreaList', () => {
   });
 
   it('loads and displays green areas', async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify([{ id: 1, name: 'Stadtpark', longitude: 1, latitude: 2 }]), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
+    fetchMock.mockImplementation(async (input) =>
+      String(input).includes('GreenAreas')
+        ? new Response(JSON.stringify([{ id: 1, name: 'Stadtpark', longitude: 1, latitude: 2 }]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        : new Response(JSON.stringify([]), { status: 200 }),
     );
 
     renderWithRouter(<GreenAreaList />, { route: '/green-areas', path: '/green-areas' });
@@ -28,16 +30,16 @@ describe('GreenAreaList', () => {
   });
 
   it('opens and closes the green area form', async () => {
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }));
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify([]), { status: 200 }));
 
     renderWithRouter(<GreenAreaList />, { route: '/green-areas', path: '/green-areas' });
 
-    const [toggleButton] = await screen.findAllByRole('button', { name: /grünfläche hinzufügen/i });
+    const [toggleButton] = await screen.findAllByRole('button', { name: /grünfläche anlegen/i });
     await userEvent.click(toggleButton);
 
     expect(screen.getByText(/name der grünfläche/i)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /dialog schließen/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^abbrechen$/i }));
     await waitFor(() =>
       expect(screen.queryByText(/name der grünfläche/i)).not.toBeInTheDocument()
     );

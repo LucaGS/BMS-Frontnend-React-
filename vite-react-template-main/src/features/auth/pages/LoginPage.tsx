@@ -52,7 +52,7 @@ const LoginPage: React.FC = () => {
           <div className="card border-0 auth-card">
             <div className="card-body p-4 p-lg-5">
               <div className="auth-kicker text-center mb-2">{t('Sicher anmelden')}</div>
-              <h2 className="h3 mb-4 text-center">{t('Login')}</h2>
+              <h2 className="h3 mb-4 text-center">{t('Anmelden')}</h2>
               <form onSubmit={handleSubmit}>
                 <div className="mb-3">
                   <label htmlFor="loginEmail" className="form-label">

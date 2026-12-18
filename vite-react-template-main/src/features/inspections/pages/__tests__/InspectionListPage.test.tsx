@@ -1,50 +1,59 @@
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const navigateMock = vi.fn();
-vi.mock('react-router-dom', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  return { ...actual, useNavigate: () => navigateMock };
-});
-
 import { renderWithRouter, screen, within } from '@/test/test-utils';
 import InspectionListPage from '../InspectionListPage';
 
 const fetchMock = vi.spyOn(global, 'fetch');
-const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 describe('InspectionListPage', () => {
   beforeEach(() => {
-    navigateMock.mockReset();
     fetchMock.mockReset();
-    fetchMock.mockImplementation(async (input) =>
-      String(input).includes('GreenAreas')
-        ? new Response(JSON.stringify([{ id: 1, name: 'Park' }]), { status: 200 })
-        : new Response(
-            JSON.stringify([
-              { id: 1, number: 1, species: 'Linde', greenAreaId: 1, nextInspection: daysFromNow(200) },
-              { id: 2, number: 2, species: 'Buche', greenAreaId: 1, nextInspection: daysFromNow(10) },
-              { id: 3, number: 3, species: 'Eiche', greenAreaId: 1, nextInspection: daysFromNow(-5) },
-            ]),
-            { status: 200 },
-          ),
-    );
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('GreenAreas')) {
+        return new Response(JSON.stringify([{ id: 1, name: 'Park' }]), { status: 200 });
+      }
+      if (url.includes('Inspections')) {
+        return new Response(
+          JSON.stringify([
+            { id: 10, treeId: 1, performedAt: daysAgo(400), isSafeForTraffic: true, newInspectionIntervall: 12 },
+            { id: 11, treeId: 2, performedAt: daysAgo(3), isSafeForTraffic: false, newInspectionIntervall: 6 },
+            { id: 12, treeId: 3, performedAt: daysAgo(10), isSafeForTraffic: true, newInspectionIntervall: 12 },
+          ]),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          { id: 1, number: 1, species: 'Linde', greenAreaId: 1 },
+          { id: 2, number: 2, species: 'Buche', greenAreaId: 1 },
+          { id: 3, number: 3, species: 'Eiche', greenAreaId: 1 },
+        ]),
+        { status: 200 },
+      );
+    });
   });
 
-  it('lists due trees most urgent first and starts an inspection directly', async () => {
+  it('lists completed inspections newest first and links to their details', async () => {
     renderWithRouter(<InspectionListPage />, { route: '/inspections', path: '/inspections' });
 
-    await screen.findByText('Eiche');
-    const rows = screen.getAllByRole('listitem');
-    expect(rows.map((row) => within(row).getByText(/linde|buche|eiche/i).textContent)).toEqual(['Eiche', 'Buche']);
-    expect(screen.queryByText('Linde')).not.toBeInTheDocument();
-
-    await userEvent.click(within(rows[0]).getByRole('button', { name: /kontrollieren/i }));
-    expect(navigateMock).toHaveBeenCalledWith('/trees/3', expect.objectContaining({ state: expect.objectContaining({ openInspectionForm: true }) }));
+    await screen.findByText(/Buche/);
+    const history = document.querySelector('[data-tour="inspection-history"]');
+    const links = within(history as HTMLElement).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/inspections/11', '/inspections/12', '/inspections/10']);
   });
 
-  it('shows all trees with the "Alle Bäume" filter', async () => {
-    renderWithRouter(<InspectionListPage />, { route: '/inspections?filter=all', path: '/inspections' });
-    expect(await screen.findByText('Linde')).toBeInTheDocument();
+  it('filters by period and by result', async () => {
+    renderWithRouter(<InspectionListPage />, { route: '/inspections', path: '/inspections' });
+    await screen.findByText(/Linde/);
+
+    await userEvent.click(screen.getByRole('button', { name: /letzte 30 tage/i }));
+    expect(screen.queryByText(/Linde/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Eiche/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /nicht verkehrssicher/i }));
+    expect(screen.queryByText(/Eiche/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Buche/)).toBeInTheDocument();
   });
 });

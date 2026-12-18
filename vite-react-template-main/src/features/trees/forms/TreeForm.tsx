@@ -49,6 +49,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
   const [lastTreePrefillError, setLastTreePrefillError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showStepOneErrors, setShowStepOneErrors] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [gpsState, setGpsState] = useState<'idle' | 'locating' | 'done' | 'error'>('idle');
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
@@ -101,12 +102,14 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       setLastTreePrefillError(null);
       try {
         const response = await authFetch(`${API_BASE_URL}/api/Trees/GetLastCreatedTree`);
-        if (!response.ok) {
-          // Noch kein Baum vorhanden (404) ist kein Fehler, nur keine Vorbelegung.
+        // Noch kein Baum vorhanden (404/204/leer) ist kein Fehler: der erste Baum bekommt Nummer 1.
+        const raw = response.ok ? await response.text() : '';
+        const data = raw.trim() ? JSON.parse(raw) : null;
+        if (!isActive) {
           return;
         }
-        const data = await response.json();
-        if (!isActive || !data) {
+        if (!data) {
+          setDraftTree((current) => (current.number === '' ? { ...current, number: '1' } : current));
           return;
         }
         const lastTree = mapTreeFromApi(data);
@@ -138,9 +141,10 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
         });
         setLastTreePrefilled(true);
       } catch (error) {
+        // Vorschlag ist nur eine Komfortfunktion: bei Fehlern still ohne Vorbelegung weiter.
         console.error('Error loading last created tree:', error);
         if (isActive) {
-          setLastTreePrefillError(t('Letzter Baum konnte nicht geladen werden.'));
+          setLastTreePrefillError(null);
         }
       } finally {
         if (isActive) {
@@ -222,10 +226,12 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       const hasLongitude = draftTree.longitude.trim().length > 0;
 
       if (!hasSpecies || !hasNumber || !hasLatitude || !hasLongitude) {
-        setStepError(t('Bitte Art, Nummer sowie Breiten- und Längengrad erfassen.'));
+        setShowStepOneErrors(true);
+        setStepError(null);
         return false;
       }
 
+      setShowStepOneErrors(false);
       setStepError(null);
       return true;
     }
@@ -252,6 +258,8 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
     setStepError(null);
     return true;
   };
+
+  const invalidClass = (value: string) => (showStepOneErrors && value.trim().length === 0 ? ' is-invalid' : '');
 
   const handleNextStep = () => {
     if (!validateStep(currentStep)) {
@@ -378,7 +386,7 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
 
   return (
     <form onSubmit={handleSubmit} data-tour="tree-form" data-tour-loading={isPrefillingLastTree ? 'true' : 'false'}>
-      <div className="inspection-stepper mb-3" role="tablist" aria-label={t('Baum in drei Schritten hinzufügen')}>
+      <div className="inspection-stepper mb-3" role="tablist" aria-label={t('Baum in drei Schritten anlegen')}>
         <button
           type="button"
           className={`inspection-stepper__step${currentStep === 1 ? ' inspection-stepper__step--active' : ''}`}
@@ -432,17 +440,21 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
         </label>
         <input
           type="text"
-          className="form-control"
+          className={`form-control${invalidClass(draftTree.species ?? '')}`}
           id="species"
           value={draftTree.species ?? ''}
           onChange={(event) => setDraftTree((current) => ({ ...current, species: event.target.value }))}
         />
+        {invalidClass(draftTree.species ?? '') && <div className="invalid-feedback">{t('Bitte die Baumart eintragen.')}</div>}
+      </div>
+      <div className="mb-3">
         <label htmlFor="number" className="form-label">
           {t('Nummer')}
         </label>
         <input
           type="number"
-          className="form-control"
+          inputMode="numeric"
+          className={`form-control${invalidClass(draftTree.number)}`}
           id="number"
           value={draftTree.number}
           onChange={(event) =>
@@ -452,11 +464,12 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
             }))
           }
         />
+        {invalidClass(draftTree.number) && <div className="invalid-feedback">{t('Bitte eine Baumnummer eintragen.')}</div>}
       </div>
       <div className="mb-3 tree-form__gps" data-tour="tree-gps">
         <button
           type="button"
-          className="btn btn-primary w-100"
+          className="btn btn-outline-secondary w-100"
           onClick={applyCurrentPosition}
           disabled={gpsState === 'locating'}
         >
@@ -475,13 +488,15 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           </small>
         )}
       </div>
-      <div className="mb-3">
+      <div className="row g-2 mb-1">
+      <div className="col-6">
         <label htmlFor="latitude" className="form-label">
           {t('Breitengrad')}
         </label>
         <input
           type="number"
-          className="form-control"
+          inputMode="decimal"
+          className={`form-control${invalidClass(draftTree.latitude)}`}
           id="latitude"
           value={draftTree.latitude}
           onChange={(event) =>
@@ -493,13 +508,14 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           step="any"
         />
       </div>
-      <div className="mb-3">
+      <div className="col-6">
         <label htmlFor="longitude" className="form-label">
           {t('Längengrad')}
         </label>
         <input
           type="number"
-          className="form-control"
+          inputMode="decimal"
+          className={`form-control${invalidClass(draftTree.longitude)}`}
           id="longitude"
           value={draftTree.longitude}
           onChange={(event) =>
@@ -511,22 +527,18 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
           step="any"
         />
       </div>
+      {(invalidClass(draftTree.latitude) || invalidClass(draftTree.longitude)) && (
+        <div className="col-12 text-danger small">{t('Bitte Standort übernehmen, auf der Karte wählen oder eintragen.')}</div>
+      )}
+      </div>
       <div className="mb-3">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-          <div>
-            <span className="form-label d-block mb-1">{t('Koordinaten über Karte bestimmen')}</span>
-            <small className="text-muted">
-              {t('Optional: Die Koordinaten können weiterhin manuell eingegeben werden.')}
-            </small>
-          </div>
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm align-self-md-start"
-            onClick={() => setShowLocationPicker((current) => !current)}
-          >
-            {showLocationPicker ? t('Karte ausblenden') : t('Karte anzeigen')}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn btn-link px-0"
+          onClick={() => setShowLocationPicker((current) => !current)}
+        >
+          {showLocationPicker ? t('Karte ausblenden') : t('Standort auf der Karte wählen')}
+        </button>
         {showLocationPicker && (
           <TreeLocationPicker
             value={{ latitude: parseNumber(draftTree.latitude), longitude: parseNumber(draftTree.longitude) }}
@@ -694,29 +706,23 @@ const TreeForm: React.FC<TreeFormProps> = ({ greenAreaId, defaultCenter, onTreeC
       </>
       )}
 
-      <div className="inspection-form__actions d-flex justify-content-between align-items-center gap-2 flex-wrap">
-        <div className="text-muted small">
-          {currentStep === 1 ? t('Schritt 1 von 3') : currentStep === 2 ? t('Schritt 2 von 3') : t('Schritt 3 von 3')}
-        </div>
-        <div className="d-flex gap-2 ms-auto">
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm"
-            onClick={handlePrevStep}
-            disabled={currentStep === 1 || isSubmitting}
-          >
+      <div className="inspection-form__actions">
+        {currentStep === 1 ? (
+          <span />
+        ) : (
+          <button type="button" className="btn btn-outline-secondary" onClick={handlePrevStep} disabled={isSubmitting}>
             {t('Zurück')}
           </button>
-          {currentStep < 3 ? (
-            <button type="button" className="btn btn-primary btn-sm" onClick={handleNextStep} disabled={isSubmitting} data-tour="tree-next">
-              {t('Weiter')}
-            </button>
-          ) : (
-            <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting || !canSubmitOnStepThree} data-tour="tree-submit">
-              {isSubmitting ? t('Wird gespeichert...') : t('Baum hinzufügen')}
-            </button>
-          )}
-        </div>
+        )}
+        {currentStep < 3 ? (
+          <button type="button" className="btn btn-success" onClick={handleNextStep} disabled={isSubmitting} data-tour="tree-next">
+            {t('Weiter')}
+          </button>
+        ) : (
+          <button type="submit" className="btn btn-success" disabled={isSubmitting || !canSubmitOnStepThree} data-tour="tree-submit">
+            {isSubmitting ? t('Wird gespeichert...') : t('Baum anlegen')}
+          </button>
+        )}
       </div>
     </form>
   );

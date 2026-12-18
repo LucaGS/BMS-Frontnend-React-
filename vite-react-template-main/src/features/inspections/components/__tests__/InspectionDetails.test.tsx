@@ -50,9 +50,7 @@ describe('InspectionDetails', () => {
   });
 
   it('exports the current inspection as pdf', async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
+    const inspectionJson = JSON.stringify({
           id: 12,
           treeId: 3,
           performedAt: '2026-04-18T00:00:00Z',
@@ -65,9 +63,12 @@ describe('InspectionDetails', () => {
           trunkInspection: { notes: 'Stamm intakt' },
           stemBaseInspection: { notes: 'Stammfuß unauffällig' },
           arboriculturalMeasureIds: [],
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+          measureDeadline: '',
+        });
+    fetchMock.mockImplementation(async (input) =>
+      String(input).includes('/api/Inspections/12')
+        ? new Response(inspectionJson, { status: 200, headers: { 'Content-Type': 'application/json' } })
+        : new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } }),
     );
 
     renderWithRouter(<InspectionDetails />, {
@@ -77,7 +78,7 @@ describe('InspectionDetails', () => {
 
     expect(await screen.findByRole('heading', { name: /kontrolle vom/i })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /kontrolle als pdf/i }));
+    await userEvent.click(screen.getByRole('button', { name: /als pdf herunterladen/i }));
 
     await waitFor(() => {
       expect(pdfMock).toHaveBeenCalledTimes(1);
@@ -85,6 +86,6 @@ describe('InspectionDetails', () => {
     });
 
     expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/Inspections/12'))).toHaveLength(1);
   });
 });

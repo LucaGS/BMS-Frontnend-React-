@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { GearIcon, TreeRingsIcon } from '@/shared/ui/icons';
+import { openHelpChat } from '@/features/help/helpStore';
 import { useT } from '@/shared/i18n';
 
 type AppHeaderProps = {
@@ -43,6 +44,17 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
           </span>
           BMS
         </Link>
+        {authStatus === 'authenticated' && (
+          <button
+            type="button"
+            className="btn app-header-help d-lg-none"
+            onClick={openHelpChat}
+            aria-label={t('Hilfe öffnen')}
+          >
+            <span aria-hidden="true">?</span>
+            <span className="app-header-help__label">{t('Hilfe')}</span>
+          </button>
+        )}
         <button
           ref={togglerRef}
           className={`navbar-toggler apple-toggler${authStatus === 'authenticated' ? ' d-none' : ''}`}
@@ -77,6 +89,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                 {t('Kontrollen')}
               </NavLink>
             </li>
+            {authStatus !== 'authenticated' && (
             <li className="nav-item dropdown">
               <button
                 className="nav-link apple-nav-link dropdown-toggle btn btn-link px-0"
@@ -105,6 +118,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                 </li>
               </ul>
             </li>
+            )}
             <li className="nav-item">
               <NavLink
                 to="/settings"
@@ -125,7 +139,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
                     className="nav-link apple-nav-link btn btn-link px-0"
                     onClick={handleLogout}
                   >
-                    {t('Logout')}
+                    {t('Abmelden')}
                   </button>
                 </li>
               </>
@@ -133,7 +147,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({ authStatus = 'unauthenticated', o
               <>
                 <li className="nav-item">
                   <NavLink to="/login" className={navLinkClass} onClick={closeNavbar}>
-                    {t('Login')}
+                    {t('Anmelden')}
                   </NavLink>
                 </li>
                 <li className="nav-item">

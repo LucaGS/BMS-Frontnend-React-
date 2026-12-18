@@ -20,6 +20,7 @@ export type PublicInspection = {
   developmentalStage: string;
   description: string;
   newInspectionIntervall: number;
+  measureDeadline?: string;
   measures: PublicMeasure[];
   findings: PublicFinding[];
 };

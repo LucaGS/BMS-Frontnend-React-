@@ -70,12 +70,14 @@ describe('GreenAreaDetails', () => {
       path: '/green-areas/:greenAreaId/:greenAreaName',
     });
 
-    const addTreeButton = await screen.findByRole('button', { name: /baum hinzufügen/i });
+    const addTreeButton = await screen.findByRole('button', { name: /^baum anlegen$/i });
     await userEvent.click(addTreeButton);
     expect(await screen.findByTestId('tree-form-mock')).toBeInTheDocument();
 
+    // Die Karte ist immer eingebunden (auf großen Bildschirmen neben der Liste); am Handy schaltet der Umschalter.
     const mapToggle = screen.getByRole('tab', { name: /^karte$/i });
     await userEvent.click(mapToggle);
+    expect(mapToggle).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByTestId('green-area-map-mock')).toBeInTheDocument();
   });
 
@@ -107,7 +109,7 @@ describe('GreenAreaDetails', () => {
     expect(await screen.findByTestId('green-area-contact')).toHaveTextContent('Erika Muster');
     await screen.findByText(/eiche/i);
 
-    await userEvent.click(screen.getByRole('button', { name: /weitere optionen/i }));
+    await userEvent.click(screen.getByRole('button', { name: /weitere aktionen/i }));
     await userEvent.click(await screen.findByRole('button', { name: /erinnerungsmail senden/i }));
 
     const body = (await screen.findByLabelText(/^text$/i)) as HTMLTextAreaElement;

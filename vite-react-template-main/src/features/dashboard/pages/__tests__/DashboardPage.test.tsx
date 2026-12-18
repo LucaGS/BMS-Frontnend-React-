@@ -33,7 +33,9 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Buche')).toBeInTheDocument();
     expect(screen.queryByText('Linde')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /1\s*jetzt fällig/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /kontrolle starten/i })).toHaveAttribute('href', '/inspections');
+    expect(screen.getByRole('link', { name: /1\s*jetzt fällig/i })).toHaveAttribute('href', '/trees?filter=now');
+    expect(screen.getByRole('button', { name: /nächsten fälligen baum kontrollieren/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /baum in meiner nähe/i })).toHaveAttribute('href', '/trees?sort=distance');
   });
 
   it('guides new users when there are no trees yet', async () => {

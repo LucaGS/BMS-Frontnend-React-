@@ -55,8 +55,9 @@ export const deleteTutorialData = async (
     if (created.inspectionId != null && !inspectionIds.includes(created.inspectionId)) {
       inspectionIds.push(created.inspectionId);
     }
+    // Ältere Kontrollen lassen sich nicht mehr einzeln löschen; das Löschen des Baums entfernt sie mit.
     for (const inspectionId of inspectionIds) {
-      await remove(`${base}/api/Inspections/${inspectionId}`);
+      await remove(`${base}/api/Inspections/${inspectionId}`).catch(() => undefined);
     }
 
     onProgress?.('tree');

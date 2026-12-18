@@ -501,7 +501,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-success btn-sm"
                 data-tour="image-upload-submit"
                 onClick={handleUpload}
                 disabled={isUploading || !preparedImage}
@@ -556,7 +556,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                   <div className="d-flex gap-2">
                     <button
                       type="button"
-                      className="btn btn-light btn-sm"
+                      className="btn btn-outline-secondary btn-sm"
                       onClick={() => setSelectedImageId(canGoPrev ? uploadedImages[activeIndex - 1].id : activeImage.id)}
                       disabled={!canGoPrev}
                       aria-label={t('Zurück')}
@@ -565,7 +565,7 @@ const TreeImageUploader: React.FC<TreeImageUploaderProps> = ({ treeId }) => {
                     </button>
                     <button
                       type="button"
-                      className="btn btn-light btn-sm"
+                      className="btn btn-outline-secondary btn-sm"
                       onClick={() => setSelectedImageId(canGoNext ? uploadedImages[activeIndex + 1].id : activeImage.id)}
                       disabled={!canGoNext}
                       aria-label={t('Weiter')}

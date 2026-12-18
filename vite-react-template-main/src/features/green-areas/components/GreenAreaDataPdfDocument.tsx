@@ -122,13 +122,17 @@ const buildMeasuresList = (inspection?: LastInspectionDetail | null) => {
   if (!inspection) {
     return [] as string[];
   }
+  const deadline = inspection.measureDeadline?.trim() ? [`Ausführungsfrist: ${inspection.measureDeadline.trim()}`] : [];
   if (inspection.arboriculturalMeasures && inspection.arboriculturalMeasures.length > 0) {
-    return inspection.arboriculturalMeasures
-      .map((measure) => (measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName))
-      .filter(Boolean);
+    return [
+      ...inspection.arboriculturalMeasures
+        .map((measure) => (measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName))
+        .filter(Boolean),
+      ...deadline,
+    ];
   }
   if (inspection.arboriculturalMeasureIds && inspection.arboriculturalMeasureIds.length > 0) {
-    return ['Maßnahmen hinterlegt'];
+    return ['Maßnahmen hinterlegt', ...deadline];
   }
   return [] as string[];
 };

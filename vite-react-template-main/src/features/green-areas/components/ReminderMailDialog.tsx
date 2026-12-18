@@ -136,7 +136,7 @@ const ReminderMailDialog: React.FC<ReminderMailDialogProps> = ({
 
         <div className="d-flex flex-wrap gap-2">
           <a
-            className={`btn btn-primary btn-sm${hasTrees ? '' : ' disabled'}`}
+            className={`btn btn-success btn-sm${hasTrees ? '' : ' disabled'}`}
             href={hasTrees ? mailtoUrl : undefined}
             aria-disabled={!hasTrees}
             onClick={() => {

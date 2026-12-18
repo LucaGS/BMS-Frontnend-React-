@@ -570,7 +570,7 @@ const TreeInspectionCard: React.FC<{ entry: TreeInspectionExport }> = ({ entry }
       ? 'ga-chip ga-chip--success'
       : 'ga-chip ga-chip--danger'
     : 'ga-chip ga-chip--info';
-  const measures =
+  const baseMeasures =
     inspection?.arboriculturalMeasures && inspection.arboriculturalMeasures.length > 0
       ? inspection.arboriculturalMeasures.map((measure) =>
           measure.description ? `${measure.measureName} (${measure.description})` : measure.measureName,
@@ -578,6 +578,10 @@ const TreeInspectionCard: React.FC<{ entry: TreeInspectionExport }> = ({ entry }
       : inspection?.arboriculturalMeasureIds && inspection.arboriculturalMeasureIds.length > 0
         ? ['Maßnahmen hinterlegt']
         : [];
+  const measures =
+    baseMeasures.length > 0 && inspection?.measureDeadline?.trim()
+      ? [...baseMeasures, `Ausführungsfrist: ${inspection.measureDeadline.trim()}`]
+      : baseMeasures;
 
   const rows: Array<[string, string]> = [
     ['Baumnummer', formatNumber(tree.number)],
@@ -596,7 +600,7 @@ const TreeInspectionCard: React.FC<{ entry: TreeInspectionExport }> = ({ entry }
     ? [
         ['Krone', inspection.crownInspection?.notes, getActiveMarkings<CrownInspectionState>(crownCheckboxes, inspection.crownInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
         ['Stamm', inspection.trunkInspection?.notes, getActiveMarkings<TrunkInspectionState>(trunkCheckboxes, inspection.trunkInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
-        ['Stammfuss und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
+        ['Stammfuß und Wurzelbereich', inspection.stemBaseInspection?.notes, getActiveMarkings<StemBaseInspectionState>(stemBaseCheckboxes, inspection.stemBaseInspection).join(', ') || 'Keine Auffälligkeiten markiert.'],
       ]
     : [];
 

@@ -157,11 +157,11 @@ const ShareLinkDialog: React.FC<ShareLinkDialogProps> = ({ greenAreaId, greenAre
                   <div className="d-flex flex-wrap gap-2">
                     {!link.isExpired && (
                       <>
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleCopy(link)}>
+                        <button type="button" className="btn btn-success btn-sm" onClick={() => void handleCopy(link)}>
                           {copiedId === link.id ? t('Kopiert') : t('Link kopieren')}
                         </button>
                         {canShare && (
-                          <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => void handleShare(link)}>
+                          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => void handleShare(link)}>
                             {t('Teilen')}
                           </button>
                         )}
@@ -213,7 +213,7 @@ const ShareLinkDialog: React.FC<ShareLinkDialogProps> = ({ greenAreaId, greenAre
             </option>
           ))}
         </select>
-        <button type="button" className="btn btn-primary" onClick={() => void handleCreate()} disabled={isCreating}>
+        <button type="button" className="btn btn-success" onClick={() => void handleCreate()} disabled={isCreating}>
           {isCreating ? t('Erstelle Link...') : t('Link erstellen')}
         </button>
       </div>

@@ -143,7 +143,7 @@ const TreeEntry: React.FC<{
   if (tree.crownDiameterMeters > 0) facts.push([t('Kronendurchmesser'), `${formatNumber(tree.crownDiameterMeters, language)} m`]);
   if (tree.trunkDiameter1 > 0) facts.push([t('Stammdurchmesser'), `${formatNumber(tree.trunkDiameter1, language)} cm`]);
   if (latest?.vitality) facts.push([t('Vitalität'), t(describeVitality(latest.vitality))]);
-  if (latest?.developmentalStage) facts.push([t('Entwicklungsphase'), t(latest.developmentalStage)]);
+  if (latest?.developmentalStage) facts.push([t('Entwicklungsstadium'), t(latest.developmentalStage)]);
 
   return (
     <li className={`share-tree share-tree--${detail.status}${expanded ? ' is-open' : ''}`} id={`tree-${tree.id}`}>
@@ -189,6 +189,11 @@ const TreeEntry: React.FC<{
                   </li>
                 ))}
               </ul>
+              {latest.measureDeadline?.trim() && (
+                <p className="mb-0 mt-2">
+                  <strong>{t('Ausführungsfrist')}:</strong> {latest.measureDeadline}
+                </p>
+              )}
             </section>
           )}
 
@@ -403,7 +408,7 @@ const PublicSharePage: React.FC = () => {
             <>
               <h1 className="share-message__title">{t('Die Daten konnten nicht geladen werden.')}</h1>
               <p className="share-message">{t('Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.')}</p>
-              <button type="button" className="btn btn-primary" onClick={() => load()}>
+              <button type="button" className="btn btn-success" onClick={() => load()}>
                 {t('Erneut versuchen')}
               </button>
             </>

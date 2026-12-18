@@ -20,6 +20,12 @@ const CookieBanner: React.FC = () => {
     setVisible(false);
   };
 
+  // Platz unten freihalten, damit der Hinweis keine Buttons (z. B. "Konto erstellen") verdeckt.
+  useEffect(() => {
+    document.body.classList.toggle('has-cookie-banner', visible);
+    return () => document.body.classList.remove('has-cookie-banner');
+  }, [visible]);
+
   if (!visible) {
     return null;
   }

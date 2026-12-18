@@ -13,10 +13,15 @@ export const mapInspectionFromApi = (inspection: ApiInspection): Inspection => (
   developmentalStage: inspection.developmentalStage ?? '',
   vitality: normalizeVitality(inspection.vitality),
   description: inspection.description ?? '',
-  arboriculturalMeasureIds:
-    (inspection as any).arboriculturalMeasureIds && Array.isArray((inspection as any).arboriculturalMeasureIds)
-      ? ((inspection as any).arboriculturalMeasureIds as number[])
+  measureDeadline: inspection.measureDeadline ?? '',
+  arboriculturalMeasureIds: Array.isArray(inspection.arboriculturalMeasureIds)
+    ? inspection.arboriculturalMeasureIds
+    : Array.isArray(inspection.arboriculturalMeasures)
+      ? inspection.arboriculturalMeasures.map((measure) => measure.id)
       : [],
+  measures: Array.isArray(inspection.arboriculturalMeasures)
+    ? inspection.arboriculturalMeasures.map((measure) => ({ id: measure.id, name: measure.measureName ?? '' }))
+    : [],
 });
 
 export const mapInspectionsFromApi = (inspections: ApiInspection[]): Inspection[] =>
